@@ -30,6 +30,12 @@ import tools.jackson.databind.json.JsonMapper;
 @Service
 public class RecommendationStore {
 
+	/**
+	 * 회원별로 남기는 최근 추천 수. 추천에는 피부 정보 사본이 들어 있어 오래 쌓아 두지 않는다
+	 * (개인정보 처리방침: 최근 10회분만 보관, 동의 철회·탈퇴 시 즉시 삭제).
+	 */
+	public static final int KEEP_PER_USER = 10;
+
 	private final NamedParameterJdbcTemplate jdbc;
 	private final JsonMapper jsonMapper;
 	private final Clock clock;
@@ -77,7 +83,18 @@ public class RecommendationStore {
 				.addValue("badge", result.totalScore() == null ? Badge.CHECK.name() : result.badge().name())
 				.addValue("breakdown", jsonMapper.writeValueAsString(BreakdownSnapshot.from(result))));
 		}
+		deleteOld(userId);
 		return id;
+	}
+
+	/** 최근 KEEP_PER_USER개만 남기고 지운다 (상품 항목은 CASCADE로 함께 지워진다) */
+	private void deleteOld(long userId) {
+		jdbc.update("""
+				DELETE FROM recommendations
+				WHERE user_id = :userId
+				  AND id NOT IN (SELECT id FROM recommendations WHERE user_id = :userId
+				                 ORDER BY created_at DESC, id DESC LIMIT :keep)
+				""", new MapSqlParameterSource().addValue("userId", userId).addValue("keep", KEEP_PER_USER));
 	}
 
 	/** 저장된 추천. 본인 것이 아니거나 없으면 비어 있다 (남의 추천은 "없음"과 구분하지 않는다) */
