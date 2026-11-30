@@ -56,4 +56,11 @@ public class UserConsent {
 	public static UserConsent agree(User user, ConsentType type, String termsVersion, Instant now) {
 		return new UserConsent(user, type, termsVersion, now);
 	}
+
+	/** 동의 철회 (FIX-013). 기록은 지우지 않고 철회 시각을 남긴다 */
+	public void withdraw(Instant now) {
+		if (withdrawnAt == null) {
+			withdrawnAt = now;
+		}
+	}
 }

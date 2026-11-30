@@ -4,9 +4,11 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { LogoutButton } from "@/components/auth/LogoutButton";
+import { SkinConsentCard } from "@/components/auth/SkinConsentCard";
 import { Icon } from "@/components/ui/Icon";
-import { getCurrentUser } from "@/lib/api/server";
+import { getCurrentUser, serverApi } from "@/lib/api/server";
 import { loginPath } from "@/lib/auth/nextPath";
+import { SKIN_CONSENT_PATH, type SkinDataConsent } from "@/lib/auth/skinConsent";
 
 export const metadata: Metadata = { title: "마이" };
 
@@ -38,6 +40,11 @@ export default function MyPage() {
           피부 프로필과 선호·기피 성분 관리는 준비하고 있어요
         </div>
       </section>
+      <div className="mt-4">
+        <Suspense fallback={<div className="h-[76px] animate-pulse rounded-card bg-surface-muted motion-reduce:animate-none" />}>
+          <SkinConsent />
+        </Suspense>
+      </div>
       <nav aria-labelledby="my-legal" className="mt-8">
         <h2 id="my-legal" className="mb-2 text-sm font-bold text-muted">
           약관 및 정책
@@ -90,6 +97,12 @@ async function MyProfile() {
       <LogoutButton />
     </section>
   );
+}
+
+/** 피부 정보 동의 상태 (FIX-013). 불러오지 못하면 카드를 숨긴다 (내 정보 영역이 로그인 만료를 처리) */
+async function SkinConsent() {
+  const consent = await serverApi.get<SkinDataConsent>(SKIN_CONSENT_PATH).catch(() => null);
+  return consent ? <SkinConsentCard initial={consent} /> : null;
 }
 
 function ProfileSkeleton() {

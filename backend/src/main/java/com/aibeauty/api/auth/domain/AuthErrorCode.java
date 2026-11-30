@@ -13,6 +13,9 @@ public enum AuthErrorCode implements ErrorCode {
 	INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않아요."),
 	/** 로그인한 상태에서 본인 확인용 비밀번호가 틀림 (회원 탈퇴 - FIX-012) */
 	PASSWORD_MISMATCH(HttpStatus.BAD_REQUEST, "비밀번호가 맞지 않아요.", "password"),
+	/** 피부 정보 동의를 철회한 상태에서 궁합·추천 등 피부 정보가 필요한 기능을 요청함 (FIX-013) */
+	SKIN_DATA_CONSENT_REQUIRED(HttpStatus.FORBIDDEN,
+			"피부 정보 수집·이용에 동의해야 쓸 수 있는 기능이에요. 마이 화면에서 다시 동의해 주세요."),
 	/** {0}: 최대 실패 횟수, {1}: 잠금 시간. 둘 다 설정값(app.auth.login)으로 채운다 */
 	LOGIN_LOCKED(HttpStatus.TOO_MANY_REQUESTS,
 			"로그인을 {0}번 잘못 시도해서 {1} 동안 로그인이 제한돼요. "

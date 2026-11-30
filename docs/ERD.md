@@ -117,6 +117,7 @@ erDiagram
 | 로그인 제한 | 이메일 기준 `login_attempts`에서 `failed_count`가 5회가 되면 `locked_until` 설정. 회원과 FK 없이 가입하지 않은 이메일도 똑같이 기록해 가입 여부가 드러나지 않게 함. 키는 이메일 HMAC 값이며 하루 지난 행은 정리 (FIX-006) | FR-AUTH-02 |
 | 동의 분리 | 피부 정보 동의(`SKIN_DATA`)를 별도 행으로 저장하고 약관 버전을 기록 | FR-AUTH-01, NFR-PRIV-01 |
 | 연령 확인 | 만 14세 이상 확인(`AGE_OVER_14`)도 동의 행으로 남긴다. 만 14세 미만은 가입 불가 | FIX-011, NFR-LEG-04 |
+| 동의 철회 | 피부 정보 동의를 철회하면 동의 행에 `withdrawn_at`을 남기고(행은 보존), 피부 프로필·고민·관심 카테고리·선호/기피 성분·추천 결과(`profile_snapshot` 포함)를 삭제. 다시 동의하면 새 동의 행 추가 | FIX-013, NFR-PRIV-01 |
 | 비밀번호 재설정 | 토큰 원문이 아닌 해시만 저장. 재설정 완료 시 해당 사용자의 `refresh_tokens`를 모두 `revoked_at` 처리 | FR-AUTH-05 |
 | 탈퇴 | `users` 행을 삭제하고 프로필·북마크 등은 `ON DELETE CASCADE`로 함께 삭제. 행동 로그는 `actor_key`로만 연결되어 있어 개인 식별이 불가능해짐. FK가 없는 `email_verifications`(이메일 원문)·`login_attempts`(이메일 HMAC)도 함께 지운다. `users`를 참조하는 FK는 모두 CASCADE 또는 SET NULL이어야 한다(테스트로 확인) | FR-AUTH-04, FIX-012 |
 
