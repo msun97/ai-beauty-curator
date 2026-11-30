@@ -1,5 +1,6 @@
+import { Icon } from "@/components/ui/Icon";
 import { formatPrice } from "@/lib/format";
-import { SKIN_TYPE_LABEL } from "@/lib/product/display";
+import { dataIssueMessages, SKIN_TYPE_LABEL } from "@/lib/product/display";
 import type { ProductDetail } from "@/lib/product/types";
 
 /**
@@ -10,6 +11,7 @@ export function ProductView({ product }: { product: ProductDetail }) {
   return (
     <main className="flex flex-1 flex-col px-screen pt-2">
       <ProductSummary product={product} />
+      {!product.dataStatus.sufficient && <DataStatusNotice product={product} />}
     </main>
   );
 }
@@ -73,6 +75,32 @@ function ProductSummary({ product }: { product: ProductDetail }) {
       {product.description && (
         <p className="mt-4 text-sm whitespace-pre-line text-ink">{product.description}</p>
       )}
+    </section>
+  );
+}
+
+/**
+ * 데이터 부족 안내 (FR-PRD-03). 궁합 판정 대신 왜 판단할 수 없는지 알려준다.
+ * 궁합 결과 박스(5주차)가 생기면 그 자리를 이 안내가 대신한다.
+ */
+function DataStatusNotice({ product }: { product: ProductDetail }) {
+  return (
+    <section
+      aria-labelledby="data-status"
+      className="mt-6 flex gap-3 rounded-card bg-badge-lack-bg px-4 py-4 text-badge-lack"
+    >
+      <Icon name="info" size={20} className="mt-0.5 shrink-0" />
+      <div>
+        <h2 id="data-status" className="text-base font-bold">
+          데이터 부족
+        </h2>
+        <p className="mt-0.5 text-sm text-ink">성분 정보가 충분하지 않아 피부 궁합을 판단하지 않아요.</p>
+        <ul className="mt-1.5 flex list-disc flex-col gap-0.5 pl-4 text-sm text-ink">
+          {dataIssueMessages(product).map((message) => (
+            <li key={message}>{message}</li>
+          ))}
+        </ul>
+      </div>
     </section>
   );
 }
