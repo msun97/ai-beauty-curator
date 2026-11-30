@@ -108,13 +108,13 @@ export type ErrorDisplay = {
 
 /**
  * 어떤 값이 throw 되었든 사용자에게 보여줄 문구와 식별자로 바꾼다.
- * - ApiError: 백엔드가 준 문구(사용자용으로 작성됨)와 traceId를 그대로 쓴다.
+ * - ApiError: 백엔드가 준 문구(사용자용으로 작성됨)를 쓰고, 오류 코드는 5xx·연결 실패일 때만 보여준다 (FIX-007).
  * - 그 밖의 오류: 내부 메시지가 노출되지 않게 기본 문구를 쓴다.
- *   서버 컴포넌트 오류는 운영 환경에서 digest만 전달되므로 이를 식별자로 쓴다.
+ *   서버 컴포넌트 오류는 운영 환경에서 digest만 전달되므로 이를 식별자로 쓴다 (예상 못 한 오류라 늘 보여준다).
  */
 export function describeError(error: unknown): ErrorDisplay {
   if (error instanceof ApiError) {
-    return { message: error.message, traceId: error.traceId };
+    return { message: error.message, traceId: userFacingTraceId(error) };
   }
   const digest =
     typeof error === "object" && error !== null && "digest" in error && typeof error.digest === "string"

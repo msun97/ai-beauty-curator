@@ -1,4 +1,4 @@
-import { ApiError, describeError } from "@/lib/api/errors";
+import { ApiError, describeError, userFacingTraceId } from "@/lib/api/errors";
 
 /**
  * 폼 오류를 "입력란별 오류"와 "폼 전체 오류"로 나눈다.
@@ -37,7 +37,9 @@ export function toFormErrors<F extends string>(error: unknown, fields: readonly 
   const unmatched = error.fieldErrors.some((e) => !known.has(e.field));
   // 입력란에 붙인 오류만 있으면 위쪽 박스는 띄우지 않는다 (같은 말을 두 번 보여주지 않기)
   const form =
-    hasFieldError && !unmatched ? null : { code: error.code, message: error.message, traceId: error.traceId };
+    hasFieldError && !unmatched
+      ? null
+      : { code: error.code, message: error.message, traceId: userFacingTraceId(error) };
   return { fields: fieldErrors, form };
 }
 
