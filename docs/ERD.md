@@ -426,7 +426,7 @@ erDiagram
 
 | 항목 | 설계 내용 | 요구사항 |
 |---|---|---|
-| 재현성 | 같은 `profile_snapshot` + 같은 상품 데이터 + 같은 `rule_version`이면 같은 결과 | FR-REC-07 |
+| 재현성 | 같은 `profile_snapshot` + 같은 상품 데이터 + 같은 `rule_version`이면 같은 결과. 규칙 v1.0은 V14, 산식은 [scoring.md](scoring.md) | FR-REC-07 |
 | 근거 표시 | `score_breakdown`에 항목별 점수와 화면 문구 근거를 저장 | FR-REC-02 |
 | 제외 안내 | `excluded_count`로 "기피 성분이 포함된 제품 8개를 제외했어요" 표시 | FR-REC-04 |
 | 궁합 배지 | 피드·목록의 배지는 저장하지 않고 요청 시 계산 (프로필이 바뀌면 즉시 반영되어야 함). 성능 목표를 넘으면 캐시 검토 | FR-PRF-04, NFR-PERF-02 |
