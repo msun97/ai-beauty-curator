@@ -1,0 +1,83 @@
+import Link from "next/link";
+
+import { ErrorState } from "@/components/ui/ErrorState";
+import { ApiError, describeError } from "@/lib/api/errors";
+import { serverApi } from "@/lib/api/server";
+import { searchApiPath, searchPagePath, type SearchParams, type SearchTab } from "@/lib/search/params";
+import type { SearchResult } from "@/lib/search/types";
+
+import { IngredientResults } from "./IngredientResults";
+import { ProductResults } from "./ProductResults";
+
+type Loaded = { result: SearchResult; params: SearchParams; loginRequired: boolean };
+
+/**
+ * 첫 페이지를 서버에서 불러온다. "기피 성분 제외"는 로그인해야 쓸 수 있어,
+ * 비회원(또는 로그인 만료)이면 그 필터를 빼고 다시 불러온 뒤 로그인 안내를 띄운다.
+ */
+async function load(params: SearchParams): Promise<Loaded> {
+  try {
+    return { result: await serverApi.get<SearchResult>(searchApiPath(params, 0)), params, loginRequired: false };
+  } catch (e) {
+    if (e instanceof ApiError && e.status === 401 && params.excludeAvoided) {
+      const withoutFilter = { ...params, excludeAvoided: false };
+      return { result: await serverApi.get<SearchResult>(searchApiPath(withoutFilter, 0)), params: withoutFilter, loginRequired: true };
+    }
+    throw e;
+  }
+}
+
+/** 검색 결과: 제품·성분 탭과 각 목록 (FR-SRC-01) */
+export async function SearchResults({ params }: { params: SearchParams }) {
+  let loaded: Loaded;
+  try {
+    loaded = await load(params);
+  } catch (e) {
+    const { message, traceId } = describeError(e);
+    return (
+      <div className="mt-8">
+        <ErrorState title="검색 결과를 불러오지 못했어요" description={message} traceId={traceId} />
+      </div>
+    );
+  }
+  const { result } = loaded;
+  const productCount = `${result.products.items.length}${result.products.hasNext ? "+" : ""}`;
+
+  return (
+    <>
+      <nav aria-label="검색 결과 종류" className="mt-4 grid grid-cols-2 border-b border-line">
+        <TabLink params={loaded.params} tab="products" label="제품" count={productCount} />
+        <TabLink params={loaded.params} tab="ingredients" label="성분" count={String(result.ingredients.length)} />
+      </nav>
+      {params.tab === "products" ? (
+        <ProductResults
+          // 검색어·필터가 바뀌면 목록 상태(이어 불러온 페이지)를 처음부터 다시 시작한다
+          key={searchApiPath(loaded.params, 0)}
+          params={loaded.params}
+          initial={result}
+          loginRequired={loaded.loginRequired}
+        />
+      ) : (
+        <IngredientResults key={result.query} query={result.query} ingredients={result.ingredients} />
+      )}
+    </>
+  );
+}
+
+function TabLink({ params, tab, label, count }: { params: SearchParams; tab: SearchTab; label: string; count: string }) {
+  const current = params.tab === tab;
+  return (
+    <Link
+      href={searchPagePath({ ...params, tab })}
+      replace
+      scroll={false}
+      aria-current={current ? "page" : undefined}
+      className={`relative flex min-h-11 items-center justify-center gap-1 text-base focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${
+        current ? "font-bold text-ink after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-brand" : "text-muted"
+      }`}
+    >
+      {label}
+      <span className="font-display text-sm text-brand">{count}</span>
+    </Link>
+  );
+}

@@ -5,6 +5,7 @@ import { parseSearchParams } from "@/lib/search/params";
 
 import { RecentSearches } from "./RecentSearches";
 import { SearchBox } from "./SearchBox";
+import { SearchResults } from "./SearchResults";
 
 export const metadata: Metadata = { title: "검색" };
 
@@ -28,11 +29,29 @@ async function SearchContent({ searchParams }: Pick<PageProps<"/search">, "searc
   return (
     <>
       <SearchBox initialQuery={params.q} tab={params.tab} />
-      {params.q ? null : <RecentSearches />}
+      {params.q ? (
+        // 검색창은 바로 보이고 결과만 불러오는 동안 자리 표시를 둔다
+        <Suspense key={JSON.stringify(params)} fallback={<ResultsSkeleton />}>
+          <SearchResults params={params} />
+        </Suspense>
+      ) : (
+        <RecentSearches />
+      )}
     </>
   );
 }
 
 function SearchBoxSkeleton() {
   return <div aria-hidden="true" className="h-12 rounded-md bg-surface-muted" />;
+}
+
+function ResultsSkeleton() {
+  return (
+    <div aria-busy="true" aria-label="검색 결과를 불러오는 중" className="mt-4 flex flex-col gap-3">
+      <div className="h-11 border-b border-line" />
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="h-28 animate-pulse rounded-card bg-surface-muted motion-reduce:animate-none" />
+      ))}
+    </div>
+  );
 }
