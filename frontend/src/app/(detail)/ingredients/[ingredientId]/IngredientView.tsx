@@ -2,13 +2,15 @@ import { Suspense } from "react";
 
 import { Icon } from "@/components/ui/Icon";
 import { ShareButton } from "@/components/ui/ShareButton";
+import { TraceId } from "@/components/ui/TraceId";
+import { describeError } from "@/lib/api/errors";
 import { splitAliases } from "@/lib/ingredient/display";
 import { getIngredientProducts } from "@/lib/ingredient/getIngredient";
 import { parseSort } from "@/lib/ingredient/paths";
 import { formatDate, safeExternalUrl } from "@/lib/product/display";
 import type { IngredientDetail } from "@/lib/ingredient/types";
 import { loadMyPreferences } from "@/lib/search/preferences.server";
-import type { ProductSort } from "@/lib/search/types";
+import type { Page, ProductCard, ProductSort } from "@/lib/search/types";
 
 import { AliasList } from "./AliasList";
 import { IngredientProducts } from "./IngredientProducts";
@@ -124,12 +126,37 @@ function IngredientSource({ source }: { source: IngredientDetail["source"] }) {
   );
 }
 
-/** 포함 제품 첫 페이지는 서버에서(몇 분 캐시), 다음 페이지는 브라우저에서 이어 불러온다 */
+/**
+ * 포함 제품 첫 페이지는 서버에서(몇 분 캐시), 다음 페이지는 브라우저에서 이어 불러온다.
+ * 목록만 못 불러온 경우 성분 정보는 그대로 두고 이 자리에만 오류를 알린다.
+ */
 async function ProductsSection({ ingredient, sort }: { ingredient: IngredientDetail; sort: ProductSort }) {
-  const initial =
-    ingredient.productCount === 0
-      ? { items: [], page: 0, size: 0, hasNext: false }
-      : await getIngredientProducts(ingredient.id, sort);
+  let initial: Page<ProductCard>;
+  try {
+    initial =
+      ingredient.productCount === 0
+        ? { items: [], page: 0, size: 0, hasNext: false }
+        : await getIngredientProducts(ingredient.id, sort);
+  } catch (e) {
+    const { message, traceId } = describeError(e);
+    return (
+      <section aria-labelledby="ingredient-products" className="mt-10">
+        <h2 id="ingredient-products" className="text-lg font-bold">
+          이 성분이 들어간 제품
+        </h2>
+        <div role="alert" className="mt-3 rounded-md bg-surface-muted px-4 py-4 text-sm">
+          <p className="text-ink">제품 목록을 불러오지 못했어요. {message}</p>
+          <TraceId value={traceId} className="mt-1" />
+          <a
+            href={`/ingredients/${ingredient.id}${sort === "POPULAR" ? "" : `?sort=${sort}`}`}
+            className="mt-2 inline-flex min-h-11 items-center font-bold text-brand underline underline-offset-2"
+          >
+            다시 시도
+          </a>
+        </div>
+      </section>
+    );
+  }
   return (
     <IngredientProducts
       key={sort}
