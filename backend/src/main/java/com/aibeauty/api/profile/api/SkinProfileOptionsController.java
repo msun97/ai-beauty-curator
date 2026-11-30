@@ -54,7 +54,7 @@ public class SkinProfileOptionsController {
 					.map(c -> new CategoryOption(c.getCode(), c.getName()))
 					.toList(),
 				new Limits(SkinProfileRules.MAX_CONCERNS, SkinProfileRules.MAX_AVOIDED_INGREDIENTS,
-						SkinProfileRules.MAX_PREFERRED_INGREDIENTS));
+						SkinProfileRules.MAX_PREFERRED_INGREDIENTS, SkinProfileRules.MAX_BUDGET));
 		return ResponseEntity.ok().cacheControl(CACHE).body(body);
 	}
 }

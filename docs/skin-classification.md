@@ -55,6 +55,8 @@
 | 피부 고민 | 최대 3개 | FR-PRF-01 |
 | 기피 성분 | 최대 20개 | FR-PRF-02 |
 | 선호 성분 | 최대 10개, 기피와 겹칠 수 없음 | FR-PRF-03 |
+| 예산 | 선택. 각 칸 0~100만 원, 최소 ≤ 최대 | FR-PRF-01 |
+| 관심 카테고리 | 선택. 개수 제한 없음 (기준 카테고리 중) | FR-PRF-01 |
 
 정의 위치: `SkinProfileRules`. 선택지 API의 `limits`로 화면에도 내려 보내, 화면 안내와 서버 검증(프로필 API에서 사용)이 같은 값을 쓴다.
 
@@ -71,3 +73,25 @@
 - **개수 초과**: `PREFERENCE_LIMIT_EXCEEDED`(400).
 - **동의 확인**: 선호·기피 성분은 피부 정보라 등록할 때 피부 정보 동의를 확인한다. 철회 상태면 `SKIN_DATA_CONSENT_REQUIRED`(403). 철회하면 등록된 성분도 지워진다 (FIX-013).
 - **기피 성분 효과**: 검색의 "기피 성분 제외"(`excludeAvoided=true`)와 추천(5주차)에서 기피 성분이 든 상품을 뺀다. 화면에는 등록 시 "기피 성분이 든 제품은 추천에서 제외됩니다"를 안내한다 (화면은 5주차).
+
+## 6. 피부 프로필 API
+
+| API | 설명 |
+|---|---|
+| `GET /api/users/me/skin-profile` | 내 프로필. 아직 입력하지 않았으면 404 `SKIN_PROFILE_NOT_FOUND` (화면은 프로필 입력으로 보낸다) |
+| `PUT /api/users/me/skin-profile` | 저장·수정. **전체 교체**라 보내지 않은 목록·예산은 비워진다. 저장된 프로필을 돌려준다 |
+
+요청 예:
+
+```json
+{"skinType":"COMBINATION","sensitive":true,"concerns":["DRYNESS","PORE"],
+ "budgetMin":10000,"budgetMax":30000,"interestCategories":["TONER","SERUM"]}
+```
+
+- 필수: `skinType`, `sensitive`. 나머지는 비워도 저장된다 (30초 안에 입력 - FR-PRF-01).
+- 응답은 코드와 이름(`{"code":"DRYNESS","name":"건조"}`)을 함께 주고, 고민·카테고리는 화면 표시 순서(`display_order`)로 준다.
+- 입력 오류는 해당 입력란(`fieldErrors[].field`)에 붙는다: 고민 4개 이상·중복·없는 코드(`INVALID_CONCERN`), 없는 카테고리(`INVALID_CATEGORY`), 예산 음수·상한 초과, 최소 > 최대(`INVALID_BUDGET_RANGE`, `budgetMax` 칸).
+- 피부 정보 동의를 확인한다. 철회 상태면 `SKIN_DATA_CONSENT_REQUIRED`(403), 철회하면 프로필도 지워진다 (FIX-013).
+- 같은 회원의 저장·동의 철회는 `users` 행을 잠가 순서대로 처리한다. 동시에 저장해도 목록이 섞이지 않는다.
+- 비회원이 입력한 프로필(FR-PRF-05)은 화면이 브라우저에 보관했다가, 가입 직후 이 `PUT`으로 저장한다 (화면은 5주차).
+- 프로필을 바꾸면 궁합·추천은 바뀐 프로필로 다시 계산한다 (FR-PRF-04, 5주차 추천 API에서 처리).
