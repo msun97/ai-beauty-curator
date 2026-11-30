@@ -98,9 +98,11 @@ class SearchApiIntegrationTest {
 			long serum = product(torriden, "SERUM", "브라이트 세럼", 20000);
 			product(torriden, "TONER", "수분 토너", 15000);
 			line(serum, 1, niacinamide);
+			jdbc.update("UPDATE ingredients SET description = '피부 컨디셔닝에 쓰이는 성분' WHERE id = ?", niacinamide);
 
 			mockMvc.perform(get("/api/search").param("q", "비타민 B3"))
 					.andExpect(jsonPath("$.ingredients[0].id").value(niacinamide))
+					.andExpect(jsonPath("$.ingredients[0].description").value("피부 컨디셔닝에 쓰이는 성분"))
 					.andExpect(jsonPath("$.ingredients[0].standardName").value("나이아신아마이드"))
 					.andExpect(jsonPath("$.ingredients[0].matchedAlias").value("비타민B3"))
 					.andExpect(jsonPath("$.ingredients[0].productCount").value(1))

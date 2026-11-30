@@ -20,7 +20,9 @@ public record ResSearchDTO(
 
 	/**
 	 * @param matchedAlias 별칭으로 찾았을 때 그 별칭. 화면에 "'○○'(으)로 검색한 성분이에요"로 안내한다
+	 * @param description 성분의 일반적 특성 설명 (화면은 한 줄로 줄여 보여준다). 없으면 null
 	 */
-	public record Ingredient(long id, String standardName, String matchedAlias, long productCount) {
+	public record Ingredient(long id, String standardName, String matchedAlias, long productCount,
+			String description) {
 	}
 }
