@@ -137,12 +137,13 @@ class SchemaMigrationTest {
 	}
 
 	@Test
-	@DisplayName("동시에 활성화된 추천 규칙 버전은 하나뿐이다")
+	@DisplayName("동시에 활성화된 추천 규칙 버전은 하나뿐이다 (V14의 v1.0이 활성인 상태에서 또 활성 버전을 넣으면 거절)")
 	void onlyOneActiveRuleVersion() {
-		String sql = "INSERT INTO rule_versions (version, weights, thresholds, is_active, created_at) VALUES (?, '{}', '{}', true, now())";
-		jdbc.update(sql, "v1.0");
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM rule_versions WHERE is_active", Long.class)).isEqualTo(1);
+		String sql = "INSERT INTO rule_versions (version, weights, thresholds, is_active, created_at) VALUES (?, '{}', '{}', ?, now())";
+		jdbc.update(sql, "test-inactive", false);
 
-		assertThatThrownBy(() -> jdbc.update(sql, "v1.1"))
+		assertThatThrownBy(() -> jdbc.update(sql, "test-active", true))
 				.isInstanceOf(DataIntegrityViolationException.class);
 	}
 
