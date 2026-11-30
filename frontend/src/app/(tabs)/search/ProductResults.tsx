@@ -89,7 +89,7 @@ export function ProductResults({ params, initial, categories, loginRequired }: P
 
   return (
     <section aria-label="제품 검색 결과" aria-busy={pending} className="mt-3">
-      <div className="-mx-screen flex items-center gap-2 overflow-x-auto px-screen pb-1">
+      <div className="-mx-screen flex items-center gap-2 overflow-x-auto px-screen pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <Chip
           selected={filterCount > 0 || params.sort !== "POPULAR"}
           onClick={() => setSheetOpen(true)}
@@ -104,7 +104,7 @@ export function ProductResults({ params, initial, categories, loginRequired }: P
         </Toggle>
       </div>
       {categories.length > 0 && (
-        <div role="group" aria-label="카테고리" className="-mx-screen mt-1 flex gap-2 overflow-x-auto px-screen pb-1">
+        <div role="group" aria-label="카테고리" className="-mx-screen mt-1 flex gap-2 overflow-x-auto px-screen pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <Chip selected={params.category === null} onClick={() => navigate({ category: null })}>
             전체
           </Chip>
