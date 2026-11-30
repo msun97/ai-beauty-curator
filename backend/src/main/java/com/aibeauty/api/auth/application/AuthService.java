@@ -69,7 +69,9 @@ public class AuthService {
 	 */
 	@Transactional
 	public AuthResult signup(SignupCommand command) {
-		if (!command.agreedTerms() || !command.agreedPrivacy() || !command.agreedSkinData()) {
+		// 만 14세 미만은 법정대리인 동의 없이 개인정보를 처리할 수 없어 가입을 받지 않는다 (FIX-011)
+		if (!command.agreedAgeOver14() || !command.agreedTerms() || !command.agreedPrivacy()
+				|| !command.agreedSkinData()) {
 			throw new BusinessException(AuthErrorCode.REQUIRED_CONSENT_MISSING);
 		}
 		String email = emailVerificationService.consumeToken(command.verificationToken());
@@ -91,6 +93,7 @@ public class AuthService {
 
 		String version = properties.termsVersion();
 		userConsentRepository.saveAll(List.of(
+				UserConsent.agree(user, ConsentType.AGE_OVER_14, version, now),
 				UserConsent.agree(user, ConsentType.TERMS, version, now),
 				UserConsent.agree(user, ConsentType.PRIVACY, version, now),
 				UserConsent.agree(user, ConsentType.SKIN_DATA, version, now)));
@@ -162,8 +165,8 @@ public class AuthService {
 		return value.length() > NICKNAME_MAX_LENGTH ? value.substring(0, NICKNAME_MAX_LENGTH) : value;
 	}
 
-	public record SignupCommand(String verificationToken, String password, String nickname, boolean agreedTerms,
-			boolean agreedPrivacy, boolean agreedSkinData) {
+	public record SignupCommand(String verificationToken, String password, String nickname, boolean agreedAgeOver14,
+			boolean agreedTerms, boolean agreedPrivacy, boolean agreedSkinData) {
 	}
 
 	public record AuthResult(User user, String accessToken, String refreshToken) {
