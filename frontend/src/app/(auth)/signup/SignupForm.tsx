@@ -15,7 +15,7 @@ import { PasswordRules } from "@/components/ui/PasswordRules";
 import { SubmitButton } from "@/components/ui/SubmitButton";
 import { TextField } from "@/components/ui/TextField";
 import { AGREEMENT_DOCUMENTS } from "@/content/legal";
-import { SIGNUP_AGREEMENTS, type AgreementKey } from "@/lib/auth/agreements";
+import { isDocumentAgreement, SIGNUP_AGREEMENTS, type DocumentAgreementKey } from "@/lib/auth/agreements";
 import { safeNextPath } from "@/lib/auth/nextPath";
 import { signupApi } from "@/lib/auth/signupApi";
 import {
@@ -364,7 +364,7 @@ function DetailsStep({
   const inputs = useRef<Partial<Record<DetailField, HTMLElement | null>>>({});
   const rulesId = useId();
   // "보기"로 연 약관. 닫는 동안에도 내용이 사라지지 않게 마지막 문서는 남기고 열림 여부만 따로 둔다
-  const [viewing, setViewing] = useState<AgreementKey>("terms");
+  const [viewing, setViewing] = useState<DocumentAgreementKey>("terms");
   const [sheetOpen, setSheetOpen] = useState(false);
 
   // 단계가 바뀌면 이전 입력란(인증 코드)이 사라져 초점을 잃으므로 첫 입력란으로 옮긴다
@@ -490,6 +490,7 @@ function DetailsStep({
           value={values.agreements}
           onChange={(next) => update("agreements", next)}
           onView={(item) => {
+            if (!isDocumentAgreement(item.key)) return;
             setViewing(item.key);
             setSheetOpen(true);
           }}

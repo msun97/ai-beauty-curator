@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 
 import { describe, expect, it } from "vitest";
 
-import { SIGNUP_AGREEMENTS } from "@/lib/auth/agreements";
+import { isDocumentAgreement, SIGNUP_AGREEMENTS } from "@/lib/auth/agreements";
 
 import { AGREEMENT_DOCUMENTS, LEGAL_DOCUMENTS } from "./index";
 import { addendumText, formatEffectiveDate, LEGAL_VERSION } from "./meta";
@@ -50,10 +50,16 @@ describe("약관 버전·시행일", () => {
 });
 
 describe("문서 내용", () => {
-  it("가입 화면의 모든 동의 항목에 '보기'로 띄울 문서가 있다", () => {
+  it("가입 화면에서 '보기'가 있는 동의 항목에는 띄울 문서가 있다", () => {
     for (const item of SIGNUP_AGREEMENTS) {
-      expect(AGREEMENT_DOCUMENTS[item.key], item.key).toBeDefined();
+      if (item.viewable === false) continue;
+      expect(isDocumentAgreement(item.key), item.key).toBe(true);
+      if (isDocumentAgreement(item.key)) expect(AGREEMENT_DOCUMENTS[item.key], item.key).toBeDefined();
     }
+  });
+
+  it("이용약관에 만 14세 미만은 가입할 수 없다고 적혀 있다 (FIX-011)", () => {
+    expect(allTexts(LEGAL_DOCUMENTS.terms).join(" ")).toMatch(/만 14세 미만/);
   });
 
   it("초안의 빈칸 표시(【…】)나 짝이 안 맞는 강조 표시가 남아 있지 않다", () => {

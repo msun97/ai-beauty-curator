@@ -14,7 +14,7 @@ const VALID: DetailValues = {
   password: "abcd1234",
   passwordConfirm: "abcd1234",
   nickname: "하린",
-  agreements: { terms: true, privacy: true, skinData: true },
+  agreements: { ageOver14: true, terms: true, privacy: true, skinData: true },
 };
 
 describe("validateEmail", () => {
@@ -66,7 +66,7 @@ describe("validateDetails", () => {
   });
 
   it("필수 약관 하나라도 빠지면 안내 (피부 정보 동의 포함)", () => {
-    expect(validateDetails({ ...VALID, agreements: { terms: true, privacy: true, skinData: false } }).agreements).toBe(
+    expect(validateDetails({ ...VALID, agreements: { ageOver14: true, terms: true, privacy: true, skinData: false } }).agreements).toBe(
       "필수 약관에 모두 동의해 주세요.",
     );
   });
@@ -78,7 +78,7 @@ describe("toSignupRequest", () => {
       verificationToken: "token-1",
       password: "abcd1234",
       nickname: undefined,
-      agreements: { terms: true, privacy: true, skinData: true },
+      agreements: { ageOver14: true, terms: true, privacy: true, skinData: true },
     });
   });
 });

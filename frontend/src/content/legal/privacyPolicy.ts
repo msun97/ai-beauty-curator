@@ -183,7 +183,7 @@ export const PRIVACY_POLICY: LegalDocument = {
     },
     {
       heading: "8. 만 14세 미만 아동",
-      blocks: [{ type: "paragraph", text: "서비스는 만 14세 미만 아동의 회원가입을 받지 않습니다." }],
+      blocks: [{ type: "paragraph", text: "서비스는 만 14세 미만 아동의 회원가입을 받지 않습니다. 가입할 때 만 14세 이상임을 확인받고, 그 확인 사실을 동의 기록에 함께 남깁니다." }],
     },
     {
       heading: "9. 쿠키",

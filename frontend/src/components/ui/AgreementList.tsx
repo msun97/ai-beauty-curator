@@ -55,7 +55,7 @@ export function AgreementList<K extends string>({ items, value, onChange, onView
                 {item.label}{" "}
                 <span className={item.required ? "text-brand" : "text-muted"}>({item.required ? "필수" : "선택"})</span>
               </Checkbox>
-              {onView && (
+              {onView && item.viewable !== false && (
                 <button
                   type="button"
                   onClick={() => onView(item)}
