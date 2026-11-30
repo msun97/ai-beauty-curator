@@ -32,13 +32,13 @@ describe("toFormErrors", () => {
     expect(result.form).toBeNull();
   });
 
-  it("항목이 없는 오류는 위쪽 박스로 (로그인 실패, 잠금)", () => {
+  it("항목이 없는 오류는 위쪽 박스로 (로그인 실패, 잠금). 사용자 실수(4xx)라 오류 코드는 숨긴다 (FIX-007)", () => {
     const result = toFormErrors(apiError("INVALID_CREDENTIALS", "이메일 또는 비밀번호가 올바르지 않아요."), FIELDS);
     expect(result.fields).toEqual({});
     expect(result.form).toEqual({
       code: "INVALID_CREDENTIALS",
       message: "이메일 또는 비밀번호가 올바르지 않아요.",
-      traceId: "trace-1",
+      traceId: null,
     });
   });
 

@@ -87,6 +87,17 @@ export async function readBody<T>(res: Response): Promise<T> {
 
 // --- 화면 표시용 -------------------------------------------------------------
 
+/**
+ * 사용자에게 오류 코드(요청 추적 ID)를 보여줄지 정한다 (FIX-007).
+ * - 보여줌: 서버 오류(5xx), 연결 실패(status 0). 사용자가 문의해야 하는 경우라 서버 로그를 찾을 단서가 필요하다.
+ * - 숨김: 4xx 전부 (입력 실수, 로그인 실패·만료, 요청 너무 많음, 없음 등). 안내 문구대로 하면 되는 오류라
+ *   코드를 보여주면 시스템 고장처럼 보이고 화면만 복잡해진다.
+ * 화면에서만 숨길 뿐, 백엔드 로그·응답 헤더(X-Request-Id)·ApiError.traceId는 그대로 남는다.
+ */
+export function userFacingTraceId(error: ApiError): string | null {
+  return error.status >= 500 || error.status === 0 ? error.traceId : null;
+}
+
 export const GENERIC_ERROR_MESSAGE = "일시적인 문제가 생겼어요. 잠시 후 다시 시도해 주세요.";
 
 export type ErrorDisplay = {
@@ -97,13 +108,13 @@ export type ErrorDisplay = {
 
 /**
  * 어떤 값이 throw 되었든 사용자에게 보여줄 문구와 식별자로 바꾼다.
- * - ApiError: 백엔드가 준 문구(사용자용으로 작성됨)와 traceId를 그대로 쓴다.
+ * - ApiError: 백엔드가 준 문구(사용자용으로 작성됨)를 쓰고, 오류 코드는 5xx·연결 실패일 때만 보여준다 (FIX-007).
  * - 그 밖의 오류: 내부 메시지가 노출되지 않게 기본 문구를 쓴다.
- *   서버 컴포넌트 오류는 운영 환경에서 digest만 전달되므로 이를 식별자로 쓴다.
+ *   서버 컴포넌트 오류는 운영 환경에서 digest만 전달되므로 이를 식별자로 쓴다 (예상 못 한 오류라 늘 보여준다).
  */
 export function describeError(error: unknown): ErrorDisplay {
   if (error instanceof ApiError) {
-    return { message: error.message, traceId: error.traceId };
+    return { message: error.message, traceId: userFacingTraceId(error) };
   }
   const digest =
     typeof error === "object" && error !== null && "digest" in error && typeof error.digest === "string"

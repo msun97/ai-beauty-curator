@@ -28,9 +28,12 @@ describe("toast", () => {
     expect(getToasts()).toEqual([]);
   });
 
-  it("ApiError를 넘기면 백엔드 문구와 trace ID를 보여준다", () => {
-    toast.error(new ApiError({ status: 409, code: "AUTH_EMAIL_DUPLICATED", message: "이미 가입된 이메일이에요.", traceId: "abc123" }));
-    expect(getToasts()[0]).toMatchObject({ type: "error", message: "이미 가입된 이메일이에요.", traceId: "abc123" });
+  it("ApiError를 넘기면 백엔드 문구를 보여주고, 오류 코드는 서버 오류일 때만 (FIX-007)", () => {
+    toast.error(new ApiError({ status: 409, code: "PREFERENCE_CONFLICT", message: "이미 기피 성분에 등록된 성분이에요.", traceId: "abc123" }));
+    expect(getToasts()[0]).toMatchObject({ type: "error", message: "이미 기피 성분에 등록된 성분이에요.", traceId: null });
+
+    toast.error(new ApiError({ status: 500, code: "INTERNAL_ERROR", message: "일시적인 문제가 생겼어요.", traceId: "def456" }));
+    expect(getToasts()[1]).toMatchObject({ type: "error", traceId: "def456" });
   });
 
   it("일반 Error는 내부 메시지를 노출하지 않는다", () => {
