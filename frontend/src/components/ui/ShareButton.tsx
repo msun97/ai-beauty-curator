@@ -1,10 +1,10 @@
 "use client";
 
-import { Icon } from "@/components/ui/Icon";
+import { Icon } from "./Icon";
 import { toast } from "@/lib/toast";
 
 /**
- * 공유 (FR-PRD-02). 휴대폰처럼 기본 공유 창이 있으면 그걸 띄우고, 없으면(데스크톱) 링크를 복사한다.
+ * 공유 버튼 (상품·성분 상세, FR-PRD-02). 휴대폰처럼 기본 공유 창이 있으면 그걸 띄우고, 없으면(데스크톱) 링크를 복사한다.
  * 공유 창을 사용자가 닫은 것은 오류가 아니라 조용히 넘어간다. 링크 미리보기(OG)는 별도 작업에서 붙인다.
  */
 export function ShareButton({ title }: { title: string }) {

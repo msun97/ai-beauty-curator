@@ -6,7 +6,7 @@ import { dataIssueMessages, formatDate, SKIN_TYPE_LABEL } from "@/lib/product/di
 import type { ProductDetail } from "@/lib/product/types";
 
 import { IngredientList, IngredientListWithPreferences } from "./IngredientList";
-import { ShareButton } from "./ShareButton";
+import { ShareButton } from "@/components/ui/ShareButton";
 
 /**
  * 상품 상세 본문 (FR-PRD-02).
