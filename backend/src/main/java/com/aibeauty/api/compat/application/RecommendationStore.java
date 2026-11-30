@@ -1,10 +1,12 @@
 package com.aibeauty.api.compat.application;
 
 import java.sql.Timestamp;
+import java.sql.Types;
 import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -76,6 +78,48 @@ public class RecommendationStore {
 				.addValue("breakdown", jsonMapper.writeValueAsString(BreakdownSnapshot.from(result))));
 		}
 		return id;
+	}
+
+	/** 저장된 추천. 본인 것이 아니거나 없으면 비어 있다 (남의 추천은 "없음"과 구분하지 않는다) */
+	@Transactional(readOnly = true)
+	public Optional<SavedRecommendation> find(long userId, long recommendationId) {
+		return load("r.id = :id AND r.user_id = :userId",
+				new MapSqlParameterSource().addValue("id", recommendationId).addValue("userId", userId));
+	}
+
+	/** 가장 최근 추천 (카테고리별, categoryId가 null이면 전체 추천) */
+	@Transactional(readOnly = true)
+	public Optional<SavedRecommendation> findLatest(long userId, Long categoryId) {
+		return load("r.user_id = :userId AND r.category_id IS NOT DISTINCT FROM :categoryId",
+				new MapSqlParameterSource().addValue("userId", userId).addValue("categoryId", categoryId, Types.BIGINT));
+	}
+
+	private Optional<SavedRecommendation> load(String where, MapSqlParameterSource params) {
+		List<SavedRecommendation> headers = jdbc.query("""
+				SELECT r.id, r.rule_version_id, v.version, r.category_id, r.created_at,
+				       r.profile_snapshot::text AS snapshot, r.exclusion_summary::text AS summary
+				FROM recommendations r JOIN rule_versions v ON v.id = r.rule_version_id
+				WHERE %s
+				ORDER BY r.created_at DESC, r.id DESC
+				LIMIT 1
+				""".formatted(where), params,
+				(rs, i) -> new SavedRecommendation(rs.getLong("id"), rs.getLong("rule_version_id"), rs.getString("version"),
+						(Long) rs.getObject("category_id", Long.class), rs.getTimestamp("created_at").toInstant(),
+						jsonMapper.readValue(rs.getString("snapshot"), ProfileSnapshot.class), readSummary(rs.getString("summary")),
+						List.of()));
+		if (headers.isEmpty()) {
+			return Optional.empty();
+		}
+		SavedRecommendation header = headers.getFirst();
+		List<SavedRecommendation.Item> items = jdbc.query("""
+				SELECT rank, product_id, total_score, badge, score_breakdown::text AS breakdown
+				FROM recommendation_items WHERE recommendation_id = :id ORDER BY rank
+				""", new MapSqlParameterSource("id", header.id()),
+				(rs, i) -> new SavedRecommendation.Item(rs.getInt("rank"), rs.getLong("product_id"),
+						rs.getBigDecimal("total_score").doubleValue(), Badge.valueOf(rs.getString("badge")),
+						jsonMapper.readValue(rs.getString("breakdown"), BreakdownSnapshot.class)));
+		return Optional.of(new SavedRecommendation(header.id(), header.ruleVersionId(), header.ruleVersion(),
+				header.categoryId(), header.createdAt(), header.profile(), header.exclusion(), items));
 	}
 
 	/** 제외 내역 JSON → 이유별 개수 (모르는 키는 무시) */
