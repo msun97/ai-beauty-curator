@@ -1,6 +1,8 @@
 import Link from "next/link";
 
-import { ErrorState } from "@/components/ui/ErrorState";
+import { buttonClassName } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
+import { TraceId } from "@/components/ui/TraceId";
 import { ApiError, describeError } from "@/lib/api/errors";
 import { serverApi } from "@/lib/api/server";
 import { searchApiPath, searchPagePath, type SearchParams, type SearchTab } from "@/lib/search/params";
@@ -72,10 +74,17 @@ export async function SearchResults({ params }: { params: SearchParams }) {
       params.tab === "ingredients" ? loadPreferences() : null,
     ]);
   } catch (e) {
+    // 화면 전체용 ErrorState(<main>, h1)는 이 화면 안에 넣을 수 없어 검색 결과 자리에 맞는 안내를 둔다
     const { message, traceId } = describeError(e);
     return (
-      <div className="mt-8">
-        <ErrorState title="검색 결과를 불러오지 못했어요" description={message} traceId={traceId} />
+      <div role="alert" className="mt-8 flex flex-col items-center rounded-card bg-surface-muted px-5 py-8 text-center">
+        <Icon name="alert" size={28} className="text-danger" />
+        <h2 className="mt-3 text-base font-bold text-ink">검색 결과를 불러오지 못했어요</h2>
+        <p className="mt-1.5 text-sm text-muted">{message}</p>
+        <TraceId value={traceId} className="mt-2" />
+        <a href={searchPagePath(params)} className={buttonClassName("secondary", "mt-5")}>
+          다시 시도
+        </a>
       </div>
     );
   }

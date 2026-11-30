@@ -159,7 +159,7 @@ export function ProductResults({ params, initial, categories, loginRequired }: P
           />
         ) : (
           <>
-            <p className="mb-3 text-sm text-muted">
+            <p aria-live="polite" className="mb-3 text-sm text-muted">
               <b className="text-ink">‘{params.q}’</b> 검색 결과예요
             </p>
             <ul className="flex flex-col gap-3">
