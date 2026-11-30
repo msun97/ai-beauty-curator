@@ -66,6 +66,14 @@ public class ScoringInputLoader {
 				(Integer) row[2], (Integer) row[3], preferred, avoided));
 	}
 
+	/** "관심 없어요"를 누른 상품 ID (추천 제외 정책 - FR-REC-06) */
+	@Transactional(readOnly = true)
+	public Set<Long> notInterested(long userId) {
+		return new HashSet<>(jdbc.queryForList(
+				"SELECT product_id FROM recommendation_feedbacks WHERE user_id = :userId AND feedback = 'NOT_INTERESTED'",
+				new MapSqlParameterSource("userId", userId), Long.class));
+	}
+
 	/** 상품 정보 (노출 중인 상품만). 요청한 순서를 지킨다 */
 	@Transactional(readOnly = true)
 	public Map<Long, ProductFacts> products(Collection<Long> productIds) {
