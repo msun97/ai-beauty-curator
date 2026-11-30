@@ -85,7 +85,7 @@ erDiagram
     user_consents {
         bigint id PK
         bigint user_id FK
-        varchar consent_type "TERMS | PRIVACY | SKIN_DATA"
+        varchar consent_type "AGE_OVER_14 | TERMS | PRIVACY | SKIN_DATA"
         varchar terms_version
         timestamptz agreed_at
         timestamptz withdrawn_at
@@ -116,6 +116,7 @@ erDiagram
 | 이메일 중복 | `lower(email)`에 유니크 인덱스 | FR-AUTH-01 |
 | 로그인 제한 | 이메일 기준 `login_attempts`에서 `failed_count`가 5회가 되면 `locked_until` 설정. 회원과 FK 없이 가입하지 않은 이메일도 똑같이 기록해 가입 여부가 드러나지 않게 함. 키는 이메일 HMAC 값이며 하루 지난 행은 정리 (FIX-006) | FR-AUTH-02 |
 | 동의 분리 | 피부 정보 동의(`SKIN_DATA`)를 별도 행으로 저장하고 약관 버전을 기록 | FR-AUTH-01, NFR-PRIV-01 |
+| 연령 확인 | 만 14세 이상 확인(`AGE_OVER_14`)도 동의 행으로 남긴다. 만 14세 미만은 가입 불가 | FIX-011, NFR-LEG-04 |
 | 비밀번호 재설정 | 토큰 원문이 아닌 해시만 저장. 재설정 완료 시 해당 사용자의 `refresh_tokens`를 모두 `revoked_at` 처리 | FR-AUTH-05 |
 | 탈퇴 | `users` 행을 삭제하고 프로필·북마크 등은 `ON DELETE CASCADE`로 함께 삭제. 행동 로그는 `actor_key`로만 연결되어 있어 개인 식별이 불가능해짐 | FR-AUTH-04 |
 

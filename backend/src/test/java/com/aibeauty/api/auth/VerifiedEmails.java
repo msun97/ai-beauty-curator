@@ -36,7 +36,7 @@ public final class VerifiedEmails {
 	/** 가입 요청 본문 (모든 약관 동의) */
 	public static String signupBody(String token, String password) {
 		return """
-				{"verificationToken":"%s","password":"%s","agreements":{"terms":true,"privacy":true,"skinData":true}}
+				{"verificationToken":"%s","password":"%s","agreements":{"ageOver14":true,"terms":true,"privacy":true,"skinData":true}}
 				""".formatted(token, password);
 	}
 }

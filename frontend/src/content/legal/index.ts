@@ -1,4 +1,4 @@
-import type { AgreementKey } from "@/lib/auth/agreements";
+import type { DocumentAgreementKey } from "@/lib/auth/agreements";
 
 import { PRIVACY_CONSENT, SKIN_CONSENT } from "./consents";
 import { PRIVACY_POLICY } from "./privacyPolicy";
@@ -17,7 +17,7 @@ export const LEGAL_DOCUMENTS: Readonly<Record<LegalDocumentId, LegalDocument>> =
 };
 
 /** 가입 화면 동의 항목의 "보기"에서 띄울 문서 */
-export const AGREEMENT_DOCUMENTS: Readonly<Record<AgreementKey, LegalDocument>> = {
+export const AGREEMENT_DOCUMENTS: Readonly<Record<DocumentAgreementKey, LegalDocument>> = {
   terms: TERMS,
   privacy: PRIVACY_CONSENT,
   skinData: SKIN_CONSENT,

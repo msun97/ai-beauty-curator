@@ -27,12 +27,12 @@ public record ReqSignupDTO(
 		@Valid
 		Agreements agreements) {
 
-	/** 서비스 이용약관, 개인정보 수집·이용, 피부 정보 수집·이용(별도 항목) */
-	public record Agreements(boolean terms, boolean privacy, boolean skinData) {
+	/** 만 14세 이상 확인(FIX-011), 서비스 이용약관, 개인정보 수집·이용, 피부 정보 수집·이용(별도 항목) */
+	public record Agreements(boolean ageOver14, boolean terms, boolean privacy, boolean skinData) {
 	}
 
 	public SignupCommand toCommand() {
-		return new SignupCommand(verificationToken, password, nickname, agreements.terms(), agreements.privacy(),
-				agreements.skinData());
+		return new SignupCommand(verificationToken, password, nickname, agreements.ageOver14(), agreements.terms(),
+				agreements.privacy(), agreements.skinData());
 	}
 }

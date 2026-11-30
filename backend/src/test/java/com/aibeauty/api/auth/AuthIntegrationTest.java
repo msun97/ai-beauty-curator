@@ -132,7 +132,7 @@ class AuthIntegrationTest {
 			mockMvc.perform(json(post("/api/auth/signup"), VerifiedEmails.signupBody("no-such-token", PASSWORD)))
 				.andExpect(jsonPath("$.code").value("INVALID_VERIFICATION_TOKEN"));
 			mockMvc.perform(json(post("/api/auth/signup"),
-					"{\"password\":\"" + PASSWORD + "\",\"agreements\":{\"terms\":true,\"privacy\":true,\"skinData\":true}}"))
+					"{\"password\":\"" + PASSWORD + "\",\"agreements\":{\"ageOver14\":true,\"terms\":true,\"privacy\":true,\"skinData\":true}}"))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.fieldErrors[0].field").value("verificationToken"));
 		}
@@ -142,7 +142,7 @@ class AuthIntegrationTest {
 		void failedSignupKeepsToken() throws Exception {
 			String token = VerifiedEmails.issueToken(jdbc, newEmail());
 			mockMvc.perform(json(post("/api/auth/signup"), """
-					{"verificationToken":"%s","password":"%s","agreements":{"terms":true,"privacy":true,"skinData":false}}
+					{"verificationToken":"%s","password":"%s","agreements":{"ageOver14":true,"terms":true,"privacy":true,"skinData":false}}
 					""".formatted(token, PASSWORD)))
 				.andExpect(status().isBadRequest());
 			mockMvc.perform(json(post("/api/auth/signup"), VerifiedEmails.signupBody(token, PASSWORD)))
@@ -156,6 +156,39 @@ class AuthIntegrationTest {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("REQUIRED_CONSENT_MISSING"))
 				.andExpect(jsonPath("$.fieldErrors[0].field").value("agreements"));
+		}
+
+		@Test
+		@DisplayName("만 14세 이상 확인을 체크하지 않으면 가입할 수 없고, 항목을 아예 빼고 보내도 거절된다 (FIX-011)")
+		void requiresAgeOver14() throws Exception {
+			String unchecked = newEmail();
+			mockMvc.perform(json(post("/api/auth/signup"), signupWithAgreements(unchecked,
+					"{\"ageOver14\":false,\"terms\":true,\"privacy\":true,\"skinData\":true}")))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.code").value("REQUIRED_CONSENT_MISSING"))
+				.andExpect(jsonPath("$.fieldErrors[0].field").value("agreements"));
+
+			// 예전 화면처럼 항목 자체가 없으면 요청 형식 오류로 거절 (boolean 필드 누락)
+			String omitted = newEmail();
+			mockMvc.perform(json(post("/api/auth/signup"), signupWithAgreements(omitted,
+					"{\"terms\":true,\"privacy\":true,\"skinData\":true}")))
+				.andExpect(status().isBadRequest());
+
+			for (String email : new String[] { unchecked, omitted }) {
+				assertThat(jdbc.queryForObject("SELECT count(*) FROM users WHERE email = ?", Integer.class, email)).isZero();
+			}
+		}
+
+		@Test
+		@DisplayName("가입하면 만 14세 이상 확인을 포함한 동의 4건이 약관 버전과 함께 기록된다 (FIX-011)")
+		void recordsConsents() throws Exception {
+			String email = newEmail();
+			mockMvc.perform(json(post("/api/auth/signup"), signupBody(email, PASSWORD, true)))
+				.andExpect(status().isCreated());
+			assertThat(jdbc.queryForList("""
+					SELECT c.consent_type FROM user_consents c JOIN users u ON u.id = c.user_id
+					WHERE u.email = ? AND c.terms_version = '2026-11' AND c.withdrawn_at IS NULL ORDER BY c.consent_type
+					""", String.class, email)).containsExactly("AGE_OVER_14", "PRIVACY", "SKIN_DATA", "TERMS");
 		}
 
 		@Test
@@ -385,8 +418,13 @@ class AuthIntegrationTest {
 	private String signupBody(String email, String password, boolean agreeSkinData) {
 		return """
 				{"verificationToken":"%s","password":"%s",
-				 "agreements":{"terms":true,"privacy":true,"skinData":%s}}"""
+				 "agreements":{"ageOver14":true,"terms":true,"privacy":true,"skinData":%s}}"""
 			.formatted(VerifiedEmails.issueToken(jdbc, email), password, agreeSkinData);
+	}
+
+	private String signupWithAgreements(String email, String agreementsJson) {
+		return "{\"verificationToken\":\"%s\",\"password\":\"%s\",\"agreements\":%s}"
+			.formatted(VerifiedEmails.issueToken(jdbc, email), PASSWORD, agreementsJson);
 	}
 
 	private static String loginBody(String email, String password) {
