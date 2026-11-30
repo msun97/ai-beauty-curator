@@ -3,11 +3,15 @@ import { Suspense } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { ShareButton } from "@/components/ui/ShareButton";
 import { splitAliases } from "@/lib/ingredient/display";
+import { getIngredientProducts } from "@/lib/ingredient/getIngredient";
+import { parseSort } from "@/lib/ingredient/paths";
 import { formatDate, safeExternalUrl } from "@/lib/product/display";
 import type { IngredientDetail } from "@/lib/ingredient/types";
 import { loadMyPreferences } from "@/lib/search/preferences.server";
+import type { ProductSort } from "@/lib/search/types";
 
 import { AliasList } from "./AliasList";
+import { IngredientProducts } from "./IngredientProducts";
 import { PreferenceActions } from "./PreferenceActions";
 
 type IngredientViewProps = {
@@ -19,7 +23,8 @@ type IngredientViewProps = {
  * 성분 상세 본문 (FR-ING-01~03).
  * 이름 → 일반적 특성 → 내 선호·기피 → 출처 → 이 성분이 들어간 제품 순서로 보여준다.
  */
-export function IngredientView({ ingredient }: IngredientViewProps) {
+export function IngredientView({ ingredient, searchParams }: IngredientViewProps) {
+  const sort = parseSort(searchParams.sort);
   return (
     <main className="flex w-full min-w-0 flex-1 flex-col px-screen pt-4">
       <IngredientName ingredient={ingredient} />
@@ -33,6 +38,12 @@ export function IngredientView({ ingredient }: IngredientViewProps) {
         <MyPreference ingredient={ingredient} />
       </Suspense>
       <IngredientSource source={ingredient.source} />
+      <Suspense
+        key={sort}
+        fallback={<div className="mt-10 h-64 animate-pulse rounded-card bg-surface-muted motion-reduce:animate-none" />}
+      >
+        <ProductsSection ingredient={ingredient} sort={sort} />
+      </Suspense>
     </main>
   );
 }
@@ -110,5 +121,23 @@ function IngredientSource({ source }: { source: IngredientDetail["source"] }) {
       )}
       {verifiedAt && <span> · {verifiedAt} 확인</span>}
     </p>
+  );
+}
+
+/** 포함 제품 첫 페이지는 서버에서(몇 분 캐시), 다음 페이지는 브라우저에서 이어 불러온다 */
+async function ProductsSection({ ingredient, sort }: { ingredient: IngredientDetail; sort: ProductSort }) {
+  const initial =
+    ingredient.productCount === 0
+      ? { items: [], page: 0, size: 0, hasNext: false }
+      : await getIngredientProducts(ingredient.id, sort);
+  return (
+    <IngredientProducts
+      key={sort}
+      ingredientId={ingredient.id}
+      name={ingredient.standardName}
+      productCount={ingredient.productCount}
+      sort={sort}
+      initial={initial}
+    />
   );
 }
