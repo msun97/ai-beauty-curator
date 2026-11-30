@@ -30,7 +30,8 @@ public class SearchQuery {
 	public record BrandSuggestion(long id, String name) {
 	}
 
-	public record IngredientSuggestion(long id, String standardName) {
+	/** @param matchedAlias 별칭으로 찾았을 때 그 별칭. 표준명으로 찾았으면 null */
+	public record IngredientSuggestion(long id, String standardName, String matchedAlias) {
 	}
 
 	private static final String PRODUCT_COUNT = """
@@ -113,7 +114,7 @@ public class SearchQuery {
 
 	public List<IngredientSuggestion> ingredientSuggestions(String keyword, int limit) {
 		return ingredients(keyword, null, limit).stream()
-				.map(hit -> new IngredientSuggestion(hit.id(), hit.standardName()))
+				.map(hit -> new IngredientSuggestion(hit.id(), hit.standardName(), hit.matchedAlias()))
 				.toList();
 	}
 
