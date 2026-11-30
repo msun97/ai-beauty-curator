@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Manrope, Noto_Sans_KR } from "next/font/google";
 import { SessionExpiryHandler } from "@/components/auth/SessionExpiryHandler";
 import { Toaster } from "@/components/ui/Toaster";
-import { SITE } from "@/lib/site";
+import { resolveSiteUrl, SITE } from "@/lib/site";
 import "./globals.css";
 
 /* next/font: 빌드 시 글꼴을 내려받아 같은 도메인에서 제공 (외부 요청 없음, 레이아웃 흔들림 방지) */
@@ -21,11 +21,15 @@ const manrope = Manrope({
 });
 
 export const metadata: Metadata = {
+  // 공유 미리보기 이미지·링크를 전체 주소로 만들 기준 주소 (배포 때 SITE_URL로 설정)
+  metadataBase: resolveSiteUrl(),
   // 하위 페이지는 "제품 상세 | pickly"처럼 표시된다
   title: { default: `${SITE.name} - ${SITE.tagline}`, template: `%s | ${SITE.name}` },
   description: SITE.description,
   applicationName: SITE.name,
   openGraph: { siteName: SITE.name, locale: "ko_KR", type: "website" },
+  // 메신저·SNS 미리보기를 큰 이미지 카드로 (FR-SHR-02)
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {
