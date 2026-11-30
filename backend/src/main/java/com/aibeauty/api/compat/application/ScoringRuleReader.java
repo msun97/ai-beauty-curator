@@ -1,6 +1,7 @@
 package com.aibeauty.api.compat.application;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
@@ -25,14 +26,24 @@ public class ScoringRuleReader {
 	}
 
 	public ScoringRule active() {
-		List<ScoringRule> rules = jdbc.query(
-				"SELECT id, version, weights::text AS weights, thresholds::text AS thresholds FROM rule_versions WHERE is_active",
-				(rs, i) -> new ScoringRule(rs.getLong("id"), rs.getString("version"),
-						jsonMapper.readValue(rs.getString("weights"), ScoringRule.Weights.class),
-						jsonMapper.readValue(rs.getString("thresholds"), ScoringRule.Thresholds.class)));
+		List<ScoringRule> rules = query("WHERE is_active");
 		if (rules.isEmpty()) {
 			throw new IllegalStateException("활성 궁합 점수 규칙(rule_versions.is_active)이 없습니다");
 		}
 		return rules.getFirst();
+	}
+
+	/** 특정 버전 (저장된 추천을 같은 규칙으로 재현할 때). 활성이 아니어도 읽는다 */
+	public Optional<ScoringRule> byId(long id) {
+		return query("WHERE id = ?", id).stream().findFirst();
+	}
+
+	private List<ScoringRule> query(String where, Object... args) {
+		return jdbc.query(
+				"SELECT id, version, weights::text AS weights, thresholds::text AS thresholds FROM rule_versions " + where,
+				(rs, i) -> new ScoringRule(rs.getLong("id"), rs.getString("version"),
+						jsonMapper.readValue(rs.getString("weights"), ScoringRule.Weights.class),
+						jsonMapper.readValue(rs.getString("thresholds"), ScoringRule.Thresholds.class)),
+				args);
 	}
 }
