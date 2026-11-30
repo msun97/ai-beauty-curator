@@ -72,11 +72,21 @@ export async function ogCardResponse({ eyebrow, title, subtitle, meta }: OgCardP
             {truncate(subtitle, 40)}
           </div>
         )}
-        <div style={{ display: "flex", marginTop: subtitle ? 12 : 40, fontSize: 68, lineHeight: 1.25 }}>
+        <div
+          style={{
+            display: "flex",
+            marginTop: subtitle ? 12 : 40,
+            fontSize: 68,
+            lineHeight: 1.25,
+            wordBreak: "keep-all",
+          }}
+        >
           {truncate(title, 36)}
         </div>
         {meta && (
-          <div style={{ display: "flex", marginTop: 28, fontSize: 34, color: COLOR.ink }}>{truncate(meta, 48)}</div>
+          <div style={{ display: "flex", marginTop: 28, fontSize: 34, color: COLOR.ink, wordBreak: "keep-all" }}>
+            {truncate(meta, 48)}
+          </div>
         )}
       </div>
       <div
@@ -89,7 +99,10 @@ export async function ogCardResponse({ eyebrow, title, subtitle, meta }: OgCardP
         }}
       >
         <div style={{ display: "flex", fontSize: 44, color: COLOR.brand, letterSpacing: -1 }}>{SITE.name}</div>
-        <div style={{ display: "flex", fontSize: 28, color: COLOR.muted }}>{SITE.tagline}</div>
+        {/* 제목이 태그라인이면(사이트 기본 카드) 같은 말을 두 번 쓰지 않는다 */}
+        {title !== SITE.tagline && (
+          <div style={{ display: "flex", fontSize: 28, color: COLOR.muted }}>{SITE.tagline}</div>
+        )}
       </div>
     </div>,
     { ...OG_SIZE, fonts: await ogFonts() },
