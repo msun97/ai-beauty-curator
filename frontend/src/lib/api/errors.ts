@@ -87,6 +87,17 @@ export async function readBody<T>(res: Response): Promise<T> {
 
 // --- 화면 표시용 -------------------------------------------------------------
 
+/**
+ * 사용자에게 오류 코드(요청 추적 ID)를 보여줄지 정한다 (FIX-007).
+ * - 보여줌: 서버 오류(5xx), 연결 실패(status 0). 사용자가 문의해야 하는 경우라 서버 로그를 찾을 단서가 필요하다.
+ * - 숨김: 4xx 전부 (입력 실수, 로그인 실패·만료, 요청 너무 많음, 없음 등). 안내 문구대로 하면 되는 오류라
+ *   코드를 보여주면 시스템 고장처럼 보이고 화면만 복잡해진다.
+ * 화면에서만 숨길 뿐, 백엔드 로그·응답 헤더(X-Request-Id)·ApiError.traceId는 그대로 남는다.
+ */
+export function userFacingTraceId(error: ApiError): string | null {
+  return error.status >= 500 || error.status === 0 ? error.traceId : null;
+}
+
 export const GENERIC_ERROR_MESSAGE = "일시적인 문제가 생겼어요. 잠시 후 다시 시도해 주세요.";
 
 export type ErrorDisplay = {
