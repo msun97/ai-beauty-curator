@@ -17,5 +17,6 @@ app:
       auth-ip:    { limit: 100000, window: 1m }
       mail-ip:    { limit: 100000, window: 1m }
       mail-email: { limit: 100000, window: 1h }
+      withdrawal-user: { limit: 100000, window: 15m }
   mail:
     provider: log

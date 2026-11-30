@@ -118,7 +118,7 @@ erDiagram
 | 동의 분리 | 피부 정보 동의(`SKIN_DATA`)를 별도 행으로 저장하고 약관 버전을 기록 | FR-AUTH-01, NFR-PRIV-01 |
 | 연령 확인 | 만 14세 이상 확인(`AGE_OVER_14`)도 동의 행으로 남긴다. 만 14세 미만은 가입 불가 | FIX-011, NFR-LEG-04 |
 | 비밀번호 재설정 | 토큰 원문이 아닌 해시만 저장. 재설정 완료 시 해당 사용자의 `refresh_tokens`를 모두 `revoked_at` 처리 | FR-AUTH-05 |
-| 탈퇴 | `users` 행을 삭제하고 프로필·북마크 등은 `ON DELETE CASCADE`로 함께 삭제. 행동 로그는 `actor_key`로만 연결되어 있어 개인 식별이 불가능해짐 | FR-AUTH-04 |
+| 탈퇴 | `users` 행을 삭제하고 프로필·북마크 등은 `ON DELETE CASCADE`로 함께 삭제. 행동 로그는 `actor_key`로만 연결되어 있어 개인 식별이 불가능해짐. FK가 없는 `email_verifications`(이메일 원문)·`login_attempts`(이메일 HMAC)도 함께 지운다. `users`를 참조하는 FK는 모두 CASCADE 또는 SET NULL이어야 한다(테스트로 확인) | FR-AUTH-04, FIX-012 |
 
 > 인증 방식은 JWT Access Token + Refresh Token으로 확정했습니다 ([ADR-004](decisions/ADR-004-인증-JWT.md)). Access Token은 DB에 저장하지 않고, Refresh Token만 해시로 저장합니다. Refresh Token은 재발급할 때마다 새 토큰으로 교체하며, 이미 사용된 토큰이 다시 들어오면 탈취로 보고 같은 `family_id`의 토큰을 모두 폐기합니다.
 

@@ -90,6 +90,7 @@ app:
       auth-ip:    { limit: 10, window: 1m }   # 가입, 인증 코드 확인, 비밀번호 재설정 완료
       mail-ip:    { limit: 5,  window: 1m }   # 인증 코드·재설정 메일 요청 (IP)
       mail-email: { limit: 5,  window: 1h }   # 인증 코드·재설정 메일 요청 (받는 이메일)
+      withdrawal-user: { limit: 5, window: 15m }  # 회원 탈퇴 비밀번호 확인 (사용자)
   mail:
     provider: ${MAIL_PROVIDER:}         # log(로컬) | smtp(실제 발송). 비우면 기동 실패 (메일 없이 배포 방지)
     from: ${MAIL_FROM:${MAIL_USERNAME:}} # Gmail SMTP는 로그인한 계정 주소와 같아야 함
