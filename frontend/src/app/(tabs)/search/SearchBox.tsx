@@ -11,7 +11,14 @@ import type { Autocomplete } from "@/lib/search/types";
 
 const DEBOUNCE_MS = 200;
 
-type Option = { id: string; group: string; label: string; detail?: string; href: string; recentQuery: string };
+type Option = {
+  id: string;
+  group: string;
+  label: string;
+  detail?: string;
+  href: string;
+  recentQuery: string;
+};
 
 function toOptions(data: Autocomplete): Option[] {
   return [

@@ -4,7 +4,10 @@ import Link from "next/link";
 
 import type { SearchIngredient } from "@/lib/search/types";
 
-type IngredientResultsProps = { query: string; ingredients: SearchIngredient[] };
+type IngredientResultsProps = {
+  query: string;
+  ingredients: SearchIngredient[];
+};
 
 /** 성분 탭: 성분 목록 (별칭 안내·선호/기피 태그·메뉴는 다음 단계에서 채운다) */
 export function IngredientResults({ ingredients }: IngredientResultsProps) {

@@ -3,14 +3,7 @@ import "client-only";
 import { clientApi } from "@/lib/api/client";
 
 import { searchApiPath, type SearchParams } from "./params";
-import type {
-  Autocomplete,
-  Brand,
-  Category,
-  IngredientPreferences,
-  PreferenceType,
-  SearchResult,
-} from "./types";
+import type { Autocomplete, Brand, Category, IngredientPreferences, PreferenceType, SearchResult } from "./types";
 
 const PREFERENCES_PATH = "/api/users/me/ingredient-preferences";
 

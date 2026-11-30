@@ -4,12 +4,25 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { ApiError, describeError } from "@/lib/api/errors";
 import { serverApi } from "@/lib/api/server";
 import { searchApiPath, searchPagePath, type SearchParams, type SearchTab } from "@/lib/search/params";
-import type { SearchResult } from "@/lib/search/types";
+import type { Category, SearchResult } from "@/lib/search/types";
 
 import { IngredientResults } from "./IngredientResults";
 import { ProductResults } from "./ProductResults";
 
-type Loaded = { result: SearchResult; params: SearchParams; loginRequired: boolean };
+type Loaded = {
+  result: SearchResult;
+  params: SearchParams;
+  loginRequired: boolean;
+};
+
+/** 카테고리 칩 목록. 못 불러와도 검색은 보여준다 (칩만 숨김) */
+async function loadCategories(): Promise<Category[]> {
+  try {
+    return await serverApi.get<Category[]>("/api/categories");
+  } catch {
+    return [];
+  }
+}
 
 /**
  * 첫 페이지를 서버에서 불러온다. "기피 성분 제외"는 로그인해야 쓸 수 있어,
@@ -17,11 +30,19 @@ type Loaded = { result: SearchResult; params: SearchParams; loginRequired: boole
  */
 async function load(params: SearchParams): Promise<Loaded> {
   try {
-    return { result: await serverApi.get<SearchResult>(searchApiPath(params, 0)), params, loginRequired: false };
+    return {
+      result: await serverApi.get<SearchResult>(searchApiPath(params, 0)),
+      params,
+      loginRequired: false,
+    };
   } catch (e) {
     if (e instanceof ApiError && e.status === 401 && params.excludeAvoided) {
       const withoutFilter = { ...params, excludeAvoided: false };
-      return { result: await serverApi.get<SearchResult>(searchApiPath(withoutFilter, 0)), params: withoutFilter, loginRequired: true };
+      return {
+        result: await serverApi.get<SearchResult>(searchApiPath(withoutFilter, 0)),
+        params: withoutFilter,
+        loginRequired: true,
+      };
     }
     throw e;
   }
@@ -30,8 +51,9 @@ async function load(params: SearchParams): Promise<Loaded> {
 /** 검색 결과: 제품·성분 탭과 각 목록 (FR-SRC-01) */
 export async function SearchResults({ params }: { params: SearchParams }) {
   let loaded: Loaded;
+  let categories: Category[] = [];
   try {
-    loaded = await load(params);
+    [loaded, categories] = await Promise.all([load(params), params.tab === "products" ? loadCategories() : []]);
   } catch (e) {
     const { message, traceId } = describeError(e);
     return (
@@ -55,6 +77,7 @@ export async function SearchResults({ params }: { params: SearchParams }) {
           key={searchApiPath(loaded.params, 0)}
           params={loaded.params}
           initial={result}
+          categories={categories}
           loginRequired={loaded.loginRequired}
         />
       ) : (
@@ -64,7 +87,17 @@ export async function SearchResults({ params }: { params: SearchParams }) {
   );
 }
 
-function TabLink({ params, tab, label, count }: { params: SearchParams; tab: SearchTab; label: string; count: string }) {
+function TabLink({
+  params,
+  tab,
+  label,
+  count,
+}: {
+  params: SearchParams;
+  tab: SearchTab;
+  label: string;
+  count: string;
+}) {
   const current = params.tab === tab;
   return (
     <Link
@@ -73,7 +106,9 @@ function TabLink({ params, tab, label, count }: { params: SearchParams; tab: Sea
       scroll={false}
       aria-current={current ? "page" : undefined}
       className={`relative flex min-h-11 items-center justify-center gap-1 text-base focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-brand ${
-        current ? "font-bold text-ink after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-brand" : "text-muted"
+        current
+          ? "font-bold text-ink after:absolute after:inset-x-0 after:-bottom-px after:h-0.5 after:bg-brand"
+          : "text-muted"
       }`}
     >
       {label}

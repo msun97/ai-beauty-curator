@@ -3,7 +3,12 @@
  */
 
 /** ResPageDTO */
-export type Page<T> = { items: T[]; page: number; size: number; hasNext: boolean };
+export type Page<T> = {
+  items: T[];
+  page: number;
+  size: number;
+  hasNext: boolean;
+};
 
 /** ResProductCardDTO. 가격·이미지·용량은 없을 수 있다 */
 export type ProductCard = {
@@ -43,7 +48,11 @@ export type SearchResult = {
 export type Autocomplete = {
   products: { id: number; name: string; brandName: string }[];
   brands: { id: number; name: string }[];
-  ingredients: { id: number; standardName: string; matchedAlias: string | null }[];
+  ingredients: {
+    id: number;
+    standardName: string;
+    matchedAlias: string | null;
+  }[];
 };
 
 /** ResCategoryDTO */
