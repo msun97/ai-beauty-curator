@@ -25,6 +25,11 @@ public interface EmailVerificationRepository extends JpaRepository<EmailVerifica
 			""", nativeQuery = true)
 	void insertIfAbsent(@Param("email") String email, @Param("now") Instant now);
 
+	/** 회원 탈퇴 시 이메일 원문이 남은 인증 기록 삭제 (FIX-012) */
+	@Modifying
+	@Query("delete from EmailVerification v where v.email = :email")
+	int deleteByEmail(@Param("email") String email);
+
 	@Lock(LockModeType.PESSIMISTIC_WRITE)
 	@Query("select v from EmailVerification v where v.email = :email")
 	Optional<EmailVerification> findByEmailForUpdate(@Param("email") String email);

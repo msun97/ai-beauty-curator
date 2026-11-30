@@ -6,6 +6,7 @@ describe("routes", () => {
   it("보호 화면: 마이·저장·추천과 그 하위 경로", () => {
     expect(isProtectedPath("/my")).toBe(true);
     expect(isProtectedPath("/my/profile")).toBe(true);
+    expect(isProtectedPath("/my/withdraw")).toBe(true); // 회원 탈퇴 (FIX-012)
     expect(isProtectedPath("/saved")).toBe(true);
     expect(isProtectedPath("/recommend")).toBe(true);
     expect(isProtectedPath("/")).toBe(false);

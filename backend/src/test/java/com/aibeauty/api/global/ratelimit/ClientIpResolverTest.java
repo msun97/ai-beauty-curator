@@ -14,7 +14,7 @@ class ClientIpResolverTest {
 	private static ClientIpResolver resolver(int trustedProxies) {
 		RateLimitProperties.Rule rule = new RateLimitProperties.Rule(10, Duration.ofMinutes(1));
 		return new ClientIpResolver(new RateLimitProperties(true, trustedProxies,
-				Map.of("login-ip", rule, "auth-ip", rule, "mail-ip", rule, "mail-email", rule)));
+				Map.of("login-ip", rule, "auth-ip", rule, "mail-ip", rule, "mail-email", rule, "withdrawal-user", rule)));
 	}
 
 	private static MockHttpServletRequest request(String remoteAddr, String... forwardedFor) {

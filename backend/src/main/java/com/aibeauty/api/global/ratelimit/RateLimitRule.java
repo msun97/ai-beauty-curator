@@ -12,7 +12,9 @@ public enum RateLimitRule {
 	/** 인증 코드 요청, 비밀번호 재설정 요청: IP 기준 (메일 폭탄 방지) */
 	MAIL_IP("mail-ip"),
 	/** 인증 코드 요청, 비밀번호 재설정 요청: 받는 이메일 기준 (한 사람에게 메일이 몰리는 것 방지) */
-	MAIL_EMAIL("mail-email");
+	MAIL_EMAIL("mail-email"),
+	/** 회원 탈퇴: 사용자 기준 (로그인 상태를 빼앗겼을 때 비밀번호 대입 방지 - FIX-012) */
+	WITHDRAWAL_USER("withdrawal-user");
 
 	private final String propertyName;
 
