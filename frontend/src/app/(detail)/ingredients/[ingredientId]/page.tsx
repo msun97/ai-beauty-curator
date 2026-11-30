@@ -3,15 +3,29 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { getIngredient } from "@/lib/ingredient/getIngredient";
+import { ingredientDescription } from "@/lib/og/describe";
 import { parseId } from "@/lib/product/display";
 
 import { IngredientView } from "./IngredientView";
 
-/** 브라우저 탭 제목: 성분 표준명. 공유 미리보기(OG)는 별도 작업에서 붙인다 */
+/**
+ * 탭 제목과 공유 미리보기 (FR-SHR-02): 제목 "성분명 성분 정보", 설명은 영문명·다른 이름·포함 제품 수.
+ * 미리보기 이미지는 같은 폴더의 opengraph-image.tsx가 만든다.
+ */
 export async function generateMetadata({ params }: PageProps<"/ingredients/[ingredientId]">): Promise<Metadata> {
   const id = parseId((await params).ingredientId);
   const ingredient = id === null ? null : await getIngredient(id).catch(() => null);
-  return { title: ingredient ? ingredient.standardName : "성분" };
+  if (!ingredient) return { title: "성분" };
+  const title = `${ingredient.standardName} 성분 정보`;
+  const description = ingredientDescription(ingredient);
+  const path = `/ingredients/${ingredient.id}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: { title, description, url: path, type: "website" },
+    twitter: { title, description },
+  };
 }
 
 /**
