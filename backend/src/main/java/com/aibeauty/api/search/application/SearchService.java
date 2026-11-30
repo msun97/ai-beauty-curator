@@ -79,7 +79,7 @@ public class SearchService {
 						.map(b -> new ResAutocompleteDTO.Brand(b.id(), b.name()))
 						.toList(),
 				searchQuery.ingredientSuggestions(keyword, AUTOCOMPLETE_LIMIT).stream()
-						.map(i -> new ResAutocompleteDTO.Ingredient(i.id(), i.standardName()))
+						.map(i -> new ResAutocompleteDTO.Ingredient(i.id(), i.standardName(), i.matchedAlias()))
 						.toList());
 	}
 

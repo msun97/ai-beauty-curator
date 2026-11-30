@@ -217,7 +217,13 @@ class SearchApiIntegrationTest {
 			mockMvc.perform(get("/api/search/autocomplete").param("q", "라운"))
 					.andExpect(jsonPath("$.brands[*].name").value(contains("라운드랩")));
 			mockMvc.perform(get("/api/search/autocomplete").param("q", "나이아"))
-					.andExpect(jsonPath("$.ingredients[*].standardName").value(contains("나이아신아마이드")));
+					.andExpect(jsonPath("$.ingredients[*].standardName").value(contains("나이아신아마이드")))
+					.andExpect(jsonPath("$.ingredients[0].matchedAlias").doesNotExist());
+			// 별칭으로 찾으면 표준 성분과 함께 찾은 별칭을 준다 (선호·기피 성분 등록 화면 안내용)
+			mockMvc.perform(get("/api/search/autocomplete").param("q", "비타민b"))
+					.andExpect(jsonPath("$.ingredients[0].id").value(niacinamide))
+					.andExpect(jsonPath("$.ingredients[0].standardName").value("나이아신아마이드"))
+					.andExpect(jsonPath("$.ingredients[0].matchedAlias").value("비타민B3"));
 		}
 
 		@Test

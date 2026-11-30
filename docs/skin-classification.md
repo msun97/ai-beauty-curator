@@ -57,3 +57,17 @@
 | 선호 성분 | 최대 10개, 기피와 겹칠 수 없음 | FR-PRF-03 |
 
 정의 위치: `SkinProfileRules`. 선택지 API의 `limits`로 화면에도 내려 보내, 화면 안내와 서버 검증(프로필 API에서 사용)이 같은 값을 쓴다.
+
+## 5. 선호·기피 성분 설정
+
+| API | 설명 |
+|---|---|
+| `GET /api/users/me/ingredient-preferences` | 선호·기피 목록(등록 순서)과 각 최대 개수 |
+| `PUT /api/users/me/ingredient-preferences/{ingredientId}` | 본문 `{"type":"PREFERRED"}` 또는 `{"type":"AVOIDED"}`로 등록. 바뀐 목록을 돌려준다 |
+| `DELETE /api/users/me/ingredient-preferences/{ingredientId}` | 목록에서 빼기. 없는 성분이어도 결과는 같다 |
+
+- **표준 성분으로 등록**: 화면은 자동완성(`/api/search/autocomplete`)에서 고른 성분의 `id`로 등록한다. 자동완성은 별칭으로도 표준 성분을 찾고 `matchedAlias`에 찾은 별칭을 주므로, "'비타민B3'(으)로 찾은 성분이에요"처럼 안내한다 (FR-PRF-02).
+- **선호·기피 중복 금지**: 반대쪽 목록에 이미 있으면 옮기지 않고 `PREFERENCE_CONFLICT`(409)로 거절한다. 기피 성분은 추천 후보에서 상품을 빼는 조건이라, 실수로 옮겨지면 결과가 크게 달라지기 때문이다. 같은 목록에 다시 등록하면 그대로 둔다.
+- **개수 초과**: `PREFERENCE_LIMIT_EXCEEDED`(400).
+- **동의 확인**: 선호·기피 성분은 피부 정보라 등록할 때 피부 정보 동의를 확인한다. 철회 상태면 `SKIN_DATA_CONSENT_REQUIRED`(403). 철회하면 등록된 성분도 지워진다 (FIX-013).
+- **기피 성분 효과**: 검색의 "기피 성분 제외"(`excludeAvoided=true`)와 추천(5주차)에서 기피 성분이 든 상품을 뺀다. 화면에는 등록 시 "기피 성분이 든 제품은 추천에서 제외됩니다"를 안내한다 (화면은 5주차).
