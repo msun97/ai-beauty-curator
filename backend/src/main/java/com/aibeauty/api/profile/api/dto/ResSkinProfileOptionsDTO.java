@@ -25,6 +25,6 @@ public record ResSkinProfileOptionsDTO(
 	public record CategoryOption(String code, String name) {
 	}
 
-	public record Limits(int maxConcerns, int maxAvoidedIngredients, int maxPreferredIngredients) {
+	public record Limits(int maxConcerns, int maxAvoidedIngredients, int maxPreferredIngredients, int maxBudget) {
 	}
 }

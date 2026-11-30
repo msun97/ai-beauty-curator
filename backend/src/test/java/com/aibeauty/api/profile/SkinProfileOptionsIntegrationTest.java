@@ -62,7 +62,8 @@ class SkinProfileOptionsIntegrationTest {
 					"CLEANSING", "MASK")))
 			.andExpect(jsonPath("$.limits.maxConcerns").value(3))
 			.andExpect(jsonPath("$.limits.maxAvoidedIngredients").value(20))
-			.andExpect(jsonPath("$.limits.maxPreferredIngredients").value(10));
+			.andExpect(jsonPath("$.limits.maxPreferredIngredients").value(10))
+			.andExpect(jsonPath("$.limits.maxBudget").value(1_000_000));
 	}
 
 	@Test
