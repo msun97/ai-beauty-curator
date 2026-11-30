@@ -39,7 +39,7 @@ public final class CompatibilityScorer {
 		List<CompatResult.FactorScore> factors = List.of(concern(rule, profile, product), skinType(rule, profile, product),
 				preferred(rule, profile, product), price(rule, profile, product), review(rule, product));
 
-		List<CompatResult.AvoidedHit> avoided = avoidedHits(profile, product);
+		List<CompatResult.AvoidedHit> avoided = AvoidedIngredients.find(profile, product);
 		if (!avoided.isEmpty()) {
 			CompatResult.AvoidedHit first = avoided.getFirst();
 			String name = first.rawName().equals(first.standardName()) ? first.standardName()
@@ -162,18 +162,6 @@ public final class CompatibilityScorer {
 	}
 
 	// --- 도움 함수 -------------------------------------------------------------
-
-	private static List<CompatResult.AvoidedHit> avoidedHits(ScoringProfile profile, ProductFacts product) {
-		List<CompatResult.AvoidedHit> hits = new ArrayList<>();
-		Set<Long> seen = new LinkedHashSet<>();
-		for (ProductFacts.Line line : product.ingredients()) {
-			Long id = line.ingredientId();
-			if (id != null && profile.avoided().containsKey(id) && seen.add(id)) {
-				hits.add(new CompatResult.AvoidedHit(id, profile.avoided().get(id), line.rawName()));
-			}
-		}
-		return hits;
-	}
 
 	private static Set<Long> ingredientIds(ProductFacts product) {
 		Set<Long> ids = new LinkedHashSet<>();

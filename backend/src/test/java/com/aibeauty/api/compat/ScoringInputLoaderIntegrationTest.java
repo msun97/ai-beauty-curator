@@ -91,6 +91,21 @@ class ScoringInputLoaderIntegrationTest {
 		assertThat(b.ingredients().get(1).ingredientId()).isNull();
 	}
 
+	@Test
+	@DisplayName("관심 없어요를 누른 상품만 (관심 있어요는 빼고, 다른 회원 것은 섞이지 않음)")
+	void notInterested() {
+		long userId = user();
+		long other = user();
+		long a = product("관심없음", 1000, "COMPLETE", "ACTIVE");
+		long b = product("관심있음", 1000, "COMPLETE", "ACTIVE");
+		String sql = "INSERT INTO recommendation_feedbacks (user_id, product_id, feedback, created_at) VALUES (?, ?, ?, now())";
+		jdbc.update(sql, userId, a, "NOT_INTERESTED");
+		jdbc.update(sql, userId, b, "INTERESTED");
+		jdbc.update(sql, other, b, "NOT_INTERESTED");
+
+		assertThat(loader.notInterested(userId)).containsExactly(a);
+	}
+
 	private long user() {
 		return jdbc.queryForObject("""
 				INSERT INTO users (email, password_hash, nickname, actor_key, password_changed_at, created_at, updated_at)
