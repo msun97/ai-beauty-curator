@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/Icon";
 import { TraceId } from "@/components/ui/TraceId";
 import { ApiError, describeError } from "@/lib/api/errors";
 import { serverApi } from "@/lib/api/server";
+import { loadMyPreferences } from "@/lib/search/preferences.server";
 import { searchApiPath, searchPagePath, type SearchParams, type SearchTab } from "@/lib/search/params";
 import type { Category, IngredientPreferences, SearchResult } from "@/lib/search/types";
 
@@ -23,18 +24,6 @@ async function loadCategories(): Promise<Category[]> {
     return await serverApi.get<Category[]>("/api/categories");
   } catch {
     return [];
-  }
-}
-
-/**
- * 내 선호·기피 성분 (성분 탭 태그용). 비회원·로그인 만료면 null.
- * 브라우저에서 부르면 비회원의 401이 "로그인 만료" 처리로 이어지므로 서버에서 미리 불러온다.
- */
-async function loadPreferences(): Promise<IngredientPreferences | null> {
-  try {
-    return await serverApi.get<IngredientPreferences>("/api/users/me/ingredient-preferences");
-  } catch {
-    return null;
   }
 }
 
@@ -71,7 +60,7 @@ export async function SearchResults({ params }: { params: SearchParams }) {
     [loaded, categories, preferences] = await Promise.all([
       load(params),
       params.tab === "products" ? loadCategories() : [],
-      params.tab === "ingredients" ? loadPreferences() : null,
+      params.tab === "ingredients" ? loadMyPreferences() : null,
     ]);
   } catch (e) {
     // 화면 전체용 ErrorState(<main>, h1)는 이 화면 안에 넣을 수 없어 검색 결과 자리에 맞는 안내를 둔다

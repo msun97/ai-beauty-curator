@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui/Icon";
 import { loginPath } from "@/lib/auth/nextPath";
 import { formatCount } from "@/lib/format";
 import { parseSearchParams, searchPagePath } from "@/lib/search/params";
+import { PREFERENCE_LABEL as LABEL, preferenceAddedMessage, preferenceOf } from "@/lib/search/preferences";
 import { searchApi } from "@/lib/search/searchApi";
 import type { IngredientPreferences, PreferenceType, SearchIngredient } from "@/lib/search/types";
 import { toast } from "@/lib/toast";
@@ -18,15 +19,6 @@ type IngredientResultsProps = {
   /** 내 선호·기피 성분. 비회원이면 null */
   preferences: IngredientPreferences | null;
 };
-
-const LABEL: Record<PreferenceType, string> = { PREFERRED: "선호 성분", AVOIDED: "기피 성분" };
-
-function preferenceOf(preferences: IngredientPreferences | null, ingredientId: number): PreferenceType | null {
-  if (!preferences) return null;
-  if (preferences.preferred.items.some((i) => i.ingredientId === ingredientId)) return "PREFERRED";
-  if (preferences.avoided.items.some((i) => i.ingredientId === ingredientId)) return "AVOIDED";
-  return null;
-}
 
 /**
  * 성분 탭 (FR-SRC-01, FR-PRF-02·03).
@@ -43,11 +35,7 @@ export function IngredientResults({ query, ingredients, preferences: initial }: 
     setSaving(ingredient.id);
     try {
       setPreferences(await searchApi.addPreference(ingredient.id, type));
-      toast.success(
-        type === "AVOIDED"
-          ? `${ingredient.standardName}을(를) 기피 성분에 추가했어요. 이 성분이 든 제품은 추천에서 빠져요.`
-          : `${ingredient.standardName}을(를) 선호 성분에 추가했어요.`,
-      );
+      toast.success(preferenceAddedMessage(ingredient.standardName, type));
     } catch (e) {
       toast.error(e);
     } finally {

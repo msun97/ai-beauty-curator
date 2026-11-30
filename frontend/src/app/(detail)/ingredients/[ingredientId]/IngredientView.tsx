@@ -1,9 +1,13 @@
+import { Suspense } from "react";
+
 import { Icon } from "@/components/ui/Icon";
 import { ShareButton } from "@/components/ui/ShareButton";
 import { splitAliases } from "@/lib/ingredient/display";
 import type { IngredientDetail } from "@/lib/ingredient/types";
+import { loadMyPreferences } from "@/lib/search/preferences.server";
 
 import { AliasList } from "./AliasList";
+import { PreferenceActions } from "./PreferenceActions";
 
 type IngredientViewProps = {
   ingredient: IngredientDetail;
@@ -19,6 +23,14 @@ export function IngredientView({ ingredient }: IngredientViewProps) {
     <main className="flex w-full min-w-0 flex-1 flex-col px-screen pt-4">
       <IngredientName ingredient={ingredient} />
       <IngredientDescription description={ingredient.description} />
+      {/* 성분 정보는 캐시해 바로 보이고, 사람마다 다른 선호·기피 상태는 뒤이어 불러온다 */}
+      <Suspense
+        fallback={
+          <div className="mt-6 h-[124px] animate-pulse rounded-card bg-surface-muted motion-reduce:animate-none" />
+        }
+      >
+        <MyPreference ingredient={ingredient} />
+      </Suspense>
     </main>
   );
 }
@@ -65,5 +77,15 @@ function IngredientDescription({ description }: { description: string | null }) 
         일반적인 성분 특성이며, 개인의 반응은 다를 수 있어요.
       </p>
     </section>
+  );
+}
+
+async function MyPreference({ ingredient }: { ingredient: IngredientDetail }) {
+  return (
+    <PreferenceActions
+      ingredientId={ingredient.id}
+      name={ingredient.standardName}
+      preferences={await loadMyPreferences()}
+    />
   );
 }

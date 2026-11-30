@@ -104,7 +104,11 @@ export function ProductResults({ params, initial, categories, loginRequired }: P
         </Toggle>
       </div>
       {categories.length > 0 && (
-        <div role="group" aria-label="카테고리" className="-mx-screen mt-1 flex gap-2 overflow-x-auto px-screen pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div
+          role="group"
+          aria-label="카테고리"
+          className="-mx-screen mt-1 flex gap-2 overflow-x-auto px-screen pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
           <Chip selected={params.category === null} onClick={() => navigate({ category: null })}>
             전체
           </Chip>
