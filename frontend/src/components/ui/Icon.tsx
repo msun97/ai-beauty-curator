@@ -49,6 +49,14 @@ const PATHS = {
   chevronLeft: <path d="m15 5-7 7 7 7" />,
   chevronRight: <path d="m9 5 7 7-7 7" />,
   chevronDown: <path d="m5 9 7 7 7-7" />,
+  share: (
+    <>
+      <circle cx="18" cy="5" r="2.5" />
+      <circle cx="6" cy="12" r="2.5" />
+      <circle cx="18" cy="19" r="2.5" />
+      <path d="m8.3 10.8 7.4-4.4M8.3 13.2l7.4 4.4" />
+    </>
+  ),
   sliders: (
     <>
       <path d="M4 7h10M18 7h2M4 17h4M12 17h8" />
