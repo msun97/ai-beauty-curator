@@ -1,5 +1,6 @@
 import "server-only";
 
+import { io } from "next/cache";
 import { cookies, headers } from "next/headers";
 
 import { API_BASE_URL } from "./backend";
@@ -22,12 +23,19 @@ const SAFE_TRACE_ID = /^[A-Za-z0-9-]{1,64}$/;
 
 export type ServerRequestInit = RequestInit & { timeoutMs?: number };
 
-/** 들어온 요청에 추적 ID가 있으면 이어 쓰고, 없으면 새로 만든다. */
+/**
+ * 들어온 요청에 추적 ID가 있으면 이어 쓰고, 없으면 새로 만든다.
+ * 새로 만들 때는 먼저 await io()로 "여기부터는 요청마다 달라지는 값"임을 알린다 (FIX-014).
+ * partialPrefetching이 링크 미리 불러오기용 화면 뼈대를 만들 때는 여기서 멈추고, 실제 요청 때만 ID를 만든다.
+ * 이게 없으면 뼈대에 crypto.randomUUID()가 섞여 "unstable value" 경고가 난다.
+ */
 async function resolveTraceId(): Promise<string> {
   const incoming = (await headers()).get(TRACE_ID_HEADER);
-  return incoming && SAFE_TRACE_ID.test(incoming)
-    ? incoming
-    : crypto.randomUUID().replaceAll("-", "").slice(0, 16);
+  if (incoming && SAFE_TRACE_ID.test(incoming)) {
+    return incoming;
+  }
+  await io();
+  return crypto.randomUUID().replaceAll("-", "").slice(0, 16);
 }
 
 /** 응답을 그대로 돌려주는 저수준 호출. 네트워크 오류·타임아웃은 ApiError(NETWORK_ERROR)로 던진다. */
