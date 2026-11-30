@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { dataIssueMessages, formatDate, parseId } from "./display";
+import type { IngredientPreferences } from "@/lib/search/types";
+
+import { dataIssueMessages, formatDate, markIngredients, parseId } from "./display";
 import type { ProductIngredient } from "./types";
 
 const matched = (order: number): ProductIngredient => ({
@@ -52,5 +54,34 @@ describe("parseId", () => {
     for (const raw of ["0", "-1", "1.5", "abc", "", "007", "1".repeat(20)]) {
       expect(parseId(raw), raw).toBeNull();
     }
+  });
+});
+
+describe("markIngredients (선호·기피 표시)", () => {
+  const prefs = (preferred: number[], avoided: number[]): IngredientPreferences => ({
+    preferred: {
+      limit: 10,
+      items: preferred.map((ingredientId) => ({ ingredientId, standardName: "", createdAt: "" })),
+    },
+    avoided: { limit: 20, items: avoided.map((ingredientId) => ({ ingredientId, standardName: "", createdAt: "" })) },
+  });
+
+  it("비회원이면 표시 없음", () => {
+    const result = markIngredients([matched(1), matched(2)], null);
+    expect(result.items.map((i) => i.preference)).toEqual([null, null]);
+    expect(result.preferredCount).toBe(0);
+    expect(result.avoidedCount).toBe(0);
+  });
+
+  it("선호·기피를 표시하고, 매칭 안 된 성분은 표시하지 않는다", () => {
+    const result = markIngredients([matched(1), matched(2), unmatched(3), matched(4)], prefs([1], [4]));
+    expect(result.items.map((i) => i.preference)).toEqual(["PREFERRED", null, null, "AVOIDED"]);
+    expect(result.preferredCount).toBe(1);
+    expect(result.avoidedCount).toBe(1);
+  });
+
+  it("같은 표준 성분이 여러 줄이면 한 번만 센다", () => {
+    const twice: ProductIngredient = { order: 5, rawName: "다른 표기", ingredientId: 4, standardName: "성분4" };
+    expect(markIngredients([matched(4), twice], prefs([], [4])).avoidedCount).toBe(1);
   });
 });

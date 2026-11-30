@@ -1,7 +1,11 @@
+import { Suspense } from "react";
+
 import { Icon } from "@/components/ui/Icon";
 import { formatPrice } from "@/lib/format";
 import { dataIssueMessages, SKIN_TYPE_LABEL } from "@/lib/product/display";
 import type { ProductDetail } from "@/lib/product/types";
+
+import { IngredientList, IngredientListWithPreferences } from "./IngredientList";
 
 /**
  * 상품 상세 본문 (FR-PRD-02).
@@ -12,6 +16,10 @@ export function ProductView({ product }: { product: ProductDetail }) {
     <main className="flex flex-1 flex-col px-screen pt-2">
       <ProductSummary product={product} />
       {!product.dataStatus.sufficient && <DataStatusNotice product={product} />}
+      {/* 상품 정보는 캐시해 바로 보이고, 사람마다 다른 선호·기피 표시는 뒤이어 입힌다 */}
+      <Suspense fallback={<IngredientList ingredients={product.ingredients} preferences={null} />}>
+        <IngredientListWithPreferences ingredients={product.ingredients} />
+      </Suspense>
     </main>
   );
 }
@@ -72,9 +80,7 @@ function ProductSummary({ product }: { product: ProductDetail }) {
         </dl>
       )}
 
-      {product.description && (
-        <p className="mt-4 text-sm whitespace-pre-line text-ink">{product.description}</p>
-      )}
+      {product.description && <p className="mt-4 text-sm whitespace-pre-line text-ink">{product.description}</p>}
     </section>
   );
 }

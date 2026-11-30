@@ -1,4 +1,6 @@
-import type { DataIssue, ProductDetail, SkinTypeCode } from "./types";
+import type { IngredientPreferences, PreferenceType } from "@/lib/search/types";
+
+import type { DataIssue, ProductDetail, ProductIngredient, SkinTypeCode } from "./types";
 
 /** 피부 타입 이름 (백엔드 SkinType.label과 같게) */
 export const SKIN_TYPE_LABEL: Record<SkinTypeCode, string> = {
@@ -45,4 +47,27 @@ export function formatDate(value: string | null | undefined): string | null {
 /** 주소의 상품·성분 ID. 1 이상의 정수가 아니면 null (화면은 404) */
 export function parseId(raw: string): number | null {
   return /^[1-9]\d{0,15}$/.test(raw) ? Number(raw) : null;
+}
+
+export type MarkedIngredient = ProductIngredient & { preference: PreferenceType | null };
+
+/**
+ * 전성분에 내 선호·기피 표시를 붙이고 개수를 센다 (기획서 5.3: 기피 성분은 숨기지 않고 알려준다).
+ * 같은 표준 성분이 두 줄에 나와도(표기만 다름) 성분 기준으로 한 번만 센다. 비회원이면 표시 없음.
+ */
+export function markIngredients(
+  ingredients: ProductIngredient[],
+  preferences: IngredientPreferences | null,
+): { items: MarkedIngredient[]; preferredCount: number; avoidedCount: number } {
+  const preferred = new Set(preferences?.preferred.items.map((i) => i.ingredientId));
+  const avoided = new Set(preferences?.avoided.items.map((i) => i.ingredientId));
+  const items = ingredients.map((ingredient) => {
+    const id = ingredient.ingredientId;
+    const preference: PreferenceType | null =
+      id === null ? null : avoided.has(id) ? "AVOIDED" : preferred.has(id) ? "PREFERRED" : null;
+    return { ...ingredient, preference };
+  });
+  const distinct = (type: PreferenceType) =>
+    new Set(items.filter((i) => i.preference === type).map((i) => i.ingredientId)).size;
+  return { items, preferredCount: distinct("PREFERRED"), avoidedCount: distinct("AVOIDED") };
 }
