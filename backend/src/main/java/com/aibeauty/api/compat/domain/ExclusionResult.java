@@ -17,7 +17,9 @@ public record ExclusionResult(List<ProductFacts> candidates, Map<ExclusionReason
 	public ExclusionResult {
 		candidates = List.copyOf(candidates);
 		EnumMap<ExclusionReason, Integer> all = new EnumMap<>(ExclusionReason.class);
-		Arrays.stream(ExclusionReason.values()).forEach(reason -> all.put(reason, counts.getOrDefault(reason, 0)));
+		for (ExclusionReason reason : ExclusionReason.values()) {
+			all.put(reason, counts.getOrDefault(reason, 0));
+		}
 		counts = Collections.unmodifiableMap(all);
 	}
 
