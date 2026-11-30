@@ -2,18 +2,18 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 
 import { ProductCard } from "@/components/product/ProductCard";
+import { useProductPages } from "@/components/product/useProductPages";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Icon } from "@/components/ui/Icon";
 import { Toggle } from "@/components/ui/Toggle";
-import { describeError } from "@/lib/api/errors";
 import { loginPath } from "@/lib/auth/nextPath";
 import { activeFilterCount, searchPagePath, type SearchParams } from "@/lib/search/params";
 import { searchApi } from "@/lib/search/searchApi";
-import type { Category, ProductCard as ProductCardData, SearchResult } from "@/lib/search/types";
+import type { Category, SearchResult } from "@/lib/search/types";
 
 import { FilterSheet } from "./FilterSheet";
 
@@ -34,55 +34,16 @@ type ProductResultsProps = {
 export function ProductResults({ params, initial, categories, loginRequired }: ProductResultsProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [items, setItems] = useState<ProductCardData[]>(initial.products.items);
-  const [page, setPage] = useState(initial.products.page);
-  const [hasNext, setHasNext] = useState(initial.products.hasNext);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const { items, hasNext, loadingMore, loadError, loadMore, sentinel } = useProductPages(
+    initial.products,
+    async (page) => (await searchApi.search(params, page)).products,
+  );
   const [sheetOpen, setSheetOpen] = useState(false);
-  const sentinel = useRef<HTMLDivElement>(null);
   const filterCount = activeFilterCount(params);
 
   function navigate(next: Partial<SearchParams>) {
     startTransition(() => router.replace(searchPagePath({ ...params, ...next }), { scroll: false }));
   }
-
-  async function loadMore() {
-    if (loadingMore || !hasNext) return;
-    setLoadingMore(true);
-    setLoadError(null);
-    try {
-      const result = await searchApi.search(params, page + 1);
-      setItems((prev) => {
-        const seen = new Set(prev.map((p) => p.id));
-        return [...prev, ...result.products.items.filter((p) => !seen.has(p.id))];
-      });
-      setPage(result.products.page);
-      setHasNext(result.products.hasNext);
-    } catch (e) {
-      setLoadError(describeError(e).message);
-    } finally {
-      setLoadingMore(false);
-    }
-  }
-
-  // 목록 끝이 화면에 들어오면 다음 페이지 (오류가 났으면 버튼으로 다시 시도)
-  const loadMoreRef = useRef(loadMore);
-  useEffect(() => {
-    loadMoreRef.current = loadMore;
-  });
-  useEffect(() => {
-    const target = sentinel.current;
-    if (!target || !hasNext || loadError) return;
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((e) => e.isIntersecting)) void loadMoreRef.current();
-      },
-      { rootMargin: "300px" },
-    );
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [hasNext, loadError]);
 
   const empty = items.length === 0;
   const filtered = params.category !== null || filterCount > 0 || params.excludeAvoided;
@@ -104,7 +65,11 @@ export function ProductResults({ params, initial, categories, loginRequired }: P
         </Toggle>
       </div>
       {categories.length > 0 && (
-        <div role="group" aria-label="카테고리" className="-mx-screen mt-1 flex gap-2 overflow-x-auto px-screen pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <div
+          role="group"
+          aria-label="카테고리"
+          className="-mx-screen mt-1 flex gap-2 overflow-x-auto px-screen pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
           <Chip selected={params.category === null} onClick={() => navigate({ category: null })}>
             전체
           </Chip>

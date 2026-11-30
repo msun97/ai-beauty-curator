@@ -1,24 +1,13 @@
 import Link from "next/link";
 
-import { serverApi } from "@/lib/api/server";
 import { markIngredients } from "@/lib/product/display";
 import type { ProductIngredient } from "@/lib/product/types";
+import { loadMyPreferences } from "@/lib/search/preferences.server";
 import type { IngredientPreferences } from "@/lib/search/types";
-
-const PREFERENCES_PATH = "/api/users/me/ingredient-preferences";
-
-/** 내 선호·기피 성분. 비회원·로그인 만료면 null (서버에서 불러와 비회원이 로그인 만료 처리로 끌려가지 않게 한다) */
-async function loadPreferences(): Promise<IngredientPreferences | null> {
-  try {
-    return await serverApi.get<IngredientPreferences>(PREFERENCES_PATH);
-  } catch {
-    return null;
-  }
-}
 
 /** 로그인했으면 내 선호·기피 표시를 붙여 그린다. 불러오는 동안은 표시 없는 목록을 보여준다 */
 export async function IngredientListWithPreferences({ ingredients }: { ingredients: ProductIngredient[] }) {
-  return <IngredientList ingredients={ingredients} preferences={await loadPreferences()} />;
+  return <IngredientList ingredients={ingredients} preferences={await loadMyPreferences()} />;
 }
 
 type IngredientListProps = { ingredients: ProductIngredient[]; preferences: IngredientPreferences | null };

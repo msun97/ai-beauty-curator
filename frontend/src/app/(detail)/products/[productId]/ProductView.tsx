@@ -2,11 +2,11 @@ import { Suspense } from "react";
 
 import { Icon } from "@/components/ui/Icon";
 import { formatPrice } from "@/lib/format";
-import { dataIssueMessages, formatDate, SKIN_TYPE_LABEL } from "@/lib/product/display";
+import { dataIssueMessages, formatDate, safeExternalUrl, SKIN_TYPE_LABEL } from "@/lib/product/display";
 import type { ProductDetail } from "@/lib/product/types";
 
 import { IngredientList, IngredientListWithPreferences } from "./IngredientList";
-import { ShareButton } from "./ShareButton";
+import { ShareButton } from "@/components/ui/ShareButton";
 
 /**
  * 상품 상세 본문 (FR-PRD-02).
@@ -114,17 +114,6 @@ function DataStatusNotice({ product }: { product: ProductDetail }) {
       </div>
     </section>
   );
-}
-
-/** http(s) 주소만 링크로 연다 (출처 데이터에 다른 형식이 섞여도 안전하게) */
-function safeExternalUrl(url: string | null): string | null {
-  if (!url) return null;
-  try {
-    const parsed = new URL(url);
-    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.toString() : null;
-  } catch {
-    return null;
-  }
 }
 
 /**
