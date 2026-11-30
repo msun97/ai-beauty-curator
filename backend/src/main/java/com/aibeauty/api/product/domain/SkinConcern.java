@@ -10,7 +10,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** 피부 고민. 기준 코드라 마이그레이션(V3)으로만 바뀐다. */
+/** 피부 고민. 기준 코드라 마이그레이션(V3, V13)으로만 바뀐다. 분류 기준은 docs/skin-classification.md */
 @Entity
 @Table(name = "skin_concerns")
 @Getter
@@ -29,4 +29,8 @@ public class SkinConcern {
 
 	@Column(nullable = false)
 	private int displayOrder;
+
+	/** 프로필 입력 화면에서 보여주는 한 줄 설명 (사용자 관점, 효능 약속 표현 없음) */
+	@Column(nullable = false)
+	private String description;
 }
