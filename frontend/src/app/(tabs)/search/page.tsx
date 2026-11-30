@@ -1,9 +1,38 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 
-import { TabPlaceholder } from "@/components/layout/TabPlaceholder";
+import { parseSearchParams } from "@/lib/search/params";
+
+import { RecentSearches } from "./RecentSearches";
+import { SearchBox } from "./SearchBox";
 
 export const metadata: Metadata = { title: "검색" };
 
-export default function SearchPage() {
-  return <TabPlaceholder title="검색" description="제품, 브랜드, 성분 이름으로 찾아보세요." />;
+/**
+ * 검색 (FR-SRC-01~04). 검색어·탭·필터는 주소에 있다 (lib/search/params).
+ * 주소(searchParams)를 읽는 부분은 <Suspense> 안에 둬서, 화면 뼈대는 링크마다 공유되고 바로 보인다 (cacheComponents).
+ */
+export default function SearchPage(props: PageProps<"/search">) {
+  return (
+    <main className="flex flex-1 flex-col px-screen pt-6 pb-8">
+      <h1 className="sr-only">검색</h1>
+      <Suspense fallback={<SearchBoxSkeleton />}>
+        <SearchContent searchParams={props.searchParams} />
+      </Suspense>
+    </main>
+  );
+}
+
+async function SearchContent({ searchParams }: Pick<PageProps<"/search">, "searchParams">) {
+  const params = parseSearchParams(await searchParams);
+  return (
+    <>
+      <SearchBox initialQuery={params.q} tab={params.tab} />
+      {params.q ? null : <RecentSearches />}
+    </>
+  );
+}
+
+function SearchBoxSkeleton() {
+  return <div aria-hidden="true" className="h-12 rounded-md bg-surface-muted" />;
 }
