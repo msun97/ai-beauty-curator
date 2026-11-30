@@ -2,16 +2,30 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { productDescription } from "@/lib/og/describe";
 import { parseId } from "@/lib/product/display";
 import { getProduct } from "@/lib/product/getProduct";
 
 import { ProductView } from "./ProductView";
 
-/** 브라우저 탭 제목: "브랜드 상품명". 공유 미리보기(OG)는 별도 작업에서 붙인다 */
+/**
+ * 탭 제목과 공유 미리보기 (FR-SHR-02): 제목 "브랜드 상품명", 설명은 카테고리·용량·가격·전성분 수.
+ * 미리보기 이미지는 같은 폴더의 opengraph-image.tsx가 만든다.
+ */
 export async function generateMetadata({ params }: PageProps<"/products/[productId]">): Promise<Metadata> {
   const id = parseId((await params).productId);
   const product = id === null ? null : await getProduct(id).catch(() => null);
-  return { title: product ? `${product.brand.name} ${product.name}` : "상품" };
+  if (!product) return { title: "상품" };
+  const title = `${product.brand.name} ${product.name}`;
+  const description = productDescription(product);
+  const path = `/products/${product.id}`;
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    openGraph: { title, description, url: path, type: "website" },
+    twitter: { title, description },
+  };
 }
 
 /**
