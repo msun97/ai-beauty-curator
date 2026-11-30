@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Icon } from "@/components/ui/Icon";
 import { ShareButton } from "@/components/ui/ShareButton";
 import { splitAliases } from "@/lib/ingredient/display";
+import { formatDate, safeExternalUrl } from "@/lib/product/display";
 import type { IngredientDetail } from "@/lib/ingredient/types";
 import { loadMyPreferences } from "@/lib/search/preferences.server";
 
@@ -31,6 +32,7 @@ export function IngredientView({ ingredient }: IngredientViewProps) {
       >
         <MyPreference ingredient={ingredient} />
       </Suspense>
+      <IngredientSource source={ingredient.source} />
     </main>
   );
 }
@@ -87,5 +89,26 @@ async function MyPreference({ ingredient }: { ingredient: IngredientDetail }) {
       name={ingredient.standardName}
       preferences={await loadMyPreferences()}
     />
+  );
+}
+
+/** 성분 정보의 출처와 확인일 (FR-ING-01, NFR-LEG-02). 출처 주소는 새 창으로 연다 */
+function IngredientSource({ source }: { source: IngredientDetail["source"] }) {
+  const verifiedAt = formatDate(source.verifiedAt);
+  const url = safeExternalUrl(source.url);
+  if (!source.name && !verifiedAt) return null;
+  return (
+    <p className="mt-4 text-xs text-muted">
+      정보 출처{" "}
+      {url ? (
+        <a href={url} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-ink">
+          {source.name ?? "출처 보기"}
+          <span className="sr-only"> (새 창)</span>
+        </a>
+      ) : (
+        source.name
+      )}
+      {verifiedAt && <span> · {verifiedAt} 확인</span>}
+    </p>
   );
 }

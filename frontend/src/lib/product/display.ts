@@ -71,3 +71,14 @@ export function markIngredients(
     new Set(items.filter((i) => i.preference === type).map((i) => i.ingredientId)).size;
   return { items, preferredCount: distinct("PREFERRED"), avoidedCount: distinct("AVOIDED") };
 }
+
+/** http(s) 주소만 링크로 연다 (출처 데이터에 다른 형식이 섞여도 안전하게). 아니면 null */
+export function safeExternalUrl(url: string | null | undefined): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}

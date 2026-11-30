@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { IngredientPreferences } from "@/lib/search/types";
 
-import { dataIssueMessages, formatDate, markIngredients, parseId } from "./display";
+import { dataIssueMessages, formatDate, markIngredients, parseId, safeExternalUrl } from "./display";
 import type { ProductIngredient } from "./types";
 
 const matched = (order: number): ProductIngredient => ({
@@ -83,5 +83,14 @@ describe("markIngredients (선호·기피 표시)", () => {
   it("같은 표준 성분이 여러 줄이면 한 번만 센다", () => {
     const twice: ProductIngredient = { order: 5, rawName: "다른 표기", ingredientId: 4, standardName: "성분4" };
     expect(markIngredients([matched(4), twice], prefs([], [4])).avoidedCount).toBe(1);
+  });
+});
+
+describe("safeExternalUrl", () => {
+  it("http(s)만 링크로, 그 밖의 형식은 null", () => {
+    expect(safeExternalUrl("https://example.com/a")).toBe("https://example.com/a");
+    expect(safeExternalUrl("javascript:alert(1)")).toBeNull();
+    expect(safeExternalUrl("not a url")).toBeNull();
+    expect(safeExternalUrl(null)).toBeNull();
   });
 });
