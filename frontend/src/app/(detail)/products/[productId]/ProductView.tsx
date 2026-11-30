@@ -6,6 +6,7 @@ import { dataIssueMessages, formatDate, SKIN_TYPE_LABEL } from "@/lib/product/di
 import type { ProductDetail } from "@/lib/product/types";
 
 import { IngredientList, IngredientListWithPreferences } from "./IngredientList";
+import { ShareButton } from "./ShareButton";
 
 /**
  * 상품 상세 본문 (FR-PRD-02).
@@ -44,10 +45,13 @@ function ProductSummary({ product }: { product: ProductDetail }) {
       </div>
 
       <div className="mt-5">
-        <p className="text-sm text-muted">
-          <span className="font-medium text-ink">{product.brand.name}</span>
-          {meta && <span> · {meta}</span>}
-        </p>
+        <div className="flex items-start justify-between gap-2">
+          <p className="pt-1 text-sm text-muted">
+            <span className="font-medium text-ink">{product.brand.name}</span>
+            {meta && <span> · {meta}</span>}
+          </p>
+          <ShareButton title={`${product.brand.name} ${product.name}`} />
+        </div>
         <h1 id="product-name" className="mt-1 text-2xl font-bold break-keep text-ink">
           {product.name}
         </h1>
