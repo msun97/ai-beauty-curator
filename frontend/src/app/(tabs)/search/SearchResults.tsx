@@ -4,7 +4,7 @@ import { ErrorState } from "@/components/ui/ErrorState";
 import { ApiError, describeError } from "@/lib/api/errors";
 import { serverApi } from "@/lib/api/server";
 import { searchApiPath, searchPagePath, type SearchParams, type SearchTab } from "@/lib/search/params";
-import type { Category, SearchResult } from "@/lib/search/types";
+import type { Category, IngredientPreferences, SearchResult } from "@/lib/search/types";
 
 import { IngredientResults } from "./IngredientResults";
 import { ProductResults } from "./ProductResults";
@@ -21,6 +21,18 @@ async function loadCategories(): Promise<Category[]> {
     return await serverApi.get<Category[]>("/api/categories");
   } catch {
     return [];
+  }
+}
+
+/**
+ * 내 선호·기피 성분 (성분 탭 태그용). 비회원·로그인 만료면 null.
+ * 브라우저에서 부르면 비회원의 401이 "로그인 만료" 처리로 이어지므로 서버에서 미리 불러온다.
+ */
+async function loadPreferences(): Promise<IngredientPreferences | null> {
+  try {
+    return await serverApi.get<IngredientPreferences>("/api/users/me/ingredient-preferences");
+  } catch {
+    return null;
   }
 }
 
@@ -52,8 +64,13 @@ async function load(params: SearchParams): Promise<Loaded> {
 export async function SearchResults({ params }: { params: SearchParams }) {
   let loaded: Loaded;
   let categories: Category[] = [];
+  let preferences: IngredientPreferences | null = null;
   try {
-    [loaded, categories] = await Promise.all([load(params), params.tab === "products" ? loadCategories() : []]);
+    [loaded, categories, preferences] = await Promise.all([
+      load(params),
+      params.tab === "products" ? loadCategories() : [],
+      params.tab === "ingredients" ? loadPreferences() : null,
+    ]);
   } catch (e) {
     const { message, traceId } = describeError(e);
     return (
@@ -81,7 +98,12 @@ export async function SearchResults({ params }: { params: SearchParams }) {
           loginRequired={loaded.loginRequired}
         />
       ) : (
-        <IngredientResults key={result.query} query={result.query} ingredients={result.ingredients} />
+        <IngredientResults
+          key={result.query}
+          query={result.query}
+          ingredients={result.ingredients}
+          preferences={preferences}
+        />
       )}
     </>
   );
