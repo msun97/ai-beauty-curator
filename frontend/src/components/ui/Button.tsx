@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes } from "react";
 
-type Variant = "primary" | "secondary" | "ghost";
+type Variant = "primary" | "secondary" | "ghost" | "danger";
 
 const BASE =
   "inline-flex min-h-12 items-center justify-center gap-2 rounded-md px-5 text-base font-bold transition-colors " +
@@ -11,6 +11,8 @@ const VARIANTS: Record<Variant, string> = {
   primary: "bg-brand text-white shadow-brand hover:bg-brand-dark active:bg-brand-dark",
   secondary: "border border-line-strong bg-surface text-ink hover:bg-surface-muted",
   ghost: "text-muted hover:bg-surface-muted hover:text-ink",
+  /** 되돌릴 수 없는 동작 (회원 탈퇴 등). 흰 글자 대비 5.3 */
+  danger: "bg-danger text-white hover:opacity-90 active:opacity-90",
 };
 
 /** 버튼 모양 클래스. <Link>를 버튼처럼 보이게 할 때도 쓴다. */

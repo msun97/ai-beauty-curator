@@ -56,6 +56,13 @@ export default function MyPage() {
           ))}
         </ul>
       </nav>
+      {/* 회원 탈퇴 (FIX-012). 실수로 누르지 않게 눈에 덜 띄는 링크로 둔다 */}
+      <Link
+        href="/my/withdraw"
+        className="mt-6 inline-flex min-h-11 items-center self-center rounded-md px-3 text-sm text-muted underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"
+      >
+        회원 탈퇴
+      </Link>
     </main>
   );
 }
