@@ -177,7 +177,7 @@ erDiagram
 | 선호·기피 동시 등록 방지 | PK를 `(user_id, ingredient_id)`로 두어 한 성분은 선호와 기피 중 하나만 가능 | FR-PRF-03 |
 | 개수 제한 | 고민 최대 3개, 기피 20개, 선호 10개는 애플리케이션에서 검증 | FR-PRF-01~03 |
 | 가입 전 프로필 | 비회원이 입력한 프로필은 DB에 저장하지 않고 브라우저에 임시 보관, 가입 완료 시 저장 | FR-PRF-05, NFR-PRIV-01 |
-| 기준 코드 | 화면 시안 기준으로 마이그레이션(V3)에서 함께 입력. 피부 고민 8개: `DRYNESS` 건조, `TROUBLE` 트러블, `OILINESS` 유분, `PORE` 모공, `DEAD_SKIN` 각질, `REDNESS` 붉은기, `ELASTICITY` 탄력, `DULLNESS` 칙칙함. 카테고리 6개: `TONER`, `SERUM`, `CREAM`, `SUNCARE`, `CLEANSING`, `MASK` | FR-PRF-01, FR-PRD-01 |
+| 기준 코드 | 화면 시안 기준으로 마이그레이션(V3)에서 함께 입력. 피부 고민 8개: `DRYNESS` 건조, `TROUBLE` 트러블, `OILINESS` 유분, `PORE` 모공, `DEAD_SKIN` 각질, `REDNESS` 붉은기, `ELASTICITY` 탄력, `DULLNESS` 칙칙함. 카테고리 6개: `TONER`, `SERUM`, `CREAM`, `SUNCARE`, `CLEANSING`, `MASK`. 고민별 화면 설명(`description`)은 V13에서 추가. 분류·태깅 기준은 [skin-classification.md](skin-classification.md) | FR-PRF-01, FR-PRD-01 |
 | 프로필 변경 이력 | 별도 이력 테이블을 두지 않음. 추천 결과 재현에 필요한 프로필은 `recommendations.profile_snapshot`에 함께 저장 | FR-REC-07 |
 
 ## 4. 성분·상품
