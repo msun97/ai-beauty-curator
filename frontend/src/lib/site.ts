@@ -8,7 +8,8 @@ export const SITE = {
 
 const LOCAL_URL = "http://localhost:3100";
 
-type SiteEnv = Partial<Record<"SITE_URL" | "VERCEL_PROJECT_PRODUCTION_URL" | "VERCEL_URL", string>>;
+/** 환경 변수 (process.env 또는 테스트용 객체) */
+type SiteEnv = Record<string, string | undefined>;
 
 /**
  * 사이트 주소 (공유 미리보기 이미지·링크를 전체 주소로 만들 때 쓴다 - metadataBase).
