@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui/Icon";
 import { ShareButton } from "@/components/ui/ShareButton";
 import { splitAliases } from "@/lib/ingredient/display";
 import type { IngredientDetail } from "@/lib/ingredient/types";
@@ -17,6 +18,7 @@ export function IngredientView({ ingredient }: IngredientViewProps) {
   return (
     <main className="flex w-full min-w-0 flex-1 flex-col px-screen pt-4">
       <IngredientName ingredient={ingredient} />
+      <IngredientDescription description={ingredient.description} />
     </main>
   );
 }
@@ -41,6 +43,27 @@ function IngredientName({ ingredient }: { ingredient: IngredientDetail }) {
         <ShareButton title={`${ingredient.standardName} 성분 정보`} />
       </div>
       <AliasList shown={aliases.shown} hidden={aliases.hidden} />
+    </section>
+  );
+}
+
+/**
+ * 일반적 특성 (FR-ING-01, 03). 개인의 실제 반응은 다를 수 있다는 안내를 늘 함께 보여준다.
+ * 성분의 위험도를 판정하는 표현은 쓰지 않는다 (설명은 출처의 문구 그대로).
+ */
+function IngredientDescription({ description }: { description: string | null }) {
+  return (
+    <section aria-labelledby="ingredient-description" className="mt-6 rounded-card bg-surface-muted px-5 py-5">
+      <h2 id="ingredient-description" className="text-base font-bold">
+        일반적 특성
+      </h2>
+      <p className="mt-2 text-sm whitespace-pre-line text-ink">
+        {description ?? <span className="text-muted">아직 이 성분의 설명이 없어요.</span>}
+      </p>
+      <p className="mt-3 flex items-start gap-1.5 text-xs text-muted">
+        <Icon name="info" size={14} className="mt-0.5 shrink-0" />
+        일반적인 성분 특성이며, 개인의 반응은 다를 수 있어요.
+      </p>
     </section>
   );
 }
