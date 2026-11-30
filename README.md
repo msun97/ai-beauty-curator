@@ -93,6 +93,6 @@ cd frontend && npm run lint && npm test && npm run build
 | `RATE_LIMIT_TRUSTED_PROXIES` | backend | 요청 횟수 제한에서 IP를 고를 때 믿을 앞단 프록시 수. **배포 구조에 맞게 꼭 설정** (0이면 모든 사용자가 프록시 IP 하나로 묶여 함께 제한됨) | `0` |
 | `RATE_LIMIT_ENABLED` | backend | 요청 횟수 제한 켜기/끄기 (장애 시 비상용) | `true` |
 | `API_BASE_URL` | frontend | 백엔드 주소 (서버 컴포넌트 호출, `/api/**` 프록시 대상) | `http://localhost:8090` |
-| `SITE_URL` | frontend | 사이트 주소. 공유 미리보기(og:image·og:url)를 전체 주소로 만들 때 기준. **배포 때 실제 주소로 설정** (없으면 Vercel 주소 → 로컬 주소) | `http://localhost:3100` |
+| `SITE_URL` | frontend | 사이트 주소. 공유 미리보기(og:image·og:url)를 전체 주소로 만들 때 기준. **배포 때 실제 주소로 설정**, 미리 만들어 두는 페이지(홈·검색 등)에 쓰이도록 빌드 때도 설정 (없으면 Vercel 주소 → 로컬 주소) | `http://localhost:3100` |
 
 운영 환경의 비밀 정보는 코드 저장소에 넣지 않고 배포 플랫폼의 환경 변수로 설정합니다.

@@ -25,14 +25,19 @@ describe("productDescription", () => {
 });
 
 describe("ingredientDescription", () => {
-  it("영문명·다른 이름(최대 3개)과 포함 제품 수", () => {
+  it("영문명·다른 이름(표준명·영문명과 같은 이름 제외, 최대 3개)과 포함 제품 수", () => {
     expect(
-      ingredientDescription({ inciName: "Water", aliases: ["Aqua", "정제 수", "물", "증류수"], productCount: 29 }),
-    ).toBe("Water · 다른 이름 Aqua, 정제 수, 물 | 이 성분이 들어간 제품 29개를 pickly에서 확인해 보세요");
+      ingredientDescription({
+        standardName: "정제수",
+        inciName: "Water",
+        aliases: ["Aqua", "water", "정제 수", "물", "증류수"],
+        productCount: 29,
+      }),
+    ).toBe("Water · 다른 이름 Aqua, 물, 증류수 | 이 성분이 들어간 제품 29개를 pickly에서 확인해 보세요");
   });
 
   it("정보가 없으면 안내만", () => {
-    expect(ingredientDescription({ inciName: null, aliases: [], productCount: 0 })).toBe(
+    expect(ingredientDescription({ standardName: "가공소금", inciName: null, aliases: [], productCount: 0 })).toBe(
       "성분의 일반적 특성을 pickly에서 확인해 보세요",
     );
   });

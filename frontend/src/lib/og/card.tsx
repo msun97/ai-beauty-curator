@@ -76,12 +76,13 @@ export async function ogCardResponse({ eyebrow, title, subtitle, meta }: OgCardP
           style={{
             display: "flex",
             marginTop: subtitle ? 12 : 40,
-            fontSize: 68,
+            // 긴 이름(화학 성분명 등)은 글자를 줄이고 30자에서 잘라 두 줄을 넘지 않게 한다 (아래 로고 줄이 밀리지 않게)
+            fontSize: Array.from(title).length > 16 ? 54 : 68,
             lineHeight: 1.25,
             wordBreak: "keep-all",
           }}
         >
-          {truncate(title, 36)}
+          {truncate(title, 30)}
         </div>
         {meta && (
           <div style={{ display: "flex", marginTop: 28, fontSize: 34, color: COLOR.ink, wordBreak: "keep-all" }}>

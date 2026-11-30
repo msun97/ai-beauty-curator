@@ -24,7 +24,8 @@ export async function generateMetadata({ params }: PageProps<"/ingredients/[ingr
     description,
     alternates: { canonical: path },
     openGraph: { title, description, url: path, type: "website" },
-    twitter: { title, description },
+    // 페이지의 twitter 설정은 루트 설정을 통째로 바꾸므로 카드 형식도 다시 지정한다
+    twitter: { card: "summary_large_image", title, description },
   };
 }
 
