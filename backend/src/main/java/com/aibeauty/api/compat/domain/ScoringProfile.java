@@ -1,5 +1,7 @@
 package com.aibeauty.api.compat.domain;
 
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.Map;
 
 import com.aibeauty.api.product.domain.SkinType;
@@ -22,10 +24,11 @@ public record ScoringProfile(
 		Map<Long, String> preferred,
 		Map<Long, String> avoided) {
 
+	/** 근거 문구의 순서가 늘 같도록(재현성) 넘겨받은 순서를 지켜 복사한다 */
 	public ScoringProfile {
-		concerns = Map.copyOf(concerns);
-		preferred = Map.copyOf(preferred);
-		avoided = Map.copyOf(avoided);
+		concerns = Collections.unmodifiableMap(new LinkedHashMap<>(concerns));
+		preferred = Collections.unmodifiableMap(new LinkedHashMap<>(preferred));
+		avoided = Collections.unmodifiableMap(new LinkedHashMap<>(avoided));
 	}
 
 	public boolean hasBudget() {
