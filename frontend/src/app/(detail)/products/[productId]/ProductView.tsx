@@ -14,7 +14,7 @@ import { ShareButton } from "./ShareButton";
  */
 export function ProductView({ product }: { product: ProductDetail }) {
   return (
-    <main className="flex flex-1 flex-col px-screen pt-2">
+    <main className="flex w-full min-w-0 flex-1 flex-col px-screen pt-2">
       <ProductSummary product={product} />
       {!product.dataStatus.sufficient && <DataStatusNotice product={product} />}
       {/* 상품 정보는 캐시해 바로 보이고, 사람마다 다른 선호·기피 표시는 뒤이어 입힌다 */}

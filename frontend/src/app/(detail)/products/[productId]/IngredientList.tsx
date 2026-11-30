@@ -68,7 +68,7 @@ export function IngredientList({ ingredients, preferences }: IngredientListProps
                 {item.ingredientId === null ? (
                   <span
                     title="아직 확인되지 않은 성분이에요"
-                    className="inline-flex min-h-9 items-center rounded-full border border-dashed border-line-strong px-3 text-sm text-muted"
+                    className="inline-flex min-h-9 max-w-full items-center rounded-[18px] py-1 [overflow-wrap:anywhere] border border-dashed border-line-strong px-3 text-sm text-muted"
                   >
                     {item.rawName}
                     <span className="sr-only">, 확인되지 않은 성분</span>
@@ -76,7 +76,7 @@ export function IngredientList({ ingredients, preferences }: IngredientListProps
                 ) : (
                   <Link
                     href={`/ingredients/${item.ingredientId}`}
-                    className={`inline-flex min-h-9 items-center rounded-full border px-3 text-sm hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${tone}`}
+                    className={`inline-flex min-h-9 max-w-full items-center rounded-[18px] py-1 [overflow-wrap:anywhere] border px-3 text-sm hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${tone}`}
                   >
                     {item.rawName}
                     <span className="sr-only">{label}</span>
