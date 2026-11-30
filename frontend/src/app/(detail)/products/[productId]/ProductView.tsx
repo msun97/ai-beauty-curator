@@ -2,7 +2,7 @@ import { Suspense } from "react";
 
 import { Icon } from "@/components/ui/Icon";
 import { formatPrice } from "@/lib/format";
-import { dataIssueMessages, SKIN_TYPE_LABEL } from "@/lib/product/display";
+import { dataIssueMessages, formatDate, SKIN_TYPE_LABEL } from "@/lib/product/display";
 import type { ProductDetail } from "@/lib/product/types";
 
 import { IngredientList, IngredientListWithPreferences } from "./IngredientList";
@@ -20,6 +20,7 @@ export function ProductView({ product }: { product: ProductDetail }) {
       <Suspense fallback={<IngredientList ingredients={product.ingredients} preferences={null} />}>
         <IngredientListWithPreferences ingredients={product.ingredients} />
       </Suspense>
+      <SourceNotice product={product} />
     </main>
   );
 }
@@ -108,5 +109,60 @@ function DataStatusNotice({ product }: { product: ProductDetail }) {
         </ul>
       </div>
     </section>
+  );
+}
+
+/** http(s) 주소만 링크로 연다 (출처 데이터에 다른 형식이 섞여도 안전하게) */
+function safeExternalUrl(url: string | null): string | null {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    return parsed.protocol === "https:" || parsed.protocol === "http:" ? parsed.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 상품 정보의 출처와 기준일 (FR-PRD-02, NFR-LEG-02), 가격 기준일, 정보 이용 안내.
+ * 출처 주소는 새 창으로 연다.
+ */
+function SourceNotice({ product }: { product: ProductDetail }) {
+  const collectedAt = formatDate(product.source.collectedAt);
+  const priceUpdatedAt = formatDate(product.priceUpdatedAt);
+  const url = safeExternalUrl(product.source.url);
+  return (
+    <footer className="mt-10 border-t border-line pt-5 text-xs text-muted">
+      <dl className="flex flex-col gap-1">
+        <div className="flex gap-2">
+          <dt className="shrink-0">출처</dt>
+          <dd>
+            {url ? (
+              <a
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline underline-offset-2 hover:text-ink"
+              >
+                {product.source.name}
+                <span className="sr-only"> (새 창)</span>
+              </a>
+            ) : (
+              product.source.name
+            )}
+            {collectedAt && <span> · {collectedAt} 기준</span>}
+          </dd>
+        </div>
+        {product.price !== null && priceUpdatedAt && (
+          <div className="flex gap-2">
+            <dt className="shrink-0">가격</dt>
+            <dd>{priceUpdatedAt} 기준 정가 (판매처마다 다를 수 있어요)</dd>
+          </div>
+        )}
+      </dl>
+      <p className="mt-3">
+        성분 정보를 바탕으로 한 참고 정보이며, 효능이나 안전성을 보장하지 않아요. 피부 반응은 사람마다 다를 수 있어요.
+      </p>
+    </footer>
   );
 }
