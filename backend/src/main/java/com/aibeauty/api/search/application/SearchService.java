@@ -56,7 +56,7 @@ public class SearchService {
 		List<ResSearchDTO.Ingredient> ingredients = page == 0
 				? searchQuery.ingredients(keyword, exactIngredientId, INGREDIENT_LIMIT).stream()
 						.map(hit -> new ResSearchDTO.Ingredient(hit.id(), hit.standardName(), hit.matchedAlias(),
-								hit.productCount()))
+								hit.productCount(), hit.description()))
 						.toList()
 				: List.of();
 

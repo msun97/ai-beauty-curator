@@ -20,8 +20,10 @@ public class SearchQuery {
 	/**
 	 * @param matchedAlias 표준명이 아닌 별칭으로 찾았을 때 그 별칭. 표준명으로 찾았으면 null
 	 * @param productCount 이 성분이 들어간 노출 중인 상품 수
+	 * @param description 성분의 일반적 특성 설명. 없으면 null
 	 */
-	public record IngredientHit(long id, String standardName, String matchedAlias, long productCount) {
+	public record IngredientHit(long id, String standardName, String matchedAlias, long productCount,
+			String description) {
 	}
 
 	public record ProductSuggestion(long id, String name, String brandName) {
@@ -70,7 +72,8 @@ public class SearchQuery {
 				    WHERE a.normalized_alias LIKE :pattern ESCAPE '\\'
 				    ORDER BY i.id, (a.normalized_alias LIKE :prefix ESCAPE '\\') DESC, length(a.alias)
 				)
-				SELECT h.id, h.standard_name, h.matched_alias, h.prefix_match, %s AS product_count
+				SELECT h.id, h.standard_name, h.matched_alias, h.prefix_match, %s AS product_count,
+				       (SELECT i.description FROM ingredients i WHERE i.id = h.id) AS description
 				FROM hits h
 				ORDER BY (h.id = :exactId) DESC, product_count DESC, h.prefix_match DESC,
 				         length(h.standard_name), h.standard_name
@@ -82,7 +85,8 @@ public class SearchQuery {
 			String matchedAlias = IngredientNames.normalize(standardName).contains(normalized)
 					? null
 					: rs.getString("matched_alias");
-			return new IngredientHit(rs.getLong("id"), standardName, matchedAlias, rs.getLong("product_count"));
+			return new IngredientHit(rs.getLong("id"), standardName, matchedAlias, rs.getLong("product_count"),
+					rs.getString("description"));
 		});
 	}
 
