@@ -41,3 +41,8 @@ export function formatDate(value: string | null | undefined): string | null {
   const date = new Date(/^\d{4}-\d{2}-\d{2}$/.test(value) ? `${value}T12:00:00+09:00` : value);
   return Number.isNaN(date.getTime()) ? null : DATE.format(date);
 }
+
+/** 주소의 상품·성분 ID. 1 이상의 정수가 아니면 null (화면은 404) */
+export function parseId(raw: string): number | null {
+  return /^[1-9]\d{0,15}$/.test(raw) ? Number(raw) : null;
+}

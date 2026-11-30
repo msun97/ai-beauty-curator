@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { dataIssueMessages, formatDate } from "./display";
+import { dataIssueMessages, formatDate, parseId } from "./display";
 import type { ProductIngredient } from "./types";
 
 const matched = (order: number): ProductIngredient => ({
@@ -43,5 +43,14 @@ describe("formatDate", () => {
   it("없거나 잘못된 값은 null", () => {
     expect(formatDate(null)).toBeNull();
     expect(formatDate("어제")).toBeNull();
+  });
+});
+
+describe("parseId", () => {
+  it("1 이상의 정수만 받는다", () => {
+    expect(parseId("42")).toBe(42);
+    for (const raw of ["0", "-1", "1.5", "abc", "", "007", "1".repeat(20)]) {
+      expect(parseId(raw), raw).toBeNull();
+    }
   });
 });
