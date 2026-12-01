@@ -1,5 +1,7 @@
 package com.aibeauty.api.compat.application;
 
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -85,6 +87,18 @@ public class ScoringInputLoader {
 		return new HashSet<>(jdbc.queryForList(
 				"SELECT product_id FROM recommendation_feedbacks WHERE user_id = :userId AND feedback = 'NOT_INTERESTED'",
 				new MapSqlParameterSource("userId", userId), Long.class));
+	}
+
+	/**
+	 * 피부 프로필이 마지막으로 바뀐 시각 (user_skin_profiles.updated_at). 프로필이 없으면 비어 있다.
+	 * 선호·기피 성분을 등록하거나 뺄 때도 이 시각을 갱신한다 (IngredientPreferenceService).
+	 */
+	@Transactional(readOnly = true)
+	public Optional<Instant> profileChangedAt(long userId) {
+		List<Timestamp> rows = jdbc.queryForList("""
+				SELECT updated_at FROM user_skin_profiles WHERE user_id = :userId
+				""", new MapSqlParameterSource("userId", userId), Timestamp.class);
+		return rows.isEmpty() || rows.getFirst() == null ? Optional.empty() : Optional.of(rows.getFirst().toInstant());
 	}
 
 	/** 상품 정보 (노출 중인 상품만). 요청한 순서를 지킨다 */

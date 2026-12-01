@@ -1,5 +1,6 @@
 package com.aibeauty.api.compat.application;
 
+import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -75,6 +76,45 @@ public class RecommendationService {
 
 		long id = store.save(userId, categoryId, rule, profile, exclusion, ranked);
 		return store.find(userId, id).orElseThrow();
+	}
+
+	/**
+	 * 가장 최근 추천 (다시 계산하지 않음). 없으면 RECOMMENDATION_NOT_FOUND.
+	 * 동의 철회 상태면 저장된 결과도 지워졌으므로 "없음" 대신 동의가 필요하다고 알린다 (FIX-013).
+	 */
+	@Transactional(readOnly = true)
+	public View latest(long userId, String categoryCode) {
+		skinDataConsentService.requireConsent(userId);
+		SavedRecommendation saved = store.findLatest(userId, categoryId(categoryCode))
+			.orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND, "recommendation latest"));
+		return view(userId, saved);
+	}
+
+	/** 저장된 특정 추천 (본인 것만). 남의 것이거나 없으면 NOT_FOUND */
+	@Transactional(readOnly = true)
+	public View find(long userId, long recommendationId) {
+		skinDataConsentService.requireConsent(userId);
+		SavedRecommendation saved = store.find(userId, recommendationId)
+			.orElseThrow(() -> new BusinessException(CommonErrorCode.NOT_FOUND, "recommendationId=" + recommendationId));
+		return view(userId, saved);
+	}
+
+	/** 방금 계산한 추천을 화면용으로 (계산 직후라 프로필이 바뀌지 않았다) */
+	public static View fresh(SavedRecommendation saved) {
+		return new View(saved, false);
+	}
+
+	/**
+	 * 저장 뒤 피부 프로필이 바뀌었으면 profileChanged (화면: "프로필이 바뀌었어요. 다시 추천받기" - FR-PRF-04).
+	 * 선호·기피 성분이 바뀐 경우도 포함한다.
+	 */
+	private View view(long userId, SavedRecommendation saved) {
+		Instant changedAt = inputLoader.profileChangedAt(userId).orElse(null);
+		return new View(saved, changedAt == null || changedAt.isAfter(saved.createdAt()));
+	}
+
+	/** @param profileChanged 저장 뒤 프로필(선호·기피 성분 포함)이 바뀌었거나 프로필이 없어졌는지 */
+	public record View(SavedRecommendation recommendation, boolean profileChanged) {
 	}
 
 	/**
