@@ -66,6 +66,19 @@ public class ScoringInputLoader {
 				(Integer) row[2], (Integer) row[3], preferred, avoided));
 	}
 
+	/**
+	 * 추천 후보: 노출 중인 상품 ID (상품 ID 순). categoryId가 null이면 전체.
+	 * 지금은 상품 수가 적어 전부 계산한다. 성능은 8주차 측정(NFR-PERF) 때 다시 본다.
+	 */
+	@Transactional(readOnly = true)
+	public List<Long> candidateIds(Long categoryId) {
+		return jdbc.queryForList("""
+				SELECT id FROM products
+				WHERE status = 'ACTIVE' AND (CAST(:categoryId AS bigint) IS NULL OR category_id = :categoryId)
+				ORDER BY id
+				""", new MapSqlParameterSource().addValue("categoryId", categoryId, java.sql.Types.BIGINT), Long.class);
+	}
+
 	/** "관심 없어요"를 누른 상품 ID (추천 제외 정책 - FR-REC-06) */
 	@Transactional(readOnly = true)
 	public Set<Long> notInterested(long userId) {

@@ -3,8 +3,11 @@ package com.aibeauty.api.product.application;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
@@ -124,6 +127,28 @@ public class ProductCardQuery {
 
 		boolean hasNext = rows.size() > size;
 		return new ResPageDTO<>(hasNext ? rows.subList(0, size) : rows, page, size, hasNext);
+	}
+
+	/** 상품 카드를 ID로 찾는다 (추천 결과 응답용). 노출 중인 상품만, 요청 순서는 부르는 쪽이 맞춘다 */
+	public Map<Long, ProductCard> findByIds(Collection<Long> ids) {
+		if (ids.isEmpty()) {
+			return Map.of();
+		}
+		String sql = """
+				SELECT p.id, p.name, b.name AS brand_name, c.code AS category_code, p.image_url, p.price, p.volume,
+				""" + DATA_SUFFICIENT + " AS data_sufficient\n" + """
+				FROM products p
+				JOIN brands b ON b.id = p.brand_id
+				JOIN categories c ON c.id = p.category_id
+				WHERE p.status = 'ACTIVE' AND p.id IN (:ids)
+				""";
+		Map<Long, ProductCard> cards = new HashMap<>();
+		jdbc.query(sql, new MapSqlParameterSource("ids", ids), rs -> {
+			cards.put(rs.getLong("id"), new ProductCard(rs.getLong("id"), rs.getString("name"), rs.getString("brand_name"),
+					rs.getString("category_code"), rs.getString("image_url"), rs.getObject("price", Integer.class),
+					rs.getString("volume"), rs.getBoolean("data_sufficient")));
+		});
+		return cards;
 	}
 
 	private static void appendFilters(StringBuilder sql, MapSqlParameterSource params, Condition condition) {
