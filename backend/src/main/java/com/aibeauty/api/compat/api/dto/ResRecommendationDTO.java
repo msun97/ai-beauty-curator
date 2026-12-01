@@ -11,6 +11,7 @@ import com.aibeauty.api.product.api.dto.ResProductCardDTO;
  *
  * @param category 카테고리별 추천이면 그 카테고리, 전체면 null
  * @param profileChanged 이 결과를 만든 뒤 피부 프로필(선호·기피 성분 포함)이 바뀌었는지. true면 화면은 다시 추천받기를 권한다
+ * @param ruleChanged 이 결과를 만든 뒤 추천 기준(규칙 버전)이 바뀌었는지. true면 화면은 "추천 기준이 바뀌었어요"와 다시 추천받기를 권한다
  * @param disclaimer 궁합·추천 화면에 늘 보여줄 고지 (FR-REC-09)
  * @param items 순위 순서. 그 뒤 숨겨진 상품은 빠진다
  */
@@ -20,6 +21,7 @@ public record ResRecommendationDTO(
 		Instant createdAt,
 		Category category,
 		boolean profileChanged,
+		boolean ruleChanged,
 		Exclusion exclusion,
 		String disclaimer,
 		List<Item> items) {
