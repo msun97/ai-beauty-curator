@@ -9,6 +9,7 @@ import java.util.Map;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
@@ -52,6 +53,7 @@ public class NaverDataLabClient implements DataLabClient {
 	private final JsonMapper jsonMapper;
 	private final RestClient restClient;
 
+	@Autowired
 	public NaverDataLabClient(TrendCollectionProperties properties, JsonMapper jsonMapper) {
 		this(properties, jsonMapper, RestClient.builder().requestFactory(requestFactory()));
 	}
