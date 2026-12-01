@@ -81,6 +81,13 @@ public class ScoringInputLoader {
 				""", new MapSqlParameterSource().addValue("categoryId", categoryId, java.sql.Types.BIGINT), Long.class);
 	}
 
+	/** 노출 중인 상품의 카테고리 ID (대안 추천의 기준). 없거나 숨긴 상품이면 비어 있다 */
+	@Transactional(readOnly = true)
+	public Optional<Long> categoryOf(long productId) {
+		return jdbc.queryForList("SELECT category_id FROM products WHERE id = :id AND status = 'ACTIVE'",
+				new MapSqlParameterSource("id", productId), Long.class).stream().findFirst();
+	}
+
 	/** "관심 없어요"를 누른 상품 ID (추천 제외 정책 - FR-REC-06) */
 	@Transactional(readOnly = true)
 	public Set<Long> notInterested(long userId) {
