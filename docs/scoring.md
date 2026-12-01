@@ -125,7 +125,8 @@
 - 피부 프로필이 없으면 404 `SKIN_PROFILE_NOT_FOUND`. 없는 카테고리 코드는 400 `INVALID_INPUT`.
 - 응답(`ResRecommendationDTO`): 규칙 버전, 계산 시각, 카테고리, 제외(합계·이유별 개수·안내 문구), FR-REC-09 고지 문구, 순위별 상품 카드·배지·점수·핵심 이유·항목별 근거·안내.
 - `profileChanged`: 결과를 만든 뒤 피부 프로필이 바뀌었으면 true. 선호·기피 성분을 등록하거나 뺄 때도 프로필 수정 시각을 갱신해 함께 잡는다 (FR-PRF-04). 화면은 이때 "다시 추천받기"를 권한다.
-- 화면 흐름: 처음 들어오면 `latest` → 없거나(404) `profileChanged`면 `POST`로 새로 계산.
+- `ruleChanged`: 결과를 만든 뒤 활성 규칙 버전이 바뀌었으면 true. 화면은 "추천 기준이 바뀌었어요"와 함께 다시 추천받기를 권한다 (9장).
+- 화면 흐름: 처음 들어오면 `latest` → 없거나(404) `profileChanged`·`ruleChanged`면 `POST`로 새로 계산.
 - 그 뒤 숨겨진 상품은 응답에서 뺀다 (저장된 결과는 그대로).
 
 ## 8. 궁합 API
@@ -144,9 +145,49 @@
 - 비회원은 부르지 않는다. 화면이 "내 피부와 궁합 보기" 버튼을 보여준다 (5주차 프론트).
 - 지금은 캐시 없이 매번 계산한다. 성능 목표(NFR-PERF)를 넘는지는 8주차 측정 때 본다.
 
-## 9. 규칙 바꾸기
+## 9. 규칙 바꾸기 (FR-ADM-08)
+
+규칙 버전은 **만든 뒤 고치지 않는다.** 이전 추천을 저장 당시 규칙으로 다시 계산해야 하기 때문이다 (FR-REC-07).
+DB 트리거(V17)가 버전 이름·가중치·기준값·변경 내용 수정을 거부하고, 활성 여부만 바꿀 수 있다. 추천에 쓰인 버전은 FK 때문에 지울 수 없다.
+
+### 숫자(가중치·기준값)만 바꿀 때: 관리자 API
+
+| API | 하는 일 |
+|---|---|
+| `GET /api/admin/rule-versions` | 버전 목록 (최근 것부터, 활성 여부, 변경 내용, 만든 관리자·시각, 그 버전으로 계산된 추천 수) |
+| `GET /api/admin/rule-versions/{id}` | 가중치·기준값 전체와 직전 버전 대비 바뀐 값 (예: `weights.concern` 35 → 40) |
+| `POST /api/admin/rule-versions` | 새 버전 만들기 (비활성). 201 |
+| `POST /api/admin/rule-versions/{id}/activate` | 활성 버전 바꾸기 (기존 활성은 꺼짐, 이미 활성이면 그대로) |
 
 1. 이 문서의 표와 근거를 먼저 고친다.
-2. 새 마이그레이션으로 `rule_versions`에 새 버전(예: v1.1)을 넣고, 기존 버전의 `is_active`를 끈 뒤 새 버전을 켠다. **기존 행은 고치지 않는다** (이전 추천 결과를 같은 규칙으로 재현해야 하므로).
-3. `CompatibilityScorerTest`의 기대값을 새 규칙으로 갱신하고, 페르소나별 결과가 의도대로 바뀌었는지 확인한다.
-4. 계산 방식 자체(항목 추가 등)가 바뀌면 `CompatibilityScorer`도 함께 고친다.
+2. 새 버전을 만든다. 요청 예:
+   ```json
+   {"version": "v1.1",
+    "weights": {"concern": 40, "skinType": 20, "preferred": 20, "price": 10, "review": 10},
+    "thresholds": {"good": 70, "minAvailableWeight": 40, "preferredOne": 70, "priceTolerance": 0.2,
+                   "priceNear": 50, "reviewMinSamples": 10, "reviewSmallSampleFactor": 0.5},
+    "changeNote": "피부 고민 비중을 높임 (페르소나 검토 결과)"}
+   ```
+   - 버전 이름은 `v숫자.숫자`이고 겹치면 409 `RULE_VERSION_DUPLICATE`.
+   - 가중치는 0~100이고 합이 100이어야 한다 (아니면 400 `INVALID_RULE_WEIGHTS`).
+   - 기준값 범위: 점수류(`good`, `minAvailableWeight`, `preferredOne`, `priceNear`) 0~100, 비율(`priceTolerance`, `reviewSmallSampleFactor`) 0~1, `reviewMinSamples` 0~1000.
+   - 변경 내용(`changeNote`)은 필수다.
+3. 상세 API로 바뀐 값을 확인하고, `CompatibilityScorerTest`의 페르소나 결과가 의도대로 바뀌는지 새 값으로 확인한다.
+4. 활성화한다. 그 순간부터 새 추천·궁합 계산에 쓰인다(캐시 없음). 이미 저장된 추천은 `ruleChanged: true`로 보이고, 저장 당시 버전으로 그대로 재현된다.
+5. 되돌리려면 이전 버전을 다시 활성화한다.
+
+POST 요청에는 다른 API와 같이 `X-Requested-With` 헤더가 필요하다 (CSRF).
+
+### 계산 방식이 바뀔 때: 코드와 마이그레이션
+
+항목을 추가하는 등 계산 방식 자체가 바뀌면 API로는 바꿀 수 없다. `CompatibilityScorer`·`ScoringRule`을 고치고, 새 마이그레이션으로 새 버전을 넣어 활성을 옮긴다. `CompatibilityScorerTest`의 기대값도 갱신한다.
+
+### 관리자 계정
+
+관리자 지정 API는 두지 않는다 (그 API를 다시 보호해야 하는 문제를 피함). 회원가입한 계정을 DB에서 바꾼다.
+
+```sql
+UPDATE users SET role = 'ADMIN' WHERE email = '관리자 이메일';
+```
+
+역할은 로그인 토큰에 담기므로 **다시 로그인해야** 적용된다 (토큰이 갱신되는 최대 15분 뒤에도 적용됨). 관리자 API는 `/api/admin/**`이고 ADMIN만 쓸 수 있다.

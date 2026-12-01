@@ -63,7 +63,7 @@ public class RecommendationResponder {
 					.map(c -> new ResRecommendationDTO.Category(c.getCode(), c.getName()))
 					.orElse(null);
 
-		return new ResRecommendationDTO(saved.id(), saved.ruleVersion(), saved.createdAt(), category, view.profileChanged(),
+		return new ResRecommendationDTO(saved.id(), saved.ruleVersion(), saved.createdAt(), category, view.profileChanged(), view.ruleChanged(),
 				new ResRecommendationDTO.Exclusion(total, counts, saved.exclusionMessages()), ResRecommendationDTO.DISCLAIMER,
 				items);
 	}

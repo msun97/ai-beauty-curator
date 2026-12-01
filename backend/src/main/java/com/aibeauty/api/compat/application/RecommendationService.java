@@ -99,22 +99,26 @@ public class RecommendationService {
 		return view(userId, saved);
 	}
 
-	/** 방금 계산한 추천을 화면용으로 (계산 직후라 프로필이 바뀌지 않았다) */
+	/** 방금 계산한 추천을 화면용으로 (계산 직후라 프로필도 규칙도 바뀌지 않았다) */
 	public static View fresh(SavedRecommendation saved) {
-		return new View(saved, false);
+		return new View(saved, false, false);
 	}
 
 	/**
 	 * 저장 뒤 피부 프로필이 바뀌었으면 profileChanged (화면: "프로필이 바뀌었어요. 다시 추천받기" - FR-PRF-04).
-	 * 선호·기피 성분이 바뀐 경우도 포함한다.
+	 * 선호·기피 성분이 바뀐 경우도 포함한다. 저장 뒤 활성 규칙 버전이 바뀌었으면 ruleChanged (FR-ADM-08).
 	 */
 	private View view(long userId, SavedRecommendation saved) {
 		Instant changedAt = inputLoader.profileChangedAt(userId).orElse(null);
-		return new View(saved, changedAt == null || changedAt.isAfter(saved.createdAt()));
+		return new View(saved, changedAt == null || changedAt.isAfter(saved.createdAt()),
+				saved.ruleVersionId() != ruleReader.active().id());
 	}
 
-	/** @param profileChanged 저장 뒤 프로필(선호·기피 성분 포함)이 바뀌었거나 프로필이 없어졌는지 */
-	public record View(SavedRecommendation recommendation, boolean profileChanged) {
+	/**
+	 * @param profileChanged 저장 뒤 프로필(선호·기피 성분 포함)이 바뀌었거나 프로필이 없어졌는지
+	 * @param ruleChanged 저장 뒤 추천 기준(활성 규칙 버전)이 바뀌었는지
+	 */
+	public record View(SavedRecommendation recommendation, boolean profileChanged, boolean ruleChanged) {
 	}
 
 	/**
