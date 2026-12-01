@@ -185,6 +185,30 @@ class RuleVersionAdminIntegrationTest {
 	}
 
 	@Test
+	@DisplayName("항목이 다른 버전이 섞여 있어도 목록·상세가 열리고, 한쪽에만 있는 항목은 바뀐 값으로 보여준다")
+	void readsVersionsWithDifferentKeys() throws Exception {
+		Cookie admin = admin().cookie();
+		long legacy = jdbc.queryForObject("""
+				INSERT INTO rule_versions (version, weights, thresholds, created_at)
+				VALUES (?, '{"concern": 35, "legacyOnly": 5}', '{}', now()) RETURNING id
+				""", Long.class, newVersion());
+		String created = mockMvc
+			.perform(withCsrf(post(PATH), admin).contentType(MediaType.APPLICATION_JSON).content(body(newVersion(), 35)))
+			.andExpect(status().isCreated())
+			.andReturn().getResponse().getContentAsString();
+		long id = ((Number) JsonPath.read(created, "$.id")).longValue();
+
+		mockMvc.perform(get(PATH).cookie(admin)).andExpect(status().isOk());
+		mockMvc.perform(get(PATH + "/" + legacy).cookie(admin))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.weights.legacyOnly").value(5));
+		mockMvc.perform(get(PATH + "/" + id).cookie(admin))
+			.andExpect(jsonPath("$.changes[?(@.key == 'weights.concern')]").isEmpty())
+			.andExpect(jsonPath("$.changes[?(@.key == 'weights.skinType')].before").value(Matchers.contains((Object) null)))
+			.andExpect(jsonPath("$.changes[?(@.key == 'weights.legacyOnly')].after").value(Matchers.contains((Object) null)));
+	}
+
+	@Test
 	@DisplayName("DB가 버전 내용 수정을 거부하고, 활성 여부만 바꿀 수 있다")
 	void versionsAreImmutable() {
 		assertThatThrownBy(() -> jdbc.update("UPDATE rule_versions SET weights = '{}' WHERE version = 'v1.0'"))

@@ -3,10 +3,13 @@ package com.aibeauty.api.compat.application;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -19,6 +22,7 @@ import com.aibeauty.api.compat.domain.ScoringRule;
 import com.aibeauty.api.global.error.BusinessException;
 import com.aibeauty.api.global.error.CommonErrorCode;
 
+import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
 /**
@@ -32,9 +36,12 @@ public class RuleVersionService {
 	/** 가중치 합 비교 허용 오차 (소수 입력) */
 	private static final double SUM_TOLERANCE = 1e-6;
 
-	/** 직전 버전 대비 바뀐 값 */
-	public record Change(String key, Number before, Number after) {
+	/** 직전 버전 대비 바뀐 값. 한쪽에만 있는 항목이면 다른 쪽은 null */
+	public record Change(String key, Object before, Object after) {
 	}
+
+	private static final TypeReference<LinkedHashMap<String, Object>> JSON_OBJECT = new TypeReference<>() {
+	};
 
 	/** @param previous 직전 버전 (가장 먼저 만든 버전이면 비어 있음) */
 	public record Detail(RuleVersion version, Optional<RuleVersion> previous, List<Change> changes) {
@@ -107,16 +114,28 @@ public class RuleVersionService {
 		return detail(id);
 	}
 
+	/** 새 버전의 항목 순서대로, 그다음 새 버전에서 빠진 항목. 숫자는 35와 35.0을 같게 본다 */
 	static List<Change> changes(RuleVersion before, RuleVersion after) {
-		Map<String, Number> old = before.values();
+		Map<String, Object> old = before.values();
+		Map<String, Object> now = after.values();
+		Set<String> keys = new LinkedHashSet<>(now.keySet());
+		keys.addAll(old.keySet());
 		List<Change> changes = new ArrayList<>();
-		after.values().forEach((key, value) -> {
-			Number previous = old.get(key);
-			if (!Objects.equals(previous == null ? null : previous.doubleValue(), value.doubleValue())) {
-				changes.add(new Change(key, previous, value));
+		for (String key : keys) {
+			Object previous = old.get(key);
+			Object current = now.get(key);
+			if (!sameValue(previous, current)) {
+				changes.add(new Change(key, previous, current));
 			}
-		});
+		}
 		return changes;
+	}
+
+	private static boolean sameValue(Object a, Object b) {
+		if (a instanceof Number x && b instanceof Number y) {
+			return Double.compare(x.doubleValue(), y.doubleValue()) == 0;
+		}
+		return Objects.equals(a, b);
 	}
 
 	private Optional<RuleVersion> find(long id) {
@@ -130,8 +149,8 @@ public class RuleVersionService {
 				       (SELECT count(*) FROM recommendations rec WHERE rec.rule_version_id = r.id) AS recommendation_count
 				FROM rule_versions r
 				""" + tail, params, (rs, n) -> new RuleVersion(rs.getLong("id"), rs.getString("version"),
-				jsonMapper.readValue(rs.getString("weights"), ScoringRule.Weights.class),
-				jsonMapper.readValue(rs.getString("thresholds"), ScoringRule.Thresholds.class),
+				jsonMapper.readValue(rs.getString("weights"), JSON_OBJECT),
+				jsonMapper.readValue(rs.getString("thresholds"), JSON_OBJECT),
 				rs.getString("change_note"), rs.getBoolean("is_active"), (Long) rs.getObject("created_by", Long.class),
 				rs.getTimestamp("created_at").toInstant(), rs.getLong("recommendation_count")));
 	}

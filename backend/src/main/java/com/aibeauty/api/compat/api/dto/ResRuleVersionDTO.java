@@ -2,23 +2,23 @@ package com.aibeauty.api.compat.api.dto;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 
 import com.aibeauty.api.compat.application.RuleVersion;
 import com.aibeauty.api.compat.application.RuleVersionService;
-import com.aibeauty.api.compat.domain.ScoringRule;
 
 /**
- * 규칙 버전 상세 (FR-ADM-08). 가중치·기준값 전체와 직전 버전 대비 바뀐 값.
+ * 규칙 버전 상세 (FR-ADM-08). 가중치·기준값 전체(저장된 그대로)와 직전 버전 대비 바뀐 값.
  *
  * @param previousVersion 직전 버전 이름 (가장 먼저 만든 버전이면 null)
- * @param changes 직전 버전 대비 바뀐 값 (예: weights.concern 35 → 40)
+ * @param changes 직전 버전 대비 바뀐 값 (예: weights.concern 35 → 40). 한쪽에만 있는 항목이면 다른 쪽은 null
  */
 public record ResRuleVersionDTO(
 		long id,
 		String version,
 		boolean active,
-		ScoringRule.Weights weights,
-		ScoringRule.Thresholds thresholds,
+		Map<String, Object> weights,
+		Map<String, Object> thresholds,
 		String changeNote,
 		Long createdBy,
 		Instant createdAt,
@@ -26,7 +26,7 @@ public record ResRuleVersionDTO(
 		String previousVersion,
 		List<Change> changes) {
 
-	public record Change(String key, Number before, Number after) {
+	public record Change(String key, Object before, Object after) {
 	}
 
 	public static ResRuleVersionDTO from(RuleVersionService.Detail detail) {
