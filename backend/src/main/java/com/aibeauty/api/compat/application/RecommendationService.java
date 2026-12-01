@@ -79,7 +79,7 @@ public class RecommendationService {
 	}
 
 	/**
-	 * 가장 최근 추천 (다시 계산하지 않음). 없으면 RECOMMENDATION_NOT_FOUND.
+	 * 가장 최근 추천 (다시 계산하지 않음). 없으면 NOT_FOUND (화면은 새로 추천받기를 보여준다).
 	 * 동의 철회 상태면 저장된 결과도 지워졌으므로 "없음" 대신 동의가 필요하다고 알린다 (FIX-013).
 	 */
 	@Transactional(readOnly = true)
