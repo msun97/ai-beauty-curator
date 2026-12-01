@@ -109,7 +109,7 @@ class SchemaMigrationTest {
 	void anchorKeywordHasNoTarget() {
 		jdbc.update("""
 				INSERT INTO trend_keywords (group_name, keywords, is_anchor, updated_at)
-				VALUES ('기준: 화장품', ARRAY['화장품'], true, now())
+				VALUES ('기준: 스킨케어', ARRAY['스킨케어'], true, now())
 				""");
 		long productId = insertProduct(insertBrand("브랜드C"), insertSource("출처C"), "선크림");
 

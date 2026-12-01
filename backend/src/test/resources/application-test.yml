@@ -20,3 +20,8 @@ app:
       withdrawal-user: { limit: 100000, window: 15m }
   mail:
     provider: log
+  trend:
+    collection:
+      cron: "-"           # 테스트 중 수집 배치가 돌지 않게 끔
+      retry-backoff: 0s
+

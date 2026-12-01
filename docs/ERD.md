@@ -520,7 +520,7 @@ erDiagram
 | 항목 | 설계 내용 | 요구사항 |
 |---|---|---|
 | 제품·성분 대상 | `product_id`와 `ingredient_id` 중 정확히 하나만 값을 갖도록 CHECK 제약 (다형 ID 대신 FK 무결성 유지). 보정용 기준 키워드(`is_anchor`)는 둘 다 비워 둠 | FR-TRD-05 |
-| 상대값 보정 | 원본 `raw_ratio`와 같은 요청의 `anchor_ratio`를 함께 저장해, 보정 방식이 바뀌어도 다시 수집하지 않고 재계산 | FR-TRD-06 |
+| 상대값 보정 | 원본 `raw_ratio`와 같은 요청의 `anchor_ratio`를 함께 저장해, 보정 방식이 바뀌어도 다시 수집하지 않고 재계산. 수집 방법은 [trend.md](trend.md) 1장 | FR-TRD-06 |
 | 수집 실패 | 배치 단위로 상태와 오류를 기록하고, 실패 시 직전 스냅샷을 그대로 노출 | FR-ADM-09, NFR-REL-03 |
 | 중복 행동 1회 반영 | 집계 시 `(actor_key, 대상, action_type, 주)` 기준으로 중복 제거 | FR-TRD-03 |
 | 행동 로그 보호 | `actor_key`에는 FK를 두지 않음. 계정이 삭제되면 누구의 행동인지 알 수 없게 됨 | NFR-PRIV-05 |
