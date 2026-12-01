@@ -95,13 +95,27 @@ public class IngredientPreferenceService {
 				INSERT INTO user_ingredient_preferences (user_id, ingredient_id, preference_type, created_at)
 				VALUES (:userId, :ingredientId, :type, :now)
 				""", params.addValue("now", Timestamp.from(clock.instant())));
+		touchProfile(userId);
 	}
 
 	/** 목록에서 빼기. 없는 성분이어도 결과는 같다 */
 	@Transactional
 	public void remove(Long userId, long ingredientId) {
-		jdbc.update("DELETE FROM user_ingredient_preferences WHERE user_id = :userId AND ingredient_id = :ingredientId",
+		int deleted = jdbc.update(
+				"DELETE FROM user_ingredient_preferences WHERE user_id = :userId AND ingredient_id = :ingredientId",
 				new MapSqlParameterSource().addValue("userId", userId).addValue("ingredientId", ingredientId));
+		if (deleted > 0) {
+			touchProfile(userId);
+		}
+	}
+
+	/**
+	 * 선호·기피 성분도 피부 프로필의 일부라 바뀌면 프로필 수정 시각을 갱신한다.
+	 * 저장된 추천이 지금 프로필과 다른지(profileChanged - FR-PRF-04)를 이 시각 하나로 판단한다. 프로필이 없으면 아무것도 안 한다.
+	 */
+	private void touchProfile(Long userId) {
+		jdbc.update("UPDATE user_skin_profiles SET updated_at = :now WHERE user_id = :userId",
+				new MapSqlParameterSource().addValue("userId", userId).addValue("now", Timestamp.from(clock.instant())));
 	}
 
 	private static List<Item> filter(List<Item> items, PreferenceType type) {

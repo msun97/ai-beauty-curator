@@ -1,5 +1,7 @@
 package com.aibeauty.api.compat.application;
 
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -66,12 +68,37 @@ public class ScoringInputLoader {
 				(Integer) row[2], (Integer) row[3], preferred, avoided));
 	}
 
+	/**
+	 * 추천 후보: 노출 중인 상품 ID (상품 ID 순). categoryId가 null이면 전체.
+	 * 지금은 상품 수가 적어 전부 계산한다. 성능은 8주차 측정(NFR-PERF) 때 다시 본다.
+	 */
+	@Transactional(readOnly = true)
+	public List<Long> candidateIds(Long categoryId) {
+		return jdbc.queryForList("""
+				SELECT id FROM products
+				WHERE status = 'ACTIVE' AND (CAST(:categoryId AS bigint) IS NULL OR category_id = :categoryId)
+				ORDER BY id
+				""", new MapSqlParameterSource().addValue("categoryId", categoryId, java.sql.Types.BIGINT), Long.class);
+	}
+
 	/** "관심 없어요"를 누른 상품 ID (추천 제외 정책 - FR-REC-06) */
 	@Transactional(readOnly = true)
 	public Set<Long> notInterested(long userId) {
 		return new HashSet<>(jdbc.queryForList(
 				"SELECT product_id FROM recommendation_feedbacks WHERE user_id = :userId AND feedback = 'NOT_INTERESTED'",
 				new MapSqlParameterSource("userId", userId), Long.class));
+	}
+
+	/**
+	 * 피부 프로필이 마지막으로 바뀐 시각 (user_skin_profiles.updated_at). 프로필이 없으면 비어 있다.
+	 * 선호·기피 성분을 등록하거나 뺄 때도 이 시각을 갱신한다 (IngredientPreferenceService).
+	 */
+	@Transactional(readOnly = true)
+	public Optional<Instant> profileChangedAt(long userId) {
+		List<Timestamp> rows = jdbc.queryForList("""
+				SELECT updated_at FROM user_skin_profiles WHERE user_id = :userId
+				""", new MapSqlParameterSource("userId", userId), Timestamp.class);
+		return rows.isEmpty() || rows.getFirst() == null ? Optional.empty() : Optional.of(rows.getFirst().toInstant());
 	}
 
 	/** 상품 정보 (노출 중인 상품만). 요청한 순서를 지킨다 */
