@@ -9,7 +9,7 @@ import { Icon } from "@/components/ui/Icon";
 import { getCurrentUser, serverApi } from "@/lib/api/server";
 import { loginPath } from "@/lib/auth/nextPath";
 import { SKIN_CONSENT_PATH, type SkinDataConsent } from "@/lib/auth/skinConsent";
-import { ONBOARDING_PATH } from "@/lib/profile/paths";
+import { EDIT_PATH, ONBOARDING_PATH } from "@/lib/profile/paths";
 import { getMySkinProfile } from "@/lib/profile/server";
 
 export const metadata: Metadata = { title: "마이" };
@@ -103,7 +103,7 @@ async function MyProfile() {
 
 /**
  * 피부 프로필 메뉴. 입력 전이면 입력을 권하고, 입력했으면 요약을 보여준다.
- * 수정 화면(섹션별 한 화면)이 생기기 전까지는 온보딩으로 다시 입력한다. 불러오지 못하면 메뉴를 숨긴다.
+ * 입력했으면 수정 화면(섹션별 한 화면)으로, 아직이면 단계형 입력으로 보낸다. 불러오지 못하면 메뉴를 숨긴다.
  */
 async function SkinProfileMenu() {
   const profile = await getMySkinProfile().catch(() => undefined);
@@ -115,7 +115,7 @@ async function SkinProfileMenu() {
     : "피부 타입과 고민을 알려 주면 맞는 제품을 찾아 드려요";
   return (
     <Link
-      href={`${ONBOARDING_PATH}?next=${encodeURIComponent("/my")}`}
+      href={profile ? EDIT_PATH : `${ONBOARDING_PATH}?next=${encodeURIComponent("/my")}`}
       className="flex min-h-[76px] items-center justify-between gap-3 rounded-card border border-line px-5 py-4 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
     >
       <span className="min-w-0">
