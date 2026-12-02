@@ -5,6 +5,7 @@ import { Icon } from "@/components/ui/Icon";
 import {
   BUDGET_PRESETS,
   applyBudgetPreset,
+  budgetLabel,
   selectedBudgetPreset,
   toggleWithLimit,
   type OnboardingDraft,
@@ -120,26 +121,36 @@ export function ConcernField({ draft, updateDraft, options }: ProfileFieldProps)
   );
 }
 
-/** 예산 구간 (하나). 한 번 눌러 고른다 */
+/**
+ * 예산 구간 (하나). 한 번 눌러 고른다.
+ * 저장된 값이 어느 구간과도 맞지 않으면(다른 경로로 저장된 값) 지금 값을 알려주고, 칩을 누르면 그 구간으로 바뀐다.
+ */
 export function BudgetField({ draft, updateDraft }: Omit<ProfileFieldProps, "options">) {
   const budget = selectedBudgetPreset(draft);
   return (
-    <div role="radiogroup" aria-label="예산" className="flex flex-wrap gap-2">
-      {BUDGET_PRESETS.map((preset) => (
-        <Chip
-          key={preset.id}
-          role="radio"
-          aria-checked={budget === preset.id}
-          selected={budget === preset.id}
-          // 예산은 하나만 고르는 라디오라 Chip의 aria-pressed 대신 aria-checked를 쓴다
-          aria-pressed={undefined}
-          onClick={() => updateDraft((d) => applyBudgetPreset(d, preset.id))}
-          className="px-4 text-base"
-        >
-          {preset.label}
-        </Chip>
-      ))}
-    </div>
+    <>
+      {budget === null && (
+        <p className="mb-3 text-sm text-muted">
+          지금 예산: <strong className="font-medium text-ink">{budgetLabel(draft)}</strong>
+        </p>
+      )}
+      <div role="radiogroup" aria-label="예산" className="flex flex-wrap gap-2">
+        {BUDGET_PRESETS.map((preset) => (
+          <Chip
+            key={preset.id}
+            role="radio"
+            aria-checked={budget === preset.id}
+            selected={budget === preset.id}
+            // 예산은 하나만 고르는 라디오라 Chip의 aria-pressed 대신 aria-checked를 쓴다
+            aria-pressed={undefined}
+            onClick={() => updateDraft((d) => applyBudgetPreset(d, preset.id))}
+            className="px-4 text-base"
+          >
+            {preset.label}
+          </Chip>
+        ))}
+      </div>
+    </>
   );
 }
 
