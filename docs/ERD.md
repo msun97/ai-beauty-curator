@@ -374,6 +374,8 @@ erDiagram
 | 항목 | 설계 내용 | 요구사항 |
 |---|---|---|
 | 중복 수집 방지 | `reviews (data_source_id, external_id)` 유니크 | FR-ADM-05 |
+| 리뷰 등록 | 관리자 파일 일괄 등록(`POST /api/admin/reviews/import`, UTF-8 TSV, 최대 1만 행·5MB)으로만 넣는다. 상품은 브랜드+상품명으로 찾고, 한 행이라도 틀리면 아무것도 저장하지 않는다. 이미 등록된 리뷰(같은 출처의 같은 `external_id`)는 건너뛴다. 출처는 이름으로 찾거나 `source_type = FILE`로 만들며 새 출처는 이용 조건이 필수. 등록한 리뷰는 `analysis_status = PENDING` | FR-ADM-05, NFR-LEG-02 |
+| 리뷰 목록 | 상품별 `written_at` 최신순(작성일 없으면 뒤), 출처 이름 표시, `reviewer_skin_type` 필터. 숨김 상품은 404 | FR-REV-01, FR-REV-08 |
 | 중복 분석 방지 | `review_analyses (review_id, prompt_version)` 유니크 | FR-REV-07 |
 | 개인정보 마스킹 | 원문은 그대로 보관하고 외부 AI 전송 시점에 마스킹. 마스킹이 어려운 리뷰는 `analysis_status = EXCLUDED` | FR-REV-06 |
 | 요약 근거 | 요약 문장마다 원문 리뷰 문장을 연결해 "근거 보기" 제공 | FR-REV-03 |
