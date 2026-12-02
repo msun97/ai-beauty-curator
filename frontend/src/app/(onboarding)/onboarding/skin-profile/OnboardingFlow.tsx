@@ -10,7 +10,7 @@ import { FormAlert } from "@/components/ui/FormAlert";
 import { Icon } from "@/components/ui/Icon";
 import { ApiError } from "@/lib/api/client";
 import { toast } from "@/lib/toast";
-import { writePendingProfile } from "@/lib/profile/pendingProfile";
+import { clearPendingProfile, readPendingProfile, writePendingProfile } from "@/lib/profile/pendingProfile";
 import { clearOnboardingDraft, readOnboardingDraft, writeOnboardingDraft } from "@/lib/profile/draftStorage";
 import {
   EMPTY_DRAFT,
@@ -63,7 +63,8 @@ export function OnboardingFlow({ options, loggedIn, nextPath }: OnboardingFlowPr
 
   // 입력값 되살리기. 저장소는 브라우저에만 있어, 서버 렌더링과 어긋나지 않게 화면이 붙은 뒤에 읽는다.
   // - 이 탭에서 입력하던 값이 있으면 그 값
-  // - 없고 회원이면 이미 저장한 프로필과 기피 성분 (다시 들어온 회원)
+  // - 없고 회원이면, 가입 직후 저장에 실패해 남은 비회원 때 입력값(FR-PRF-05)
+  // - 그것도 없으면 이미 저장한 프로필과 기피 성분 (다시 들어온 회원)
   useEffect(() => {
     let cancelled = false;
     const saved = readOnboardingDraft();
@@ -73,18 +74,20 @@ export function OnboardingFlow({ options, loggedIn, nextPath }: OnboardingFlowPr
       setRestored(true);
       return;
     }
+    const pending = readPendingProfile();
     Promise.all([profileApi.get(), profileApi.preferences()])
       .then(([profile, preferences]) => {
         if (cancelled) return;
         const avoided = preferences.avoided.items.map((i) => ({ id: i.ingredientId, name: i.standardName }));
         existingAvoided.current = avoided.map((i) => i.id);
         if (saved) setDraft(saved);
+        else if (pending) setDraft(pending);
         else if (profile) setDraft(fromProfile(profile, avoided));
         else setDraft({ ...EMPTY_DRAFT, avoided });
       })
       .catch(() => {
         // 불러오지 못해도 새로 입력할 수 있게 한다 (저장 시 기피 성분은 다시 등록해도 결과가 같음)
-        if (!cancelled && saved) setDraft(saved);
+        if (!cancelled && (saved ?? pending)) setDraft((saved ?? pending)!);
       })
       .finally(() => {
         if (!cancelled) setRestored(true);
@@ -174,6 +177,7 @@ export function OnboardingFlow({ options, loggedIn, nextPath }: OnboardingFlowPr
     try {
       const { failedAvoided, failedRemovals } = await saveOnboarding(draft, profileApi, existingAvoided.current);
       clearOnboardingDraft();
+      clearPendingProfile();
       if (failedAvoided.length > 0) {
         toast.error(
           `기피 성분 ${failedAvoided.map((i) => i.name).join(", ")}을(를) 등록하지 못했어요. 마이에서 다시 추가해 주세요.`,
