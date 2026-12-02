@@ -15,6 +15,7 @@ import {
   ONBOARDING_STEPS,
   canProceed,
   firstIncompleteStep,
+  fromProfile,
   parseStep,
   stepOfField,
   type OnboardingDraft,
@@ -53,16 +54,43 @@ export function OnboardingFlow({ options, loggedIn, nextPath }: OnboardingFlowPr
   const [saving, setSaving] = useState(false);
   /** 저장 실패: 입력 오류는 해당 단계에서 문구로, 동의 철회 상태면 동의 카드로 보여준다 */
   const [saveError, setSaveError] = useState<SaveError | null>(null);
+  /** 회원이 원래 등록해 둔 기피 성분 id. 저장할 때 새로 추가한 것만 등록하고 뺀 것은 지운다 */
+  const existingAvoided = useRef<number[]>([]);
   /** 이 화면 안에서 "다음"으로 쌓은 기록 수. 0이면 뒤로 가기를 기록 대신 주소 교체로 처리한다 */
   const pushedSteps = useRef(0);
 
-  // 저장소는 브라우저에만 있어, 서버 렌더링과 어긋나지 않게 화면이 붙은 뒤에 읽는다
+  // 입력값 되살리기. 저장소는 브라우저에만 있어, 서버 렌더링과 어긋나지 않게 화면이 붙은 뒤에 읽는다.
+  // - 이 탭에서 입력하던 값이 있으면 그 값
+  // - 없고 회원이면 이미 저장한 프로필과 기피 성분 (다시 들어온 회원)
   useEffect(() => {
+    let cancelled = false;
     const saved = readOnboardingDraft();
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- 저장소 값으로 한 번 되살린다
-    if (saved) setDraft(saved);
-    setRestored(true);
-  }, []);
+    if (!loggedIn) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- 저장소 값으로 한 번 되살린다
+      if (saved) setDraft(saved);
+      setRestored(true);
+      return;
+    }
+    Promise.all([profileApi.get(), profileApi.preferences()])
+      .then(([profile, preferences]) => {
+        if (cancelled) return;
+        const avoided = preferences.avoided.items.map((i) => ({ id: i.ingredientId, name: i.standardName }));
+        existingAvoided.current = avoided.map((i) => i.id);
+        if (saved) setDraft(saved);
+        else if (profile) setDraft(fromProfile(profile, avoided));
+        else setDraft({ ...EMPTY_DRAFT, avoided });
+      })
+      .catch(() => {
+        // 불러오지 못해도 새로 입력할 수 있게 한다 (저장 시 기피 성분은 다시 등록해도 결과가 같음)
+        if (!cancelled && saved) setDraft(saved);
+      })
+      .finally(() => {
+        if (!cancelled) setRestored(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [loggedIn]);
 
   const updateDraft = useCallback((update: (draft: OnboardingDraft) => OnboardingDraft) => {
     setDraft((current) => {
@@ -137,12 +165,14 @@ export function OnboardingFlow({ options, loggedIn, nextPath }: OnboardingFlowPr
     setSaving(true);
     setSaveError(null);
     try {
-      const { failedAvoided } = await saveOnboarding(draft, profileApi);
+      const { failedAvoided, failedRemovals } = await saveOnboarding(draft, profileApi, existingAvoided.current);
       clearOnboardingDraft();
       if (failedAvoided.length > 0) {
         toast.error(
           `기피 성분 ${failedAvoided.map((i) => i.name).join(", ")}을(를) 등록하지 못했어요. 마이에서 다시 추가해 주세요.`,
         );
+      } else if (failedRemovals.length > 0) {
+        toast.error("뺀 기피 성분 중 일부를 지우지 못했어요. 마이에서 다시 확인해 주세요.");
       } else {
         toast.success("피부 프로필을 저장했어요.");
       }

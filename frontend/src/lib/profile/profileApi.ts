@@ -34,4 +34,7 @@ export const profileApi = {
   /** 기피 성분 등록. 이미 기피 성분이면 그대로 둔다 (백엔드가 같은 결과를 돌려줌) */
   addAvoided: (ingredientId: number) =>
     clientApi.put<IngredientPreferences>(`${PREFERENCES_PATH}/${ingredientId}`, { type: "AVOIDED" }),
+
+  /** 선호·기피 목록에서 빼기. 없는 성분이어도 결과는 같다 */
+  removePreference: (ingredientId: number) => clientApi.delete<void>(`${PREFERENCES_PATH}/${ingredientId}`),
 };

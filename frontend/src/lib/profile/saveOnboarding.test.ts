@@ -26,12 +26,16 @@ describe("saveOnboarding", () => {
       addAvoided: vi.fn(async (id: number) => {
         calls.push(`avoid-${id}`);
       }),
+      removePreference: vi.fn(async (id: number) => {
+        calls.push(`remove-${id}`);
+      }),
     };
 
-    const result = await saveOnboarding(DRAFT, api, [2]);
+    // 원래 2, 9가 기피 성분이었고 온보딩에서 9를 뺐다
+    const result = await saveOnboarding(DRAFT, api, [2, 9]);
 
-    expect(calls).toEqual(["save", "avoid-1", "avoid-3"]);
-    expect(result).toEqual({ profile: PROFILE, failedAvoided: [] });
+    expect(calls).toEqual(["save", "avoid-1", "avoid-3", "remove-9"]);
+    expect(result).toEqual({ profile: PROFILE, failedAvoided: [], failedRemovals: [] });
   });
 
   it("기피 성분 일부가 실패해도 나머지는 등록하고, 실패한 성분만 알려준다", async () => {
@@ -40,23 +44,25 @@ describe("saveOnboarding", () => {
       addAvoided: vi.fn(async (id: number) => {
         if (id === 2) throw new Error("PREFERENCE_CONFLICT");
       }),
+      removePreference: vi.fn(async () => Promise.reject(new Error("boom"))),
     };
 
-    const result = await saveOnboarding(DRAFT, api);
+    const result = await saveOnboarding(DRAFT, api, [7]);
 
     expect(api.addAvoided).toHaveBeenCalledTimes(3);
     expect(result.failedAvoided).toEqual([{ id: 2, name: "리모넨" }]);
+    expect(result.failedRemovals).toEqual([7]);
   });
 
   it("프로필 저장이 실패하면 기피 성분은 등록하지 않고 오류를 던진다", async () => {
-    const api = { save: vi.fn(async () => Promise.reject(new Error("boom"))), addAvoided: vi.fn() };
+    const api = { save: vi.fn(async () => Promise.reject(new Error("boom"))), addAvoided: vi.fn(), removePreference: vi.fn() };
 
     await expect(saveOnboarding(DRAFT, api)).rejects.toThrow("boom");
     expect(api.addAvoided).not.toHaveBeenCalled();
   });
 
   it("피부 타입이 없으면 요청을 보내지 않는다", async () => {
-    const api = { save: vi.fn(), addAvoided: vi.fn() };
+    const api = { save: vi.fn(), addAvoided: vi.fn(), removePreference: vi.fn() };
 
     await expect(saveOnboarding(EMPTY_DRAFT, api)).rejects.toThrow();
     expect(api.save).not.toHaveBeenCalled();
