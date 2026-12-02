@@ -70,6 +70,19 @@ export function IngredientPreferenceManager({ initial, tab: initialTab }: Ingred
     }
   }
 
+  async function remove(ingredientId: number, name: string) {
+    if (busyId !== null) return;
+    setBusyId(ingredientId);
+    try {
+      setPreferences(await profileApi.removePreference(ingredientId));
+      toast.success(`${name}을(를) 뺐어요.`);
+    } catch (e) {
+      toast.error(e);
+    } finally {
+      setBusyId(null);
+    }
+  }
+
   function selectTab(next: IngredientTab) {
     setTab(next);
     window.history.replaceState(null, "", ingredientsPath(next));
@@ -139,6 +152,15 @@ export function IngredientPreferenceManager({ initial, tab: initialTab }: Ingred
                   }`}
                 >
                   {item.standardName}
+                  <button
+                    type="button"
+                    aria-label={`${item.standardName} 빼기`}
+                    disabled={busyId !== null}
+                    onClick={() => remove(item.ingredientId, item.standardName)}
+                    className="inline-flex size-9 items-center justify-center rounded-full hover:bg-ink/5 focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50"
+                  >
+                    <Icon name="close" size={14} />
+                  </button>
                 </span>
               </li>
             ))}
