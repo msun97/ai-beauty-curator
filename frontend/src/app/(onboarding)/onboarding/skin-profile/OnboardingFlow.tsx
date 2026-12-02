@@ -1,0 +1,202 @@
+"use client";
+
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+
+import { Button } from "@/components/ui/Button";
+import { Icon } from "@/components/ui/Icon";
+import { clearOnboardingDraft, readOnboardingDraft, writeOnboardingDraft } from "@/lib/profile/draftStorage";
+import {
+  EMPTY_DRAFT,
+  ONBOARDING_STEPS,
+  canProceed,
+  firstIncompleteStep,
+  parseStep,
+  type OnboardingDraft,
+  type OnboardingStep,
+} from "@/lib/profile/onboardingDraft";
+import type { SkinProfileOptions } from "@/lib/profile/types";
+
+type OnboardingFlowProps = {
+  options: SkinProfileOptions;
+  loggedIn: boolean;
+  /** 저장 후 갈 화면 (검증된 내부 경로) */
+  nextPath: string;
+};
+
+/**
+ * 피부 프로필 온보딩의 단계 틀 (FR-PRF-01).
+ * - 현재 단계는 주소(?step=)에 둔다. 휴대폰의 뒤로 가기가 이전 단계로 돌아가게 하기 위해서다.
+ * - 입력값은 이 탭의 sessionStorage에 바로바로 남겨 새로고침해도 사라지지 않게 한다.
+ * - 피부 타입만 필수이고, 나머지 단계는 비워 두고 넘어갈 수 있다.
+ */
+export function OnboardingFlow({ options, loggedIn, nextPath }: OnboardingFlowProps) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const step = parseStep(searchParams.get("step"));
+
+  const [draft, setDraft] = useState<OnboardingDraft>(EMPTY_DRAFT);
+  const [restored, setRestored] = useState(false);
+  /** 이 화면 안에서 "다음"으로 쌓은 기록 수. 0이면 뒤로 가기를 기록 대신 주소 교체로 처리한다 */
+  const pushedSteps = useRef(0);
+
+  // 저장소는 브라우저에만 있어, 서버 렌더링과 어긋나지 않게 화면이 붙은 뒤에 읽는다
+  useEffect(() => {
+    const saved = readOnboardingDraft();
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- 저장소 값으로 한 번 되살린다
+    if (saved) setDraft(saved);
+    setRestored(true);
+  }, []);
+
+  const updateDraft = useCallback((update: (draft: OnboardingDraft) => OnboardingDraft) => {
+    setDraft((current) => {
+      const next = update(current);
+      writeOnboardingDraft(next);
+      return next;
+    });
+  }, []);
+
+  const stepHref = useCallback(
+    (target: OnboardingStep) => {
+      const params = new URLSearchParams(searchParams);
+      if (target === 1) params.delete("step");
+      else params.set("step", String(target));
+      const query = params.toString();
+      return query ? `${pathname}?${query}` : pathname;
+    },
+    [pathname, searchParams],
+  );
+
+  // 앞 단계(피부 타입)를 건너뛰고 주소로 바로 들어오면 그 단계로 돌려보낸다
+  useEffect(() => {
+    if (!restored) return;
+    const incomplete = firstIncompleteStep(draft);
+    if (incomplete !== null && step > incomplete) {
+      router.replace(stepHref(incomplete), { scroll: false });
+    }
+  }, [restored, draft, step, router, stepHref]);
+
+  // 단계가 바뀌면 화면 맨 위의 질문부터 보이게 한다
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [step]);
+
+  function goBack() {
+    if (step === 1) {
+      if (window.history.length > 1) router.back();
+      else router.replace("/");
+      return;
+    }
+    if (pushedSteps.current > 0) {
+      pushedSteps.current -= 1;
+      router.back();
+    } else {
+      router.replace(stepHref((step - 1) as OnboardingStep), { scroll: false });
+    }
+  }
+
+  function goNext() {
+    if (!canProceed(step, draft)) return;
+    if (step < ONBOARDING_STEPS) {
+      pushedSteps.current += 1;
+      router.push(stepHref((step + 1) as OnboardingStep), { scroll: false });
+      return;
+    }
+    finish();
+  }
+
+  /** 마지막 단계: 저장은 다음 작업에서 연결한다 */
+  function finish() {
+    clearOnboardingDraft();
+    router.replace(nextPath);
+  }
+
+  /** "나중에": 입력한 값은 이 탭에 남겨 두고 원래 가려던 화면으로 */
+  function skip() {
+    router.replace(loggedIn ? nextPath : "/");
+  }
+
+  const isLast = step === ONBOARDING_STEPS;
+
+  return (
+    <>
+      <header className="relative flex h-14 items-center justify-between px-screen">
+        <button
+          type="button"
+          onClick={goBack}
+          aria-label={step === 1 ? "뒤로 가기" : "이전 단계"}
+          className="-ml-2 inline-flex size-11 items-center justify-center rounded-md text-ink transition-colors hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-brand"
+        >
+          <Icon name="chevronLeft" size={24} />
+        </button>
+        <span className="absolute left-1/2 -translate-x-1/2 text-base font-bold">피부 프로필</span>
+        <button
+          type="button"
+          onClick={skip}
+          className="-mr-2 inline-flex min-h-11 items-center rounded-md px-2 text-sm text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"
+        >
+          나중에
+        </button>
+      </header>
+
+      <main className="flex flex-1 flex-col px-screen pt-2 pb-32">
+        <Progress step={step} />
+        <div className="mt-8">
+          <StepBody step={step} draft={draft} updateDraft={updateDraft} options={options} />
+        </div>
+      </main>
+
+      <div className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-app bg-surface/95 px-screen pt-3 pb-[calc(env(safe-area-inset-bottom)+16px)] backdrop-blur">
+        <Button className="w-full" onClick={goNext} disabled={!restored || !canProceed(step, draft)}>
+          {isLast ? "추천 시작하기" : "다음"}
+          <Icon name="chevronRight" size={19} />
+        </Button>
+      </div>
+    </>
+  );
+}
+
+function Progress({ step }: { step: OnboardingStep }) {
+  return (
+    <div className="flex items-center gap-3">
+      <span className="shrink-0 text-sm text-muted">
+        <b className="text-ink">{step}</b> / {ONBOARDING_STEPS}
+      </span>
+      <div
+        role="progressbar"
+        aria-label="피부 프로필 입력 진행"
+        aria-valuemin={1}
+        aria-valuemax={ONBOARDING_STEPS}
+        aria-valuenow={step}
+        className="h-1.5 flex-1 overflow-hidden rounded-full bg-surface-muted"
+      >
+        <div
+          className="h-full rounded-full bg-brand transition-[width] motion-reduce:transition-none"
+          style={{ width: `${(step / ONBOARDING_STEPS) * 100}%` }}
+        />
+      </div>
+    </div>
+  );
+}
+
+export type StepProps = {
+  draft: OnboardingDraft;
+  updateDraft: (update: (draft: OnboardingDraft) => OnboardingDraft) => void;
+  options: SkinProfileOptions;
+};
+
+function StepBody({ step, ...props }: StepProps & { step: OnboardingStep }) {
+  switch (step) {
+    case 1:
+    case 2:
+    case 3:
+    case 4:
+      return <StepPlaceholder number={step} />;
+  }
+  void props;
+}
+
+function StepPlaceholder({ number }: { number: number }): ReactNode {
+  return <p className="text-sm text-muted">{number}단계</p>;
+}
