@@ -2,10 +2,13 @@
 
 import { useId, useState } from "react";
 
+import { SkinConsentCard } from "@/components/auth/SkinConsentCard";
 import { IngredientSearch, type IngredientResult, type ResultStatus } from "@/components/profile/IngredientSearch";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
+import { FormAlert } from "@/components/ui/FormAlert";
 import { Icon } from "@/components/ui/Icon";
+import { ApiError } from "@/lib/api/client";
 import { ingredientsPath, type IngredientTab } from "@/lib/profile/paths";
 import { profileApi } from "@/lib/profile/profileApi";
 import { listOf, movePreference } from "@/lib/profile/preferenceMove";
@@ -43,6 +46,8 @@ export function IngredientPreferenceManager({ initial, tab: initialTab }: Ingred
   /** 반대쪽 목록에 있는 성분을 눌렀을 때 옮길지 묻는 대상 */
   const [moveTarget, setMoveTarget] = useState<IngredientResult | null>(null);
   const [moving, setMoving] = useState(false);
+  /** 피부 정보 동의를 철회한 상태라 등록할 수 없음 (빼기는 된다) */
+  const [consentRequired, setConsentRequired] = useState(false);
   const baseId = useId();
   const current = TABS.find((t) => t.id === tab)!;
   const group = current.type === "AVOIDED" ? preferences.avoided : preferences.preferred;
@@ -72,7 +77,7 @@ export function IngredientPreferenceManager({ initial, tab: initialTab }: Ingred
       setAnnouncement(`${result.standardName}을(를) ${current.label}으로 등록했어요.`);
       return true;
     } catch (e) {
-      toast.error(e);
+      handleError(e);
       return false;
     } finally {
       setBusyId(null);
@@ -87,9 +92,8 @@ export function IngredientPreferenceManager({ initial, tab: initialTab }: Ingred
       toast.success(`${moveTarget.standardName}을(를) ${current.label}으로 옮겼어요.`);
       setMoveTarget(null);
     } catch (e) {
-      toast.error(e);
-      // 되돌리기까지 실패했을 수 있어 서버 목록으로 맞춘다
-      profileApi.preferences().then(setPreferences, () => undefined);
+      // 되돌리기까지 실패했을 수 있어 handleError가 서버 목록으로 다시 맞춘다
+      handleError(e);
       setMoveTarget(null);
     } finally {
       setMoving(false);
@@ -103,10 +107,26 @@ export function IngredientPreferenceManager({ initial, tab: initialTab }: Ingred
       setPreferences(await profileApi.removePreference(ingredientId));
       toast.success(`${name}을(를) 뺐어요.`);
     } catch (e) {
-      toast.error(e);
+      handleError(e);
     } finally {
       setBusyId(null);
     }
+  }
+
+  /**
+   * 등록·빼기·옮기기 실패 처리.
+   * - 피부 정보 동의 철회: 동의 카드를 보여준다
+   * - 개수 초과·반대쪽 목록 충돌 등: 서버 문구로 알린다
+   * 화면 목록이 서버와 어긋났을 수 있으니(다른 기기에서 바꿈, 옮기기 되돌리기 실패) 목록을 다시 불러온다.
+   */
+  function handleError(e: unknown) {
+    if (e instanceof ApiError && e.code === SKIN_DATA_CONSENT_REQUIRED) {
+      setConsentRequired(true);
+      return;
+    }
+    // 세션 만료(401)는 SessionExpiryHandler가 로그인 화면으로 보낸다
+    if (!(e instanceof ApiError) || e.status !== 401) toast.error(e);
+    profileApi.preferences().then(setPreferences, () => undefined);
   }
 
   function selectTab(next: IngredientTab) {
@@ -116,6 +136,12 @@ export function IngredientPreferenceManager({ initial, tab: initialTab }: Ingred
 
   return (
     <div className="mt-4">
+      {consentRequired && (
+        <div className="mb-4 flex flex-col gap-2">
+          <FormAlert message="피부 정보 수집·이용에 동의해야 성분을 등록할 수 있어요. 동의한 뒤 다시 시도해 주세요." />
+          <SkinConsentCard initial={{ agreed: false, agreedAt: null }} />
+        </div>
+      )}
       <div role="tablist" aria-label="성분 목록" className="grid grid-cols-2 border-b border-line">
         {TABS.map((t) => {
           const selected = t.id === tab;
@@ -221,3 +247,5 @@ export function IngredientPreferenceManager({ initial, tab: initialTab }: Ingred
     </div>
   );
 }
+
+const SKIN_DATA_CONSENT_REQUIRED = "SKIN_DATA_CONSENT_REQUIRED";
