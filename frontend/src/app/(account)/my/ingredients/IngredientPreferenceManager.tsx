@@ -2,8 +2,12 @@
 
 import { useId, useState } from "react";
 
+import { IngredientSearch, type IngredientResult, type ResultStatus } from "@/components/profile/IngredientSearch";
 import { Icon } from "@/components/ui/Icon";
 import { ingredientsPath, type IngredientTab } from "@/lib/profile/paths";
+import { profileApi } from "@/lib/profile/profileApi";
+import { listOf } from "@/lib/profile/preferenceMove";
+import { toast } from "@/lib/toast";
 import type { IngredientPreferences, PreferenceType } from "@/lib/search/types";
 
 type IngredientPreferenceManagerProps = { initial: IngredientPreferences; tab: IngredientTab };
@@ -29,10 +33,42 @@ const TABS: { id: IngredientTab; type: PreferenceType; label: string; notice: st
  */
 export function IngredientPreferenceManager({ initial, tab: initialTab }: IngredientPreferenceManagerProps) {
   const [tab, setTab] = useState<IngredientTab>(initialTab);
-  const [preferences] = useState(initial);
+  const [preferences, setPreferences] = useState(initial);
+  /** 처리 중인 성분 (같은 성분을 연달아 누르지 못하게) */
+  const [busyId, setBusyId] = useState<number | null>(null);
+  /** 스크린 리더에 알릴 추가·빼기 결과 */
+  const [announcement, setAnnouncement] = useState("");
   const baseId = useId();
   const current = TABS.find((t) => t.id === tab)!;
   const group = current.type === "AVOIDED" ? preferences.avoided : preferences.preferred;
+
+  const full = group.items.length >= group.limit;
+
+  function statusOf(ingredientId: number): ResultStatus {
+    if (busyId === ingredientId) return { kind: "busy" };
+    const registered = listOf(preferences, ingredientId);
+    if (registered === current.type) return { kind: "added" };
+    if (registered !== null) {
+      return { kind: "other", label: registered === "AVOIDED" ? "기피 성분에 있음" : "선호 성분에 있음" };
+    }
+    return full ? { kind: "blocked" } : { kind: "available" };
+  }
+
+  /** 검색 결과를 누르면 바로 등록한다. 등록했으면 검색어를 비운다 */
+  async function add(result: IngredientResult): Promise<boolean> {
+    if (busyId !== null) return false;
+    setBusyId(result.id);
+    try {
+      setPreferences(await profileApi.addPreference(result.id, current.type));
+      setAnnouncement(`${result.standardName}을(를) ${current.label}으로 등록했어요.`);
+      return true;
+    } catch (e) {
+      toast.error(e);
+      return false;
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   function selectTab(next: IngredientTab) {
     setTab(next);
@@ -73,6 +109,16 @@ export function IngredientPreferenceManager({ initial, tab: initialTab }: Ingred
           <p>{current.notice}</p>
         </div>
 
+        <div className="mt-5">
+          <IngredientSearch statusOf={statusOf} onSelect={add} />
+          <p className="mt-2 px-1 text-xs text-muted">다른 이름으로 검색해도 같은 성분으로 추가돼요.</p>
+          {full && (
+            <p className="mt-1 px-1 text-sm text-danger">
+              {current.label}은 {group.limit}개까지 등록할 수 있어요. 다른 성분을 빼고 추가해 주세요.
+            </p>
+          )}
+        </div>
+
         <h2 className="mt-6 text-sm font-bold text-muted">
           등록한 {current.label}{" "}
           <span className="font-normal">
@@ -98,6 +144,9 @@ export function IngredientPreferenceManager({ initial, tab: initialTab }: Ingred
             ))}
           </ul>
         )}
+        <p aria-live="polite" className="sr-only">
+          {announcement}
+        </p>
       </section>
     </div>
   );
