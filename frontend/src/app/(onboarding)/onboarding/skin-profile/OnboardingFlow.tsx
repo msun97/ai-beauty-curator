@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { SkinConsentCard } from "@/components/auth/SkinConsentCard";
+import type { ProfileFieldProps } from "@/components/profile/ProfileFields";
 import { Button } from "@/components/ui/Button";
 import { FormAlert } from "@/components/ui/FormAlert";
 import { Icon } from "@/components/ui/Icon";
@@ -297,11 +298,7 @@ function Progress({ step }: { step: OnboardingStep }) {
   );
 }
 
-export type StepProps = {
-  draft: OnboardingDraft;
-  updateDraft: (update: (draft: OnboardingDraft) => OnboardingDraft) => void;
-  options: SkinProfileOptions;
-};
+export type StepProps = ProfileFieldProps;
 
 function StepBody({ step, ...props }: StepProps & { step: OnboardingStep }) {
   switch (step) {

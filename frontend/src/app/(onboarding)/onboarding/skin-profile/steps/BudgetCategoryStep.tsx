@@ -1,22 +1,11 @@
-import { Chip } from "@/components/ui/Chip";
-import { BUDGET_PRESETS, applyBudgetPreset, budgetLabel, selectedBudgetPreset } from "@/lib/profile/onboardingDraft";
+import { BudgetField, CategoryField } from "@/components/profile/ProfileFields";
+import { budgetLabel } from "@/lib/profile/onboardingDraft";
 
 import type { StepProps } from "../OnboardingFlow";
 import { StepHeading } from "./StepHeading";
 
 /** 4단계: 예산(구간 하나), 관심 카테고리(여러 개), 입력한 내용 요약. 모두 건너뛸 수 있다 */
 export function BudgetCategoryStep({ draft, updateDraft, options }: StepProps) {
-  const budget = selectedBudgetPreset(draft);
-
-  function toggleCategory(code: string) {
-    updateDraft((d) => ({
-      ...d,
-      interestCategories: d.interestCategories.includes(code)
-        ? d.interestCategories.filter((c) => c !== code)
-        : [...d.interestCategories, code],
-    }));
-  }
-
   return (
     <section>
       <StepHeading
@@ -30,36 +19,14 @@ export function BudgetCategoryStep({ draft, updateDraft, options }: StepProps) {
         }
         description="추천 제품의 가격대를 맞춰 드릴게요."
       />
-      <div role="radiogroup" aria-label="예산" className="mt-6 flex flex-wrap gap-2">
-        {BUDGET_PRESETS.map((preset) => (
-          <Chip
-            key={preset.id}
-            role="radio"
-            aria-checked={budget === preset.id}
-            selected={budget === preset.id}
-            // 예산은 하나만 고르는 라디오라 Chip의 aria-pressed 대신 aria-checked를 쓴다
-            aria-pressed={undefined}
-            onClick={() => updateDraft((d) => applyBudgetPreset(d, preset.id))}
-            className="px-4 text-base"
-          >
-            {preset.label}
-          </Chip>
-        ))}
+      <div className="mt-6">
+        <BudgetField draft={draft} updateDraft={updateDraft} />
       </div>
 
       <h2 className="mt-8 text-base font-bold">관심 있는 제품 종류</h2>
       <p className="mt-1 text-sm text-muted">여러 개 고를 수 있어요.</p>
-      <div role="group" aria-label="관심 카테고리" className="mt-3 flex flex-wrap gap-2">
-        {options.categories.map((category) => (
-          <Chip
-            key={category.code}
-            selected={draft.interestCategories.includes(category.code)}
-            onClick={() => toggleCategory(category.code)}
-            className="px-4 text-base"
-          >
-            {category.name}
-          </Chip>
-        ))}
+      <div className="mt-3">
+        <CategoryField draft={draft} updateDraft={updateDraft} options={options} />
       </div>
 
       <Summary draft={draft} options={options} />
