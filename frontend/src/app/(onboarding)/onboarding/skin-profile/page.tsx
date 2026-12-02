@@ -26,7 +26,9 @@ export default function SkinProfileOnboardingPage(props: PageProps<"/onboarding/
 }
 
 async function OnboardingContent({ searchParams }: Pick<PageProps<"/onboarding/skin-profile">, "searchParams">) {
-  const [options, user, params] = await Promise.all([getSkinProfileOptions(), getCurrentUser(), searchParams]);
+  // 주소 값을 먼저 기다려 이 부분을 요청 시점에 그리게 한다. 빌드 때(백엔드 없음) 선택지를 미리 불러오지 않는다
+  const params = await searchParams;
+  const [options, user] = await Promise.all([getSkinProfileOptions(), getCurrentUser()]);
   const next = typeof params.next === "string" ? params.next : null;
   return <OnboardingFlow options={options} loggedIn={user !== null} nextPath={next ? safeNextPath(next) : DEFAULT_AFTER_ONBOARDING} />;
 }
