@@ -7,13 +7,18 @@ import type { OnboardingDraft } from "@/lib/profile/onboardingDraft";
 import { editDraftOf } from "@/lib/profile/profileEdit";
 import type { SkinProfile, SkinProfileOptions } from "@/lib/profile/types";
 
-type SkinProfileEditFormProps = { options: SkinProfileOptions; profile: SkinProfile };
+type SkinProfileEditFormProps = {
+  options: SkinProfileOptions;
+  profile: SkinProfile;
+  /** 등록한 기피·선호 성분 수 (불러오지 못했으면 null) */
+  ingredientCounts: { avoided: number; preferred: number } | null;
+};
 
 /**
  * 피부 프로필 수정 폼 (FR-PRF-04). 섹션별로 한 화면에서 고치고 하단 버튼으로 한 번에 저장한다.
  * 입력 부분은 온보딩과 같은 컴포넌트를 쓴다 (components/profile/ProfileFields).
  */
-export function SkinProfileEditForm({ options, profile }: SkinProfileEditFormProps) {
+export function SkinProfileEditForm({ options, profile, ingredientCounts }: SkinProfileEditFormProps) {
   const [draft, setDraft] = useState<OnboardingDraft>(() => editDraftOf(profile));
   const fieldProps = { draft, updateDraft: (update: (d: OnboardingDraft) => OnboardingDraft) => setDraft(update), options };
 
@@ -31,6 +36,14 @@ export function SkinProfileEditForm({ options, profile }: SkinProfileEditFormPro
       <Section id="categories" title="관심 있는 제품 종류" description="여러 개 고를 수 있어요.">
         <CategoryField {...fieldProps} />
       </Section>
+      {ingredientCounts && (
+        // 기피·선호 성분은 별도 관리 화면에서 고친다 (관리 화면이 생기면 링크로 바꾼다)
+        <p className="rounded-card bg-surface-muted px-5 py-4 text-sm text-muted">
+          기피 성분 <strong className="text-ink">{ingredientCounts.avoided}개</strong> · 선호 성분{" "}
+          <strong className="text-ink">{ingredientCounts.preferred}개</strong>를 등록했어요. 성분 상세 화면에서 바꿀 수
+          있어요.
+        </p>
+      )}
     </div>
   );
 }

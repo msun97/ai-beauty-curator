@@ -2,9 +2,11 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { serverApi } from "@/lib/api/server";
 import { getSkinProfileOptions } from "@/lib/profile/getSkinProfileOptions";
 import { EDIT_PATH, ONBOARDING_PATH } from "@/lib/profile/paths";
 import { getMySkinProfile } from "@/lib/profile/server";
+import type { IngredientPreferences } from "@/lib/search/types";
 
 import { SkinProfileEditForm } from "./SkinProfileEditForm";
 
@@ -26,12 +28,20 @@ export default function SkinProfileEditPage() {
 }
 
 async function EditContent() {
-  const [options, profile] = await Promise.all([getSkinProfileOptions(), getMySkinProfile()]);
+  const [options, profile, preferences] = await Promise.all([
+    getSkinProfileOptions(),
+    getMySkinProfile(),
+    // 성분 개수는 안내용이라 불러오지 못해도 화면은 그린다
+    serverApi.get<IngredientPreferences>("/api/users/me/ingredient-preferences").catch(() => null),
+  ]);
   // 아직 입력하지 않았으면 단계형 입력으로 (입력 후 이 화면으로 돌아온다)
   if (!profile) {
     redirect(`${ONBOARDING_PATH}?next=${encodeURIComponent(EDIT_PATH)}`);
   }
-  return <SkinProfileEditForm options={options} profile={profile} />;
+  const ingredientCounts = preferences
+    ? { avoided: preferences.avoided.items.length, preferred: preferences.preferred.items.length }
+    : null;
+  return <SkinProfileEditForm options={options} profile={profile} ingredientCounts={ingredientCounts} />;
 }
 
 function EditSkeleton() {
