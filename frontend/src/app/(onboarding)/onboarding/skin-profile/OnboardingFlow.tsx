@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
+import { toast } from "@/lib/toast";
 import { clearOnboardingDraft, readOnboardingDraft, writeOnboardingDraft } from "@/lib/profile/draftStorage";
 import {
   EMPTY_DRAFT,
@@ -15,6 +16,8 @@ import {
   type OnboardingDraft,
   type OnboardingStep,
 } from "@/lib/profile/onboardingDraft";
+import { profileApi } from "@/lib/profile/profileApi";
+import { saveOnboarding } from "@/lib/profile/saveOnboarding";
 import type { SkinProfileOptions } from "@/lib/profile/types";
 
 import { AvoidedIngredientStep } from "./steps/AvoidedIngredientStep";
@@ -43,6 +46,7 @@ export function OnboardingFlow({ options, loggedIn, nextPath }: OnboardingFlowPr
 
   const [draft, setDraft] = useState<OnboardingDraft>(EMPTY_DRAFT);
   const [restored, setRestored] = useState(false);
+  const [saving, setSaving] = useState(false);
   /** 이 화면 안에서 "다음"으로 쌓은 기록 수. 0이면 뒤로 가기를 기록 대신 주소 교체로 처리한다 */
   const pushedSteps = useRef(0);
 
@@ -117,10 +121,29 @@ export function OnboardingFlow({ options, loggedIn, nextPath }: OnboardingFlowPr
     finish();
   }
 
-  /** 마지막 단계: 저장은 다음 작업에서 연결한다 */
-  function finish() {
-    clearOnboardingDraft();
-    router.replace(nextPath);
+  /** 마지막 단계: 회원은 바로 저장하고 원래 가려던 화면으로 */
+  async function finish() {
+    if (!loggedIn) {
+      clearOnboardingDraft();
+      router.replace(nextPath);
+      return;
+    }
+    setSaving(true);
+    try {
+      const { failedAvoided } = await saveOnboarding(draft, profileApi);
+      clearOnboardingDraft();
+      if (failedAvoided.length > 0) {
+        toast.error(
+          `기피 성분 ${failedAvoided.map((i) => i.name).join(", ")}을(를) 등록하지 못했어요. 마이에서 다시 추가해 주세요.`,
+        );
+      } else {
+        toast.success("피부 프로필을 저장했어요.");
+      }
+      router.replace(nextPath);
+    } catch (e) {
+      setSaving(false);
+      toast.error(e);
+    }
   }
 
   /** "나중에": 입력한 값은 이 탭에 남겨 두고 원래 가려던 화면으로 */
@@ -159,7 +182,12 @@ export function OnboardingFlow({ options, loggedIn, nextPath }: OnboardingFlowPr
       </main>
 
       <div className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-app bg-surface/95 px-screen pt-3 pb-[calc(env(safe-area-inset-bottom)+16px)] backdrop-blur">
-        <Button className="w-full" onClick={goNext} disabled={!restored || !canProceed(step, draft)}>
+        <Button
+          className="w-full"
+          onClick={goNext}
+          loading={saving}
+          disabled={!restored || !canProceed(step, draft)}
+        >
           {isLast ? "추천 시작하기" : "다음"}
           <Icon name="chevronRight" size={19} />
         </Button>
