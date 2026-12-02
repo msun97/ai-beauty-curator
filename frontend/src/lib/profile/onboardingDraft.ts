@@ -71,6 +71,20 @@ export function addAvoided(list: readonly AvoidedIngredient[], item: AvoidedIngr
   return { list: [...list, item], result: "added" };
 }
 
+/** 저장 실패 시 입력 오류 필드(백엔드 fieldErrors.field)를 고칠 단계 */
+const FIELD_STEPS: Record<string, OnboardingStep> = {
+  skinType: 1,
+  sensitive: 1,
+  concerns: 2,
+  budgetMin: 4,
+  budgetMax: 4,
+  interestCategories: 4,
+};
+
+export function stepOfField(field: string): OnboardingStep | null {
+  return FIELD_STEPS[field.replace(/\[\d+\]$/, "")] ?? null;
+}
+
 // --- 예산 -------------------------------------------------------------------
 
 /** 예산 구간. 한 번 눌러 고르게 한다 (슬라이더보다 빠름). 최소 예산은 받지 않는다 */

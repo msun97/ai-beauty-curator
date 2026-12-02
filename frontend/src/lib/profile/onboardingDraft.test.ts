@@ -11,6 +11,7 @@ import {
   parseDraft,
   parseStep,
   selectedBudgetPreset,
+  stepOfField,
   toRequest,
   toggleWithLimit,
   type OnboardingDraft,
@@ -74,6 +75,13 @@ describe("onboardingDraft", () => {
     expect(budgetLabel({ budgetMin: 10_000, budgetMax: 30_000 })).toBe("10,000원 ~ 30,000원");
     expect(budgetLabel({ budgetMin: null, budgetMax: 25_000 })).toBe("25,000원 이하");
     expect(budgetLabel({ budgetMin: 10_000, budgetMax: null })).toBe("10,000원 이상");
+  });
+
+  it("입력 오류 필드를 고칠 단계 (목록 항목 표기 concerns[0]도)", () => {
+    expect(stepOfField("skinType")).toBe(1);
+    expect(stepOfField("concerns[1]")).toBe(2);
+    expect(stepOfField("budgetMax")).toBe(4);
+    expect(stepOfField("unknown")).toBeNull();
   });
 
   it("저장 요청 본문: 기피 성분은 빼고(따로 등록), 피부 타입이 없으면 null", () => {

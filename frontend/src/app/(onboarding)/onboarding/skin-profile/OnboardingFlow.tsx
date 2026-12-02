@@ -3,8 +3,11 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { SkinConsentCard } from "@/components/auth/SkinConsentCard";
 import { Button } from "@/components/ui/Button";
+import { FormAlert } from "@/components/ui/FormAlert";
 import { Icon } from "@/components/ui/Icon";
+import { ApiError } from "@/lib/api/client";
 import { toast } from "@/lib/toast";
 import { clearOnboardingDraft, readOnboardingDraft, writeOnboardingDraft } from "@/lib/profile/draftStorage";
 import {
@@ -13,6 +16,7 @@ import {
   canProceed,
   firstIncompleteStep,
   parseStep,
+  stepOfField,
   type OnboardingDraft,
   type OnboardingStep,
 } from "@/lib/profile/onboardingDraft";
@@ -47,6 +51,8 @@ export function OnboardingFlow({ options, loggedIn, nextPath }: OnboardingFlowPr
   const [draft, setDraft] = useState<OnboardingDraft>(EMPTY_DRAFT);
   const [restored, setRestored] = useState(false);
   const [saving, setSaving] = useState(false);
+  /** 저장 실패: 입력 오류는 해당 단계에서 문구로, 동의 철회 상태면 동의 카드로 보여준다 */
+  const [saveError, setSaveError] = useState<SaveError | null>(null);
   /** 이 화면 안에서 "다음"으로 쌓은 기록 수. 0이면 뒤로 가기를 기록 대신 주소 교체로 처리한다 */
   const pushedSteps = useRef(0);
 
@@ -129,6 +135,7 @@ export function OnboardingFlow({ options, loggedIn, nextPath }: OnboardingFlowPr
       return;
     }
     setSaving(true);
+    setSaveError(null);
     try {
       const { failedAvoided } = await saveOnboarding(draft, profileApi);
       clearOnboardingDraft();
@@ -142,8 +149,28 @@ export function OnboardingFlow({ options, loggedIn, nextPath }: OnboardingFlowPr
       router.replace(nextPath);
     } catch (e) {
       setSaving(false);
-      toast.error(e);
+      handleSaveError(e);
     }
+  }
+
+  function handleSaveError(e: unknown) {
+    if (!(e instanceof ApiError)) {
+      toast.error(e);
+      return;
+    }
+    if (e.code === SKIN_DATA_CONSENT_REQUIRED) {
+      setSaveError({ kind: "consent" });
+      return;
+    }
+    const fieldError = e.fieldErrors.find((f) => stepOfField(f.field) !== null);
+    if (fieldError) {
+      const target = stepOfField(fieldError.field)!;
+      setSaveError({ kind: "field", step: target, message: fieldError.message });
+      if (target !== step) router.replace(stepHref(target), { scroll: false });
+      return;
+    }
+    // 세션 만료(401)는 SessionExpiryHandler가 로그인 화면으로 보낸다
+    if (e.status !== 401) toast.error(e);
   }
 
   /** "나중에": 입력한 값은 이 탭에 남겨 두고 원래 가려던 화면으로 */
@@ -176,6 +203,17 @@ export function OnboardingFlow({ options, loggedIn, nextPath }: OnboardingFlowPr
 
       <main className="flex flex-1 flex-col px-screen pt-2 pb-32">
         <Progress step={step} />
+        {saveError?.kind === "field" && saveError.step === step && (
+          <div className="mt-6">
+            <FormAlert message={saveError.message} />
+          </div>
+        )}
+        {saveError?.kind === "consent" && (
+          <div className="mt-6 flex flex-col gap-2">
+            <FormAlert message="피부 정보 수집·이용에 동의해야 프로필을 저장할 수 있어요. 동의한 뒤 다시 저장해 주세요." />
+            <SkinConsentCard initial={{ agreed: false, agreedAt: null }} />
+          </div>
+        )}
         <div className="mt-8">
           <StepBody step={step} draft={draft} updateDraft={updateDraft} options={options} />
         </div>
@@ -195,6 +233,10 @@ export function OnboardingFlow({ options, loggedIn, nextPath }: OnboardingFlowPr
     </>
   );
 }
+
+const SKIN_DATA_CONSENT_REQUIRED = "SKIN_DATA_CONSENT_REQUIRED";
+
+type SaveError = { kind: "consent" } | { kind: "field"; step: OnboardingStep; message: string };
 
 function Progress({ step }: { step: OnboardingStep }) {
   return (
