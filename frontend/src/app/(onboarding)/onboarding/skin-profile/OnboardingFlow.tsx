@@ -17,6 +17,7 @@ import {
 } from "@/lib/profile/onboardingDraft";
 import type { SkinProfileOptions } from "@/lib/profile/types";
 
+import { ConcernStep } from "./steps/ConcernStep";
 import { SkinTypeStep } from "./steps/SkinTypeStep";
 
 type OnboardingFlowProps = {
@@ -199,6 +200,7 @@ function StepBody({ step, ...props }: StepProps & { step: OnboardingStep }) {
     case 1:
       return <SkinTypeStep {...props} />;
     case 2:
+      return <ConcernStep {...props} />;
     case 3:
     case 4:
       return <StepPlaceholder number={step} />;
