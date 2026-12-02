@@ -3,10 +3,12 @@
 import { useId, useState } from "react";
 
 import { IngredientSearch, type IngredientResult, type ResultStatus } from "@/components/profile/IngredientSearch";
+import { BottomSheet } from "@/components/ui/BottomSheet";
+import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { ingredientsPath, type IngredientTab } from "@/lib/profile/paths";
 import { profileApi } from "@/lib/profile/profileApi";
-import { listOf } from "@/lib/profile/preferenceMove";
+import { listOf, movePreference } from "@/lib/profile/preferenceMove";
 import { toast } from "@/lib/toast";
 import type { IngredientPreferences, PreferenceType } from "@/lib/search/types";
 
@@ -38,6 +40,9 @@ export function IngredientPreferenceManager({ initial, tab: initialTab }: Ingred
   const [busyId, setBusyId] = useState<number | null>(null);
   /** 스크린 리더에 알릴 추가·빼기 결과 */
   const [announcement, setAnnouncement] = useState("");
+  /** 반대쪽 목록에 있는 성분을 눌렀을 때 옮길지 묻는 대상 */
+  const [moveTarget, setMoveTarget] = useState<IngredientResult | null>(null);
+  const [moving, setMoving] = useState(false);
   const baseId = useId();
   const current = TABS.find((t) => t.id === tab)!;
   const group = current.type === "AVOIDED" ? preferences.avoided : preferences.preferred;
@@ -54,9 +59,13 @@ export function IngredientPreferenceManager({ initial, tab: initialTab }: Ingred
     return full ? { kind: "blocked" } : { kind: "available" };
   }
 
-  /** 검색 결과를 누르면 바로 등록한다. 등록했으면 검색어를 비운다 */
+  /** 검색 결과를 누르면 바로 등록한다. 반대쪽 목록에 있으면 옮길지 묻는다. 등록했으면 검색어를 비운다 */
   async function add(result: IngredientResult): Promise<boolean> {
     if (busyId !== null) return false;
+    if (listOf(preferences, result.id) !== null) {
+      setMoveTarget(result);
+      return false;
+    }
     setBusyId(result.id);
     try {
       setPreferences(await profileApi.addPreference(result.id, current.type));
@@ -67,6 +76,23 @@ export function IngredientPreferenceManager({ initial, tab: initialTab }: Ingred
       return false;
     } finally {
       setBusyId(null);
+    }
+  }
+
+  async function move() {
+    if (!moveTarget || moving) return;
+    setMoving(true);
+    try {
+      setPreferences(await movePreference(profileApi, moveTarget.id, current.type));
+      toast.success(`${moveTarget.standardName}을(를) ${current.label}으로 옮겼어요.`);
+      setMoveTarget(null);
+    } catch (e) {
+      toast.error(e);
+      // 되돌리기까지 실패했을 수 있어 서버 목록으로 맞춘다
+      profileApi.preferences().then(setPreferences, () => undefined);
+      setMoveTarget(null);
+    } finally {
+      setMoving(false);
     }
   }
 
@@ -170,6 +196,28 @@ export function IngredientPreferenceManager({ initial, tab: initialTab }: Ingred
           {announcement}
         </p>
       </section>
+
+      <BottomSheet
+        open={moveTarget !== null}
+        onClose={() => !moving && setMoveTarget(null)}
+        title={`${current.label}으로 옮길까요?`}
+        footer={
+          <div className="flex gap-2">
+            <Button variant="secondary" className="flex-1" disabled={moving} onClick={() => setMoveTarget(null)}>
+              취소
+            </Button>
+            <Button className="flex-1" loading={moving} onClick={move}>
+              옮기기
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-sm text-muted">
+          <strong className="text-ink">{moveTarget?.standardName}</strong>은(는){" "}
+          {current.type === "AVOIDED" ? "선호 성분" : "기피 성분"}에 등록된 성분이에요. 같은 성분을 선호와 기피에 함께
+          둘 수 없어요.
+        </p>
+      </BottomSheet>
     </div>
   );
 }
