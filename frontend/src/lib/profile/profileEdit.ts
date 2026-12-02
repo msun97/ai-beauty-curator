@@ -32,3 +32,19 @@ function sameRequest(a: SkinProfileRequest, b: SkinProfileRequest): boolean {
 function sameSet(a: readonly string[], b: readonly string[]): boolean {
   return a.length === b.length && a.every((v) => b.includes(v));
 }
+
+/** 수정 화면의 섹션. 저장 실패 시 입력 오류 필드(백엔드 fieldErrors.field)가 속한 섹션에 문구를 붙인다 */
+export type EditSection = "skin-type" | "concerns" | "budget" | "categories";
+
+const FIELD_SECTIONS: Record<string, EditSection> = {
+  skinType: "skin-type",
+  sensitive: "skin-type",
+  concerns: "concerns",
+  budgetMin: "budget",
+  budgetMax: "budget",
+  interestCategories: "categories",
+};
+
+export function sectionOfField(field: string): EditSection | null {
+  return FIELD_SECTIONS[field.replace(/\[\d+\]$/, "")] ?? null;
+}

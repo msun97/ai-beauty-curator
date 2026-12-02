@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { editDraftOf, isDirty } from "./profileEdit";
+import { editDraftOf, isDirty, sectionOfField } from "./profileEdit";
 import type { SkinProfile } from "./types";
 
 const PROFILE: SkinProfile = {
@@ -34,5 +34,13 @@ describe("profileEdit", () => {
 
   it("기피 성분은 수정 화면에서 다루지 않아 비교하지 않는다", () => {
     expect(isDirty(PROFILE, { ...editDraftOf(PROFILE), avoided: [{ id: 1, name: "에탄올" }] })).toBe(false);
+  });
+
+  it("입력 오류 필드가 속한 섹션", () => {
+    expect(sectionOfField("sensitive")).toBe("skin-type");
+    expect(sectionOfField("concerns[0]")).toBe("concerns");
+    expect(sectionOfField("budgetMax")).toBe("budget");
+    expect(sectionOfField("interestCategories")).toBe("categories");
+    expect(sectionOfField("nickname")).toBeNull();
   });
 });
