@@ -1,10 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { loginPath } from "@/lib/auth/nextPath";
+import { ingredientsPath } from "@/lib/profile/paths";
 import { PREFERENCE_LABEL, preferenceAddedMessage, preferenceOf } from "@/lib/search/preferences";
 import { searchApi } from "@/lib/search/searchApi";
 import type { IngredientPreferences, PreferenceType } from "@/lib/search/types";
@@ -19,7 +21,7 @@ type PreferenceActionsProps = {
 
 /**
  * 내 선호·기피 상태와 추가 버튼 (FR-PRF-02, 03). 검색 성분 탭의 ⋯ 메뉴와 같은 동작이다.
- * - 이미 등록된 목록의 버튼은 "등록됨"으로 비활성화한다. 빼기는 선호·기피 성분 관리 화면(5주차)에서 한다.
+ * - 이미 등록된 목록의 버튼은 "등록됨"으로 비활성화한다. 빼기·옮기기는 선호·기피 성분 관리 화면에서 한다.
  * - 비회원은 로그인 화면으로 보내고, 로그인 후 이 화면으로 돌아온다.
  * - 서버 오류(반대쪽 목록에 있음, 개수 초과, 피부 정보 동의 철회)는 문구 그대로 알린다.
  */
@@ -80,6 +82,14 @@ export function PreferenceActions({ ingredientId, name, preferences: initial }: 
           </Button>
         ))}
       </div>
+      {preferences && (
+        <Link
+          href={ingredientsPath(current === "PREFERRED" ? "preferred" : "avoided")}
+          className="mt-2 inline-flex min-h-11 items-center text-sm text-muted underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"
+        >
+          선호·기피 성분 관리에서 빼거나 옮길 수 있어요
+        </Link>
+      )}
     </section>
   );
 }

@@ -9,7 +9,7 @@ import { Icon } from "@/components/ui/Icon";
 import { getCurrentUser, serverApi } from "@/lib/api/server";
 import { loginPath } from "@/lib/auth/nextPath";
 import { SKIN_CONSENT_PATH, type SkinDataConsent } from "@/lib/auth/skinConsent";
-import { EDIT_PATH, ONBOARDING_PATH } from "@/lib/profile/paths";
+import { EDIT_PATH, INGREDIENTS_PATH, ONBOARDING_PATH } from "@/lib/profile/paths";
 import { getMySkinProfile } from "@/lib/profile/server";
 
 export const metadata: Metadata = { title: "마이" };
@@ -41,6 +41,13 @@ export default function MyPage() {
         <Suspense fallback={<div className="h-[76px] animate-pulse rounded-card bg-surface-muted motion-reduce:animate-none" />}>
           <SkinProfileMenu />
         </Suspense>
+        <Link
+          href={INGREDIENTS_PATH}
+          className="mt-3 flex min-h-14 items-center justify-between gap-3 rounded-card border border-line px-5 text-base font-bold hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
+          선호·기피 성분 관리
+          <Icon name="chevronRight" size={18} className="shrink-0 text-subtle" />
+        </Link>
       </section>
       <div className="mt-4">
         <Suspense fallback={<div className="h-[76px] animate-pulse rounded-card bg-surface-muted motion-reduce:animate-none" />}>

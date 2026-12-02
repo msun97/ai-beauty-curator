@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
@@ -8,10 +9,12 @@ import { BottomSheet } from "@/components/ui/BottomSheet";
 import { BudgetField, CategoryField, ConcernField, SkinTypeField } from "@/components/profile/ProfileFields";
 import { Button } from "@/components/ui/Button";
 import { FormAlert } from "@/components/ui/FormAlert";
+import { Icon } from "@/components/ui/Icon";
 import { ApiError } from "@/lib/api/client";
 import { useLeaveGuard } from "@/lib/form/useLeaveGuard";
 import { toRequest, type OnboardingDraft } from "@/lib/profile/onboardingDraft";
 import { profileApi } from "@/lib/profile/profileApi";
+import { INGREDIENTS_PATH } from "@/lib/profile/paths";
 import { editDraftOf, isDirty, sectionOfField, type EditSection } from "@/lib/profile/profileEdit";
 import { toast } from "@/lib/toast";
 import type { SkinProfile, SkinProfileOptions } from "@/lib/profile/types";
@@ -113,12 +116,18 @@ export function SkinProfileEditForm({ options, profile, ingredientCounts }: Skin
         <CategoryField {...fieldProps} />
       </Section>
       {ingredientCounts && (
-        // 기피·선호 성분은 별도 관리 화면에서 고친다 (관리 화면이 생기면 링크로 바꾼다)
-        <p className="rounded-card bg-surface-muted px-5 py-4 text-sm text-muted">
-          기피 성분 <strong className="text-ink">{ingredientCounts.avoided}개</strong> · 선호 성분{" "}
-          <strong className="text-ink">{ingredientCounts.preferred}개</strong>를 등록했어요. 성분 상세 화면에서 바꿀 수
-          있어요.
-        </p>
+        // 기피·선호 성분은 별도 관리 화면에서 고친다
+        <Link
+          href={INGREDIENTS_PATH}
+          className="flex min-h-[64px] items-center justify-between gap-3 rounded-card bg-surface-muted px-5 py-4 text-sm text-muted hover:bg-line focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+        >
+          <span>
+            기피 성분 <strong className="text-ink">{ingredientCounts.avoided}개</strong> · 선호 성분{" "}
+            <strong className="text-ink">{ingredientCounts.preferred}개</strong>
+            <span className="mt-0.5 block text-xs">선호·기피 성분 관리</span>
+          </span>
+          <Icon name="chevronRight" size={18} className="shrink-0 text-subtle" />
+        </Link>
       )}
 
       <BottomSheet
