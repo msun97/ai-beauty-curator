@@ -30,6 +30,7 @@ import com.aibeauty.api.TestcontainersConfiguration;
 import com.aibeauty.api.auth.VerifiedEmails;
 import com.aibeauty.api.global.mail.AuthMailSender;
 import com.aibeauty.api.global.security.AuthCookies;
+import com.aibeauty.api.review.analysis.ReviewResponseValidator;
 
 import jakarta.servlet.http.Cookie;
 
@@ -222,6 +223,13 @@ class ReviewApiIntegrationTest {
 		long hidden = product("숨김브랜드-" + UUID.randomUUID(), "숨김상품", "HIDDEN");
 		mockMvc.perform(get("/api/products/" + hidden + "/reviews")).andExpect(status().isNotFound());
 		mockMvc.perform(get("/api/products/999999999/reviews")).andExpect(status().isNotFound());
+	}
+
+	@Test
+	@DisplayName("리뷰 분석 응답 검사기의 피부 고민 코드가 DB의 피부 고민과 같다")
+	void concernCodesMatchDatabase() {
+		assertThat(jdbc.queryForList("SELECT code FROM skin_concerns", String.class))
+			.containsExactlyInAnyOrderElementsOf(ReviewResponseValidator.CONCERN_CODES);
 	}
 
 	// --- helpers ---
