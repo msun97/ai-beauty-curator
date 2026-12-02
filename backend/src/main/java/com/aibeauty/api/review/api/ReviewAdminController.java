@@ -1,0 +1,66 @@
+package com.aibeauty.api.review.api;
+
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.CodingErrorAction;
+import java.nio.charset.StandardCharsets;
+
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.aibeauty.api.global.error.BusinessException;
+import com.aibeauty.api.review.api.dto.ReqReviewImportDTO;
+import com.aibeauty.api.review.api.dto.ResReviewImportDTO;
+import com.aibeauty.api.review.application.ReviewImportService;
+import com.aibeauty.api.review.domain.ReviewErrorCode;
+
+import jakarta.validation.Valid;
+
+/**
+ * 리뷰 데이터 등록 (FR-ADM-05). 관리자만 쓸 수 있다 (SecurityConfig: /api/admin/** → ADMIN).
+ * 파일 형식은 ReviewFileParser 설명을 따른다. 행 오류가 있으면 200 + saved=false와 행별 오류를 돌려준다.
+ */
+@RestController
+@RequestMapping("/api/admin/reviews")
+public class ReviewAdminController {
+
+	private final ReviewImportService reviewImportService;
+
+	public ReviewAdminController(ReviewImportService reviewImportService) {
+		this.reviewImportService = reviewImportService;
+	}
+
+	/** multipart/form-data: file(TSV) + 출처 정보(sourceName 등). dryRun=true면 검사만 한다 */
+	@PostMapping(path = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+	public ResReviewImportDTO importFile(@RequestPart("file") MultipartFile file,
+			@Valid @ModelAttribute ReqReviewImportDTO request) {
+		return ResReviewImportDTO
+			.from(reviewImportService.importFile(readUtf8(file), request.toSource(), request.dryRunOrFalse()));
+	}
+
+	/** UTF-8이 아니면(엑셀 기본 저장 등) 글자가 깨진 채 저장되지 않게 거절한다 */
+	private static String readUtf8(MultipartFile file) {
+		if (file.isEmpty()) {
+			throw new BusinessException(ReviewErrorCode.INVALID_REVIEW_FILE);
+		}
+		try {
+			return StandardCharsets.UTF_8.newDecoder()
+				.onMalformedInput(CodingErrorAction.REPORT)
+				.onUnmappableCharacter(CodingErrorAction.REPORT)
+				.decode(ByteBuffer.wrap(file.getBytes()))
+				.toString();
+		}
+		catch (CharacterCodingException e) {
+			throw new BusinessException(ReviewErrorCode.INVALID_REVIEW_FILE);
+		}
+		catch (IOException e) {
+			throw new IllegalStateException("업로드한 파일을 읽지 못했습니다.", e);
+		}
+	}
+}

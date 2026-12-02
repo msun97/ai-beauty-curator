@@ -20,6 +20,8 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import com.aibeauty.api.global.ratelimit.RateLimitExceededException;
@@ -89,6 +91,20 @@ public class GlobalExceptionHandler {
 	public ResponseEntity<ResErrorDTO> handleMissingParameter(MissingServletRequestParameterException e) {
 		return clientError(CommonErrorCode.INVALID_INPUT,
 				List.of(new FieldError(e.getParameterName(), "필수 값이에요.")), e);
+	}
+
+	/** multipart 요청에 파일 파트가 없음 (리뷰 파일 등록 등) */
+	@ExceptionHandler(MissingServletRequestPartException.class)
+	public ResponseEntity<ResErrorDTO> handleMissingPart(MissingServletRequestPartException e) {
+		return clientError(CommonErrorCode.INVALID_INPUT,
+				List.of(new FieldError(e.getRequestPartName(), "파일을 골라 주세요.")), e);
+	}
+
+	/** 업로드 파일이 spring.servlet.multipart.max-file-size보다 큼 */
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	public ResponseEntity<ResErrorDTO> handleTooLarge(MaxUploadSizeExceededException e) {
+		return clientError(CommonErrorCode.INVALID_INPUT, List.of(new FieldError("file", "파일이 너무 커요. 나눠서 올려 주세요.")),
+				e);
 	}
 
 	@ExceptionHandler(MissingRequestHeaderException.class)
