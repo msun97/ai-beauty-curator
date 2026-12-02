@@ -28,9 +28,10 @@ export default function SkinProfileEditPage() {
 }
 
 async function EditContent() {
-  const [options, profile, preferences] = await Promise.all([
+  // 로그인 쿠키로 프로필을 먼저 불러와 이 부분을 요청 시점에 그리게 한다. 빌드 때(백엔드 없음) 선택지를 미리 불러오지 않는다
+  const profile = await getMySkinProfile();
+  const [options, preferences] = await Promise.all([
     getSkinProfileOptions(),
-    getMySkinProfile(),
     // 성분 개수는 안내용이라 불러오지 못해도 화면은 그린다
     serverApi.get<IngredientPreferences>("/api/users/me/ingredient-preferences").catch(() => null),
   ]);
