@@ -18,6 +18,10 @@ spring:
     properties:
       hibernate:
         format_sql: true
+  servlet:
+    multipart:
+      max-file-size: 5MB      # 리뷰 파일 일괄 등록 (FR-ADM-05). 한 번에 최대 1만 행(ReviewFileParser.MAX_ROWS)
+      max-request-size: 6MB
   flyway:
     enabled: true
     locations: classpath:db/migration
