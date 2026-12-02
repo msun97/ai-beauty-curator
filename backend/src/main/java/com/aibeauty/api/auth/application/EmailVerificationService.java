@@ -8,6 +8,7 @@ import java.time.Instant;
 
 import javax.crypto.spec.SecretKeySpec;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,7 +18,7 @@ import com.aibeauty.api.auth.domain.AuthErrorCode;
 import com.aibeauty.api.auth.domain.EmailVerification;
 import com.aibeauty.api.auth.domain.EmailVerificationRepository;
 import com.aibeauty.api.global.error.BusinessException;
-import com.aibeauty.api.global.mail.AuthMailSender;
+import com.aibeauty.api.global.mail.VerificationCodeMailRequested;
 import com.aibeauty.api.global.security.AuthProperties;
 import com.aibeauty.api.global.security.EmailVerificationProperties;
 import com.aibeauty.api.global.security.Hmac;
@@ -41,18 +42,18 @@ public class EmailVerificationService {
 
 	private final EmailVerificationRepository repository;
 	private final UserRepository userRepository;
-	private final AuthMailSender mailSender;
+	private final ApplicationEventPublisher events;
 	private final RateLimitService rateLimitService;
 	private final EmailVerificationProperties properties;
 	private final SecretKeySpec codeKey;
 	private final Clock clock;
 
 	public EmailVerificationService(EmailVerificationRepository repository, UserRepository userRepository,
-			AuthMailSender mailSender, RateLimitService rateLimitService, EmailVerificationProperties properties,
+			ApplicationEventPublisher events, RateLimitService rateLimitService, EmailVerificationProperties properties,
 			AuthProperties authProperties, Clock clock) {
 		this.repository = repository;
 		this.userRepository = userRepository;
-		this.mailSender = mailSender;
+		this.events = events;
 		this.rateLimitService = rateLimitService;
 		this.properties = properties;
 		this.codeKey = Hmac.key(authProperties.login().emailKeySecret());
@@ -78,7 +79,8 @@ public class EmailVerificationService {
 
 		String code = newCode();
 		verification.reissueCode(codeHash(email, code), now.plus(properties.codeTtl()), now);
-		mailSender.sendVerificationCode(email, code);
+		// 커밋 후 따로 보낸다 (FIX-015): 응답이 SMTP를 기다리지 않고, 발송 실패가 500이 되지 않는다
+		events.publishEvent(new VerificationCodeMailRequested(email, code));
 	}
 
 	/**

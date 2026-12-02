@@ -3,6 +3,7 @@ package com.aibeauty.api.auth.application;
 import java.time.Clock;
 import java.time.Instant;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,7 +14,7 @@ import com.aibeauty.api.auth.domain.PasswordResetToken;
 import com.aibeauty.api.auth.domain.PasswordResetTokenRepository;
 import com.aibeauty.api.auth.domain.RevokedReason;
 import com.aibeauty.api.global.error.BusinessException;
-import com.aibeauty.api.global.mail.AuthMailSender;
+import com.aibeauty.api.global.mail.PasswordResetMailRequested;
 import com.aibeauty.api.auth.domain.AuthErrorCode;
 import com.aibeauty.api.global.security.AuthProperties;
 import com.aibeauty.api.global.security.TokenGenerator;
@@ -29,7 +30,7 @@ public class PasswordResetService {
 	private final UserRepository userRepository;
 	private final PasswordResetTokenRepository passwordResetTokenRepository;
 	private final RefreshTokenService refreshTokenService;
-	private final AuthMailSender mailSender;
+	private final ApplicationEventPublisher events;
 	private final RateLimitService rateLimitService;
 	private final PasswordEncoder passwordEncoder;
 	private final LoginAttemptService loginAttemptService;
@@ -39,13 +40,13 @@ public class PasswordResetService {
 
 	public PasswordResetService(UserRepository userRepository,
 			PasswordResetTokenRepository passwordResetTokenRepository, RefreshTokenService refreshTokenService,
-			AuthMailSender mailSender, RateLimitService rateLimitService, PasswordEncoder passwordEncoder,
+			ApplicationEventPublisher events, RateLimitService rateLimitService, PasswordEncoder passwordEncoder,
 			LoginAttemptService loginAttemptService, LoginEmailKey loginEmailKey, AuthProperties properties,
 			Clock clock) {
 		this.userRepository = userRepository;
 		this.passwordResetTokenRepository = passwordResetTokenRepository;
 		this.refreshTokenService = refreshTokenService;
-		this.mailSender = mailSender;
+		this.events = events;
 		this.rateLimitService = rateLimitService;
 		this.passwordEncoder = passwordEncoder;
 		this.loginAttemptService = loginAttemptService;
@@ -70,8 +71,10 @@ public class PasswordResetService {
 			String rawToken = TokenGenerator.newToken();
 			passwordResetTokenRepository.save(PasswordResetToken.issue(user, TokenGenerator.hash(rawToken),
 					now.plus(properties.passwordReset().tokenTtl()), now));
-			mailSender.sendPasswordResetLink(user.getEmail(),
-					properties.passwordReset().linkBaseUrl() + "?token=" + rawToken);
+			// 커밋 후 따로 보낸다 (FIX-015). 가입된 이메일만 메일을 보내지만 응답이 SMTP를 기다리지 않아
+			// 응답 시간으로 가입 여부가 드러나지 않는다
+			events.publishEvent(new PasswordResetMailRequested(user.getEmail(),
+					properties.passwordReset().linkBaseUrl() + "?token=" + rawToken));
 		});
 	}
 
