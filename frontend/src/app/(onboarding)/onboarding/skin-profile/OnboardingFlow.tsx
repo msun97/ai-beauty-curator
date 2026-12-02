@@ -17,6 +17,8 @@ import {
 } from "@/lib/profile/onboardingDraft";
 import type { SkinProfileOptions } from "@/lib/profile/types";
 
+import { SkinTypeStep } from "./steps/SkinTypeStep";
+
 type OnboardingFlowProps = {
   options: SkinProfileOptions;
   loggedIn: boolean;
@@ -77,9 +79,15 @@ export function OnboardingFlow({ options, loggedIn, nextPath }: OnboardingFlowPr
     }
   }, [restored, draft, step, router, stepHref]);
 
-  // 단계가 바뀌면 화면 맨 위의 질문부터 보이게 한다
+  // 단계가 바뀌면 화면 맨 위의 질문부터 보이게 하고, 질문 제목으로 초점을 옮긴다 (처음 들어올 때는 제외)
+  const firstRender = useRef(true);
   useEffect(() => {
     window.scrollTo({ top: 0 });
+    if (firstRender.current) {
+      firstRender.current = false;
+      return;
+    }
+    document.querySelector<HTMLElement>("[data-step-heading]")?.focus({ preventScroll: true });
   }, [step]);
 
   function goBack() {
@@ -189,6 +197,7 @@ export type StepProps = {
 function StepBody({ step, ...props }: StepProps & { step: OnboardingStep }) {
   switch (step) {
     case 1:
+      return <SkinTypeStep {...props} />;
     case 2:
     case 3:
     case 4:
