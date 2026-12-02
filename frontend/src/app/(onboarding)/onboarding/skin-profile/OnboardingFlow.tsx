@@ -9,6 +9,7 @@ import { FormAlert } from "@/components/ui/FormAlert";
 import { Icon } from "@/components/ui/Icon";
 import { ApiError } from "@/lib/api/client";
 import { toast } from "@/lib/toast";
+import { writePendingProfile } from "@/lib/profile/pendingProfile";
 import { clearOnboardingDraft, readOnboardingDraft, writeOnboardingDraft } from "@/lib/profile/draftStorage";
 import {
   EMPTY_DRAFT,
@@ -155,11 +156,16 @@ export function OnboardingFlow({ options, loggedIn, nextPath }: OnboardingFlowPr
     finish();
   }
 
-  /** 마지막 단계: 회원은 바로 저장하고 원래 가려던 화면으로 */
+  /**
+   * 마지막 단계.
+   * - 회원: 바로 저장하고 원래 가려던 화면으로
+   * - 비회원: 입력값을 브라우저에 보관하고 회원가입으로. 가입하면 보관한 프로필을 저장한다 (FR-PRF-05)
+   */
   async function finish() {
     if (!loggedIn) {
+      writePendingProfile(draft);
       clearOnboardingDraft();
-      router.replace(nextPath);
+      router.push(`/signup?next=${encodeURIComponent(nextPath)}`);
       return;
     }
     setSaving(true);
@@ -256,7 +262,7 @@ export function OnboardingFlow({ options, loggedIn, nextPath }: OnboardingFlowPr
           loading={saving}
           disabled={!restored || !canProceed(step, draft)}
         >
-          {isLast ? "추천 시작하기" : "다음"}
+          {isLast ? (loggedIn ? "추천 시작하기" : "가입하고 저장하기") : "다음"}
           <Icon name="chevronRight" size={19} />
         </Button>
       </div>
