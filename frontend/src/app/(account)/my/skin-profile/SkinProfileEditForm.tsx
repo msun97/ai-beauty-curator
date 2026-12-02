@@ -4,10 +4,12 @@ import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
 import { SkinConsentCard } from "@/components/auth/SkinConsentCard";
+import { BottomSheet } from "@/components/ui/BottomSheet";
 import { BudgetField, CategoryField, ConcernField, SkinTypeField } from "@/components/profile/ProfileFields";
 import { Button } from "@/components/ui/Button";
 import { FormAlert } from "@/components/ui/FormAlert";
 import { ApiError } from "@/lib/api/client";
+import { useLeaveGuard } from "@/lib/form/useLeaveGuard";
 import { toRequest, type OnboardingDraft } from "@/lib/profile/onboardingDraft";
 import { profileApi } from "@/lib/profile/profileApi";
 import { editDraftOf, isDirty, sectionOfField, type EditSection } from "@/lib/profile/profileEdit";
@@ -32,6 +34,7 @@ export function SkinProfileEditForm({ options, profile, ingredientCounts }: Skin
   /** 저장 실패: 입력 오류는 해당 섹션에, 동의 철회 상태면 동의 카드로 */
   const [saveError, setSaveError] = useState<SaveError | null>(null);
   const dirty = isDirty(profile, draft);
+  const leaveGuard = useLeaveGuard(dirty && !saving);
 
   const updateDraft = (update: (d: OnboardingDraft) => OnboardingDraft) => {
     setDraft(update);
@@ -48,6 +51,7 @@ export function SkinProfileEditForm({ options, profile, ingredientCounts }: Skin
     setSaveError(null);
     try {
       await profileApi.save(request);
+      leaveGuard.disable();
       toast.success("저장했어요. 궁합은 새 프로필 기준으로 보여 드려요.");
       router.push("/my");
       router.refresh();
@@ -116,6 +120,24 @@ export function SkinProfileEditForm({ options, profile, ingredientCounts }: Skin
           있어요.
         </p>
       )}
+
+      <BottomSheet
+        open={leaveGuard.confirmOpen}
+        onClose={leaveGuard.stay}
+        title="저장하지 않고 나갈까요?"
+        footer={
+          <div className="flex gap-2">
+            <Button variant="secondary" className="flex-1" onClick={leaveGuard.stay}>
+              계속 수정
+            </Button>
+            <Button className="flex-1" onClick={leaveGuard.leave}>
+              나가기
+            </Button>
+          </div>
+        }
+      >
+        <p className="text-sm text-muted">바꾼 내용은 저장되지 않아요.</p>
+      </BottomSheet>
 
       <div className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-app bg-surface/95 px-screen pt-3 pb-[calc(env(safe-area-inset-bottom)+16px)] backdrop-blur">
         <Button className="w-full" onClick={save} loading={saving} disabled={!dirty}>
