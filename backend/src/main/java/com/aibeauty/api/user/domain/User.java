@@ -28,7 +28,7 @@ public class User {
 	@Column(nullable = false, unique = true)
 	private String email;
 
-	@Column(nullable = false)
+	/** 소셜로만 가입한 회원은 null (FIX-010). 비밀번호 재설정으로 나중에 만들 수 있다 */
 	private String passwordHash;
 
 	@Column(nullable = false)
@@ -65,6 +65,15 @@ public class User {
 	/** @param email 소문자로 정규화된 이메일 */
 	public static User create(String email, String passwordHash, String nickname, Instant now) {
 		return new User(email, passwordHash, nickname, Role.USER, now);
+	}
+
+	/** 소셜 로그인으로 가입한 회원 (비밀번호 없음 - FIX-010). @param email 소문자로 정규화된 이메일 */
+	public static User createSocial(String email, String nickname, Instant now) {
+		return new User(email, null, nickname, Role.USER, now);
+	}
+
+	public boolean hasPassword() {
+		return passwordHash != null;
 	}
 
 	public void changePassword(String newPasswordHash, Instant now) {

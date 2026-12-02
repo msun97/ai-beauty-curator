@@ -32,7 +32,7 @@ import com.aibeauty.api.global.error.CommonErrorCode;
 import com.aibeauty.api.global.error.ErrorResponseWriter;
 
 @Configuration
-@EnableConfigurationProperties({ AuthProperties.class, EmailVerificationProperties.class })
+@EnableConfigurationProperties({ AuthProperties.class, EmailVerificationProperties.class, OAuthProperties.class })
 public class SecurityConfig {
 
 	@Bean
