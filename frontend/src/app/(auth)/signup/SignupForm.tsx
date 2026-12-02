@@ -18,6 +18,7 @@ import { AGREEMENT_DOCUMENTS } from "@/content/legal";
 import { isDocumentAgreement, SIGNUP_AGREEMENTS, type DocumentAgreementKey } from "@/lib/auth/agreements";
 import { safeNextPath } from "@/lib/auth/nextPath";
 import { signupApi } from "@/lib/auth/signupApi";
+import { savePendingProfileAfterSignup } from "@/lib/profile/afterSignup";
 import {
   DETAIL_FIELDS,
   EMPTY_DETAILS,
@@ -409,8 +410,10 @@ function DetailsStep({
       focusFirstError(next.fields);
       return;
     }
-    // 가입하면 백엔드가 로그인 쿠키를 준다. 원래 보던 화면(?next=) 또는 홈으로
-    router.replace(safeNextPath(new URLSearchParams(window.location.search).get("next")));
+    // 가입하면 백엔드가 로그인 쿠키를 준다. 비회원 때 입력한 피부 프로필이 있으면 저장하고(FR-PRF-05),
+    // 원래 보던 화면(?next=) 또는 홈으로
+    const next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
+    router.replace(await savePendingProfileAfterSignup(next));
     router.refresh();
   }
 
