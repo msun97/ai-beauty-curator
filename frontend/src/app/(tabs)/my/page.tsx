@@ -9,6 +9,8 @@ import { Icon } from "@/components/ui/Icon";
 import { getCurrentUser, serverApi } from "@/lib/api/server";
 import { loginPath } from "@/lib/auth/nextPath";
 import { SKIN_CONSENT_PATH, type SkinDataConsent } from "@/lib/auth/skinConsent";
+import { ONBOARDING_PATH } from "@/lib/profile/paths";
+import { getMySkinProfile } from "@/lib/profile/server";
 
 export const metadata: Metadata = { title: "마이" };
 
@@ -36,9 +38,9 @@ export default function MyPage() {
         <h2 id="my-menu" className="sr-only">
           메뉴
         </h2>
-        <div className="rounded-card bg-surface-muted px-5 py-8 text-center text-sm text-muted">
-          피부 프로필과 선호·기피 성분 관리는 준비하고 있어요
-        </div>
+        <Suspense fallback={<div className="h-[76px] animate-pulse rounded-card bg-surface-muted motion-reduce:animate-none" />}>
+          <SkinProfileMenu />
+        </Suspense>
       </section>
       <div className="mt-4">
         <Suspense fallback={<div className="h-[76px] animate-pulse rounded-card bg-surface-muted motion-reduce:animate-none" />}>
@@ -96,6 +98,32 @@ async function MyProfile() {
       </div>
       <LogoutButton />
     </section>
+  );
+}
+
+/**
+ * 피부 프로필 메뉴. 입력 전이면 입력을 권하고, 입력했으면 요약을 보여준다.
+ * 수정 화면(섹션별 한 화면)이 생기기 전까지는 온보딩으로 다시 입력한다. 불러오지 못하면 메뉴를 숨긴다.
+ */
+async function SkinProfileMenu() {
+  const profile = await getMySkinProfile().catch(() => undefined);
+  if (profile === undefined) return null;
+  const summary = profile
+    ? [profile.skinType.name, profile.sensitive ? "민감" : null, ...profile.concerns.map((c) => c.name)]
+        .filter(Boolean)
+        .join(" · ")
+    : "피부 타입과 고민을 알려 주면 맞는 제품을 찾아 드려요";
+  return (
+    <Link
+      href={`${ONBOARDING_PATH}?next=${encodeURIComponent("/my")}`}
+      className="flex min-h-[76px] items-center justify-between gap-3 rounded-card border border-line px-5 py-4 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+    >
+      <span className="min-w-0">
+        <span className="block text-base font-bold">{profile ? "피부 프로필" : "피부 프로필 입력하기"}</span>
+        <span className="mt-0.5 block truncate text-sm text-muted">{summary}</span>
+      </span>
+      <Icon name="chevronRight" size={18} className="shrink-0 text-subtle" />
+    </Link>
   );
 }
 
