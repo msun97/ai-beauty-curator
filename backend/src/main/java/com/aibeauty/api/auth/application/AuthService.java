@@ -69,11 +69,8 @@ public class AuthService {
 	 */
 	@Transactional
 	public AuthResult signup(SignupCommand command) {
-		// 만 14세 미만은 법정대리인 동의 없이 개인정보를 처리할 수 없어 가입을 받지 않는다 (FIX-011)
-		if (!command.agreedAgeOver14() || !command.agreedTerms() || !command.agreedPrivacy()
-				|| !command.agreedSkinData()) {
-			throw new BusinessException(AuthErrorCode.REQUIRED_CONSENT_MISSING);
-		}
+		requireSignupConsents(command.agreedAgeOver14(), command.agreedTerms(), command.agreedPrivacy(),
+				command.agreedSkinData());
 		String email = emailVerificationService.consumeToken(command.verificationToken());
 		if (userRepository.existsByEmail(email)) {
 			// 토큰은 가입되지 않은 이메일에만 발급되므로, 그 사이 같은 이메일로 가입이 끝난 경우뿐이다
@@ -91,18 +88,32 @@ public class AuthService {
 			throw new BusinessException(AuthErrorCode.INVALID_VERIFICATION_TOKEN);
 		}
 
+		recordSignupConsents(user, now);
+		return issueTokens(user);
+	}
+
+	/**
+	 * 가입 필수 동의 확인 (이메일 가입·소셜 가입 공통 - FIX-010).
+	 * 만 14세 미만은 법정대리인 동의 없이 개인정보를 처리할 수 없어 가입을 받지 않는다 (FIX-011)
+	 */
+	public static void requireSignupConsents(boolean ageOver14, boolean terms, boolean privacy, boolean skinData) {
+		if (!ageOver14 || !terms || !privacy || !skinData) {
+			throw new BusinessException(AuthErrorCode.REQUIRED_CONSENT_MISSING);
+		}
+	}
+
+	/** 가입 동의 기록 4건 (만 14세 이상, 이용약관, 개인정보, 피부 정보 별도 동의). 가입과 같은 트랜잭션에서 부른다 */
+	public void recordSignupConsents(User user, Instant now) {
 		String version = properties.termsVersion();
 		userConsentRepository.saveAll(List.of(
 				UserConsent.agree(user, ConsentType.AGE_OVER_14, version, now),
 				UserConsent.agree(user, ConsentType.TERMS, version, now),
 				UserConsent.agree(user, ConsentType.PRIVACY, version, now),
 				UserConsent.agree(user, ConsentType.SKIN_DATA, version, now)));
-
-		return issueTokens(user);
 	}
 
 	/**
-	 * 실패 원인(이메일 없음, 비밀번호 틀림)을 구분하지 않고 같은 오류를 반환한다 (FR-AUTH-02).
+	 * 실패 원인(이메일 없음, 비밀번호 틀림, 비밀번호 없는 소셜 계정)을 구분하지 않고 같은 오류를 반환한다 (FR-AUTH-02).
 	 *
 	 * 가입 여부가 드러나지 않도록 두 경우가 같은 길을 걷는다 (FIX-006).
 	 * - 실패 기록·잠금은 회원 행이 아니라 이메일 기준(login_attempts)이라, 없는 이메일도 똑같이 5번째에 잠긴다.
@@ -118,9 +129,11 @@ public class AuthService {
 		}
 
 		User user = userRepository.findByEmail(normalizeEmail(rawEmail)).orElse(null);
+		// 소셜로만 가입해 비밀번호가 없는 계정도 없는 이메일과 같은 길을 걷는다 (FIX-010)
+		boolean hasPassword = user != null && user.hasPassword();
 		boolean passwordMatches = passwordEncoder.matches(password,
-				user != null ? user.getPasswordHash() : dummyPasswordHash);
-		if (user == null || !passwordMatches) {
+				hasPassword ? user.getPasswordHash() : dummyPasswordHash);
+		if (!hasPassword || !passwordMatches) {
 			boolean locked = loginAttemptService.recordFailure(emailKey, now);
 			throw locked ? loginLocked() : new BusinessException(AuthErrorCode.INVALID_CREDENTIALS);
 		}
@@ -145,7 +158,8 @@ public class AuthService {
 		}
 	}
 
-	private AuthResult issueTokens(User user) {
+	/** 로그인 상태로 만든다: Access Token + 새 로그인 묶음의 Refresh Token */
+	public AuthResult issueTokens(User user) {
 		return new AuthResult(user, accessTokenProvider.issue(user), refreshTokenService.issueNewFamily(user));
 	}
 
@@ -160,7 +174,7 @@ public class AuthService {
 	}
 
 	/** 닉네임을 입력하지 않으면 이메일 앞부분을 기본 닉네임으로 쓴다. */
-	private static String resolveNickname(String nickname, String email) {
+	public static String resolveNickname(String nickname, String email) {
 		String value = (nickname == null || nickname.isBlank()) ? email.substring(0, email.indexOf('@')) : nickname.trim();
 		return value.length() > NICKNAME_MAX_LENGTH ? value.substring(0, NICKNAME_MAX_LENGTH) : value;
 	}

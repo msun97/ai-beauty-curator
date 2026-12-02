@@ -26,6 +26,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
 	private static final Map<String, RateLimitRule> RULES = Map.of(
 			"/api/auth/login", RateLimitRule.LOGIN_IP,
 			"/api/auth/signup", RateLimitRule.AUTH_IP,
+			"/api/auth/oauth/google/signup", RateLimitRule.AUTH_IP,
 			"/api/auth/email-verification/confirm", RateLimitRule.AUTH_IP,
 			"/api/auth/password-reset/confirm", RateLimitRule.AUTH_IP,
 			"/api/auth/email-verification/request", RateLimitRule.MAIL_IP,

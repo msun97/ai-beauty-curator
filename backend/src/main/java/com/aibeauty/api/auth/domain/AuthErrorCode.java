@@ -13,6 +13,12 @@ public enum AuthErrorCode implements ErrorCode {
 	INVALID_CREDENTIALS(HttpStatus.UNAUTHORIZED, "이메일 또는 비밀번호가 올바르지 않아요."),
 	/** 로그인한 상태에서 본인 확인용 비밀번호가 틀림 (회원 탈퇴 - FIX-012) */
 	PASSWORD_MISMATCH(HttpStatus.BAD_REQUEST, "비밀번호가 맞지 않아요.", "password"),
+	/** 비밀번호가 있는 계정인데 본인 확인용 비밀번호를 보내지 않음 (회원 탈퇴) */
+	PASSWORD_REQUIRED(HttpStatus.BAD_REQUEST, "비밀번호를 입력해 주세요.", "password"),
+	/** 비밀번호가 없는(소셜 전용) 계정의 탈퇴: 구글 재인증을 하지 않았거나 시간(5분)이 지남 (FIX-010) */
+	SOCIAL_REAUTH_REQUIRED(HttpStatus.BAD_REQUEST, "본인 확인을 위해 구글 계정으로 다시 인증해 주세요."),
+	/** 소셜 가입 티켓이 없거나 만료(10분)·사용됨, 또는 그 사이 같은 이메일로 가입이 끝남 (FIX-010). 화면은 구글로 다시 시작하게 한다 */
+	INVALID_SOCIAL_SIGNUP_TICKET(HttpStatus.BAD_REQUEST, "구글 계정 확인 시간이 지났어요. 구글로 다시 시작해 주세요."),
 	/** 피부 정보 동의를 철회한 상태에서 궁합·추천 등 피부 정보가 필요한 기능을 요청함 (FIX-013) */
 	SKIN_DATA_CONSENT_REQUIRED(HttpStatus.FORBIDDEN,
 			"피부 정보 수집·이용에 동의해야 쓸 수 있는 기능이에요. 마이 화면에서 다시 동의해 주세요."),

@@ -82,6 +82,16 @@ app:
       token-ttl: 30m
       link-base-url: ${FRONTEND_BASE_URL:http://localhost:3100}/reset-password
     terms-version: "2026-11"
+    oauth:                              # 소셜 로그인 (FIX-010, ADR-005)
+      frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:3100}  # 콜백 처리 후 돌아갈 프론트 주소
+      state-ttl: 10m                    # 구글로 보낸 뒤 돌아올 때까지 허용 시간
+      signup-ticket-ttl: 10m            # 첫 로그인 후 약관 동의까지 허용 시간
+      reauth-ttl: 5m                    # 소셜 전용 계정의 탈퇴 전 재인증 후 탈퇴까지 허용 시간
+      google:
+        client-id: ${GOOGLE_CLIENT_ID:}         # 비우면 구글 로그인을 끈다
+        client-secret: ${GOOGLE_CLIENT_SECRET:} # 운영은 환경 변수로만 주입
+        # Google Cloud Console에 등록한 승인된 리디렉션 URI (프론트 도메인 → Next.js rewrites로 백엔드 전달)
+        redirect-uri: ${GOOGLE_REDIRECT_URI:${FRONTEND_BASE_URL:http://localhost:3100}/api/auth/oauth/google/callback}
   rate-limit:                         # 요청 횟수 제한 (FIX-009). 고정 시간 구간
     enabled: ${RATE_LIMIT_ENABLED:true}
     trusted-proxies: ${RATE_LIMIT_TRUSTED_PROXIES:0}  # 앞단 프록시 수. 배포 구조에 맞춰 설정 (로컬 0)

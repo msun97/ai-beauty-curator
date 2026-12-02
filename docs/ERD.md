@@ -64,6 +64,17 @@ erDiagram
     users ||--o{ user_consents : "동의"
     users ||--o{ password_reset_tokens : "재설정"
     users ||--o{ refresh_tokens : "로그인 세션"
+    users ||--o{ user_social_accounts : "소셜 계정 연결"
+    oauth_signup_tickets {
+        bigint id PK
+        varchar token_hash UK "SHA-256, 원문 저장 안 함"
+        varchar provider "GOOGLE"
+        varchar provider_user_id "구글 sub"
+        varchar email "구글이 인증한 이메일 (소문자)"
+        timestamptz expires_at "발급 + 10분"
+        timestamptz used_at "1회 사용"
+        timestamptz created_at
+    }
     login_attempts {
         char email_key PK "이메일 HMAC-SHA256, 원문 저장 안 함"
         int failed_count
@@ -74,7 +85,7 @@ erDiagram
     users {
         bigint id PK
         varchar email UK
-        varchar password_hash
+        varchar password_hash "소셜 전용 계정은 NULL"
         varchar nickname
         varchar role "USER | ADMIN"
         uuid actor_key UK "행동 로그용 가명 키"
@@ -89,6 +100,13 @@ erDiagram
         varchar terms_version
         timestamptz agreed_at
         timestamptz withdrawn_at
+    }
+    user_social_accounts {
+        bigint id PK
+        bigint user_id FK
+        varchar provider "GOOGLE"
+        varchar provider_user_id "구글 sub (provider와 함께 UK)"
+        timestamptz created_at
     }
     password_reset_tokens {
         bigint id PK
@@ -118,8 +136,9 @@ erDiagram
 | 동의 분리 | 피부 정보 동의(`SKIN_DATA`)를 별도 행으로 저장하고 약관 버전을 기록 | FR-AUTH-01, NFR-PRIV-01 |
 | 연령 확인 | 만 14세 이상 확인(`AGE_OVER_14`)도 동의 행으로 남긴다. 만 14세 미만은 가입 불가 | FIX-011, NFR-LEG-04 |
 | 동의 철회 | 피부 정보 동의를 철회하면 동의 행에 `withdrawn_at`을 남기고(행은 보존), 피부 프로필·고민·관심 카테고리·선호/기피 성분·추천 결과(`profile_snapshot` 포함)를 삭제. 다시 동의하면 새 동의 행 추가 | FIX-013, NFR-PRIV-01 |
+| 소셜 로그인 | 소셜 계정은 `(provider, provider_user_id)`로 찾고, 회원 하나에 제공자별 한 계정만 연결(`UNIQUE(user_id, provider)`). 첫 로그인은 회원을 바로 만들지 않고 `oauth_signup_tickets`(10분, 1회용)를 발급해 약관 동의 후 가입. 같은 이메일의 기존 회원은 구글이 이메일을 인증한 경우에만 자동 연결. 소셜 전용 계정은 `password_hash`가 NULL ([ADR-005](decisions/ADR-005-소셜-로그인.md)) | FR-AUTH-06, FIX-010 |
 | 비밀번호 재설정 | 토큰 원문이 아닌 해시만 저장. 재설정 완료 시 해당 사용자의 `refresh_tokens`를 모두 `revoked_at` 처리 | FR-AUTH-05 |
-| 탈퇴 | `users` 행을 삭제하고 프로필·북마크 등은 `ON DELETE CASCADE`로 함께 삭제. 행동 로그는 `actor_key`로만 연결되어 있어 개인 식별이 불가능해짐. FK가 없는 `email_verifications`(이메일 원문)·`login_attempts`(이메일 HMAC)도 함께 지운다. `users`를 참조하는 FK는 모두 CASCADE 또는 SET NULL이어야 한다(테스트로 확인) | FR-AUTH-04, FIX-012 |
+| 탈퇴 | `users` 행을 삭제하고 프로필·북마크 등은 `ON DELETE CASCADE`로 함께 삭제. 행동 로그는 `actor_key`로만 연결되어 있어 개인 식별이 불가능해짐. FK가 없는 `email_verifications`·`oauth_signup_tickets`(이메일 원문)·`login_attempts`(이메일 HMAC)도 함께 지운다. `user_social_accounts`는 CASCADE로 지워진다. `users`를 참조하는 FK는 모두 CASCADE 또는 SET NULL이어야 한다(테스트로 확인) | FR-AUTH-04, FIX-012 |
 
 > 인증 방식은 JWT Access Token + Refresh Token으로 확정했습니다 ([ADR-004](decisions/ADR-004-인증-JWT.md)). Access Token은 DB에 저장하지 않고, Refresh Token만 해시로 저장합니다. Refresh Token은 재발급할 때마다 새 토큰으로 교체하며, 이미 사용된 토큰이 다시 들어오면 탈취로 보고 같은 `family_id`의 토큰을 모두 폐기합니다.
 
@@ -569,6 +588,7 @@ erDiagram
 - 피부 프로필 변경 이력은 저장하지 않고, 추천 시점의 프로필을 스냅샷으로 보존 (기획서 6.2의 미정 항목)
 - 궁합 배지는 저장하지 않고 요청 시 계산
 - 인증은 JWT Access Token + Refresh Token (ADR-004)
+- 소셜 로그인은 백엔드가 직접 처리하는 Authorization Code + PKCE, 로그인 후에는 기존 JWT 쿠키를 그대로 사용 (ADR-005)
 - 데이터 접근 기술: 대부분 CRUD와 연관관계 조회라 **JPA 유지** (ADR-002 재검토 조건 확인). 트렌드 집계와 리뷰 통계처럼 집계 중심 쿼리는 네이티브 SQL로 작성
 
 **남은 과제**
