@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
@@ -18,6 +18,7 @@ import {
 import type { SkinProfileOptions } from "@/lib/profile/types";
 
 import { AvoidedIngredientStep } from "./steps/AvoidedIngredientStep";
+import { BudgetCategoryStep } from "./steps/BudgetCategoryStep";
 import { ConcernStep } from "./steps/ConcernStep";
 import { SkinTypeStep } from "./steps/SkinTypeStep";
 
@@ -205,11 +206,6 @@ function StepBody({ step, ...props }: StepProps & { step: OnboardingStep }) {
     case 3:
       return <AvoidedIngredientStep {...props} />;
     case 4:
-      return <StepPlaceholder number={step} />;
+      return <BudgetCategoryStep {...props} />;
   }
-  void props;
-}
-
-function StepPlaceholder({ number }: { number: number }): ReactNode {
-  return <p className="text-sm text-muted">{number}단계</p>;
 }
