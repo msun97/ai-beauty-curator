@@ -17,6 +17,7 @@ import {
 } from "@/lib/profile/onboardingDraft";
 import type { SkinProfileOptions } from "@/lib/profile/types";
 
+import { AvoidedIngredientStep } from "./steps/AvoidedIngredientStep";
 import { ConcernStep } from "./steps/ConcernStep";
 import { SkinTypeStep } from "./steps/SkinTypeStep";
 
@@ -202,6 +203,7 @@ function StepBody({ step, ...props }: StepProps & { step: OnboardingStep }) {
     case 2:
       return <ConcernStep {...props} />;
     case 3:
+      return <AvoidedIngredientStep {...props} />;
     case 4:
       return <StepPlaceholder number={step} />;
   }
