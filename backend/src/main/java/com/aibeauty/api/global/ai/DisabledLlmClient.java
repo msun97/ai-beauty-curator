@@ -5,6 +5,6 @@ public class DisabledLlmClient implements LlmClient {
 
 	@Override
 	public LlmResponse complete(LlmRequest request) {
-		throw new LlmException("AI 분석이 꺼져 있음 (app.ai.provider=disabled)", false);
+		throw LlmException.unavailable("AI 분석이 꺼져 있음 (app.ai.provider=disabled)", null);
 	}
 }

@@ -1,0 +1,170 @@
+package com.aibeauty.api.review.application;
+
+import java.sql.Date;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Collection;
+import java.util.List;
+
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
+import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.aibeauty.api.review.analysis.ReviewAnalysisResult;
+import com.aibeauty.api.review.analysis.ReviewSummaryResult;
+
+/**
+ * 리뷰 분석 결과 저장. AI 호출은 오래 걸리므로 트랜잭션 밖에서 하고, 결과 저장만 여기서 짧은 트랜잭션으로 한다.
+ * <p>
+ * 같은 리뷰·같은 프롬프트 버전의 결과는 하나뿐이다 (FR-REV-07). 실패 기록은 나중의 성공으로 덮을 수 있지만, 성공 기록은 덮지 않는다.
+ */
+@Repository
+public class ReviewAnalysisStore {
+
+	static final int MAX_ERROR_MESSAGE = 500;
+
+	private static final String UPSERT_ANALYSIS = """
+			INSERT INTO review_analyses (review_id, prompt_version, model_name, sentiment, status, error_message, analyzed_at)
+			VALUES (?, ?, ?, ?, ?, ?, ?)
+			ON CONFLICT (review_id, prompt_version) DO UPDATE
+			    SET model_name = EXCLUDED.model_name, sentiment = EXCLUDED.sentiment, status = EXCLUDED.status,
+			        error_message = EXCLUDED.error_message, analyzed_at = EXCLUDED.analyzed_at
+			    WHERE review_analyses.status = 'FAILED'
+			RETURNING id
+			""";
+
+	private final JdbcTemplate jdbc;
+	private final NamedParameterJdbcTemplate named;
+
+	public ReviewAnalysisStore(JdbcTemplate jdbc, NamedParameterJdbcTemplate named) {
+		this.jdbc = jdbc;
+		this.named = named;
+	}
+
+	/** 분석 대기 리뷰 (오래된 것부터) */
+	public record PendingReview(long id, String content) {
+	}
+
+	public List<PendingReview> findPending(int limit) {
+		return jdbc.query("SELECT id, content FROM reviews WHERE analysis_status = 'PENDING' ORDER BY id LIMIT ?",
+				(rs, i) -> new PendingReview(rs.getLong("id"), rs.getString("content")), limit);
+	}
+
+	/** 개인정보를 가릴 수 없어 분석에서 뺀 리뷰 (FR-REV-06) */
+	@Transactional
+	public void markExcluded(Collection<Long> reviewIds) {
+		if (!reviewIds.isEmpty()) {
+			named.update("UPDATE reviews SET analysis_status = 'EXCLUDED' WHERE id IN (:ids)",
+					new MapSqlParameterSource("ids", reviewIds));
+		}
+	}
+
+	@Transactional
+	public void saveSuccess(List<ReviewAnalysisResult> results, String promptVersion, String model, Instant analyzedAt) {
+		for (ReviewAnalysisResult result : results) {
+			List<Long> ids = jdbc.query(UPSERT_ANALYSIS, (rs, i) -> rs.getLong(1), result.reviewId(), promptVersion,
+					model, result.sentiment().name(), "SUCCESS", null, Timestamp.from(analyzedAt));
+			// 비어 있으면 이미 성공한 결과가 있다: 그대로 둔다
+			if (!ids.isEmpty()) {
+				long analysisId = ids.getFirst();
+				for (ReviewAnalysisResult.TopicMention topic : result.topics()) {
+					jdbc.update(
+							"INSERT INTO review_analysis_topics (analysis_id, topic, sentiment, evidence_sentence) VALUES (?, ?, ?, ?)",
+							analysisId, topic.topic().name(), topic.sentiment().name(), topic.evidence());
+				}
+				for (ReviewAnalysisResult.ConcernMention concern : result.concerns()) {
+					jdbc.update("""
+							INSERT INTO review_analysis_concerns (analysis_id, concern_id, sentiment)
+							VALUES (?, (SELECT id FROM skin_concerns WHERE code = ?), ?)
+							""", analysisId, concern.concernCode(), concern.sentiment().name());
+				}
+			}
+			jdbc.update("UPDATE reviews SET analysis_status = 'DONE' WHERE id = ?", result.reviewId());
+		}
+	}
+
+	/** 끝내 분석하지 못한 리뷰. 사유에는 리뷰 원문이 없다 */
+	@Transactional
+	public void saveFailure(long reviewId, String reason, String promptVersion, String model, Instant analyzedAt) {
+		String message = reason.length() > MAX_ERROR_MESSAGE ? reason.substring(0, MAX_ERROR_MESSAGE) : reason;
+		jdbc.query(UPSERT_ANALYSIS, (rs, i) -> rs.getLong(1), reviewId, promptVersion, model, null, "FAILED", message,
+				Timestamp.from(analyzedAt));
+		jdbc.update("UPDATE reviews SET analysis_status = 'FAILED' WHERE id = ? AND analysis_status <> 'DONE'", reviewId);
+	}
+
+	/** 요약 입력: 분석 리뷰의 근거 문장 한 줄 */
+	public record AnalyzedMention(long reviewId, LocalDate writtenAt, String topic, String sentiment,
+			String evidence) {
+	}
+
+	/**
+	 * 상품의 최근 분석 리뷰(근거 문장이 있는 것) 중 최대 limit건의 근거 문장. 리뷰 순서는 최신순이다.
+	 */
+	public List<AnalyzedMention> findMentionsForSummary(long productId, String analysisPromptVersion, int limit) {
+		return jdbc.query("""
+				WITH latest AS (
+				    SELECT r.id, r.written_at, a.id AS analysis_id
+				    FROM reviews r
+				    JOIN review_analyses a ON a.review_id = r.id AND a.prompt_version = ? AND a.status = 'SUCCESS'
+				    WHERE r.product_id = ? AND r.analysis_status = 'DONE'
+				      AND EXISTS (SELECT 1 FROM review_analysis_topics t WHERE t.analysis_id = a.id)
+				    ORDER BY r.written_at DESC NULLS LAST, r.id DESC
+				    LIMIT ?
+				)
+				SELECT l.id, l.written_at, t.topic, t.sentiment, t.evidence_sentence
+				FROM latest l
+				JOIN review_analysis_topics t ON t.analysis_id = l.analysis_id
+				WHERE t.evidence_sentence IS NOT NULL
+				ORDER BY l.written_at DESC NULLS LAST, l.id DESC, t.id
+				""", (rs, i) -> {
+			Date writtenAt = rs.getDate("written_at");
+			return new AnalyzedMention(rs.getLong("id"), writtenAt == null ? null : writtenAt.toLocalDate(),
+					rs.getString("topic"), rs.getString("sentiment"), rs.getString("evidence_sentence"));
+		}, analysisPromptVersion, productId, limit);
+	}
+
+	/** 요약 메타 정보: 분석 범위 (FR-REV-04) */
+	public record SummaryScope(long productId, int reviewCount, LocalDate periodStart, LocalDate periodEnd,
+			String promptVersion, String model, Instant analyzedAt) {
+	}
+
+	/** 새 요약을 현재 요약으로 저장한다. 기존 현재 요약은 이력으로 남긴다 */
+	@Transactional
+	public long saveSummary(SummaryScope scope, ReviewSummaryResult summary) {
+		jdbc.update("UPDATE product_review_summaries SET is_current = false WHERE product_id = ? AND is_current",
+				scope.productId());
+		long summaryId = insertSummary(scope, "SUCCESS", true);
+		short lineNo = 1;
+		for (ReviewSummaryResult.Line line : summary.lines()) {
+			long lineId = jdbc.queryForObject(
+					"INSERT INTO review_summary_lines (summary_id, line_no, content) VALUES (?, ?, ?) RETURNING id",
+					Long.class, summaryId, lineNo++, line.text());
+			for (ReviewSummaryResult.Evidence evidence : line.evidences()) {
+				jdbc.update("INSERT INTO review_summary_evidences (summary_line_id, review_id, sentence) VALUES (?, ?, ?)",
+						lineId, evidence.reviewId(), evidence.sentence());
+			}
+		}
+		return summaryId;
+	}
+
+	/** 요약 실패 기록. 현재 요약은 그대로 둔다 (FR-REV-05: 다른 정보는 정상 표시) */
+	@Transactional
+	public void saveFailedSummary(SummaryScope scope) {
+		insertSummary(scope, "FAILED", false);
+	}
+
+	private long insertSummary(SummaryScope scope, String status, boolean current) {
+		return jdbc.queryForObject("""
+				INSERT INTO product_review_summaries (product_id, prompt_version, model_name, analyzed_review_count,
+				                                      review_period_start, review_period_end, status, is_current, analyzed_at)
+				VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+				RETURNING id
+				""", Long.class, scope.productId(), scope.promptVersion(), scope.model(), scope.reviewCount(),
+				scope.periodStart() == null ? null : Date.valueOf(scope.periodStart()),
+				scope.periodEnd() == null ? null : Date.valueOf(scope.periodEnd()), status, current,
+				Timestamp.from(scope.analyzedAt()));
+	}
+}

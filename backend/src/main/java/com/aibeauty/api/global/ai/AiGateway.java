@@ -60,13 +60,13 @@ public class AiGateway {
 	 */
 	public LlmResponse call(JobType job, LlmRequest request) {
 		if (properties.provider() == AiProperties.Provider.DISABLED) {
-			throw new LlmException("AI 분석이 꺼져 있음 (app.ai.provider=disabled)", false);
+			throw LlmException.unavailable("AI 분석이 꺼져 있음 (app.ai.provider=disabled)", null);
 		}
 		BigDecimal spent = monthToDateCost();
 		if (spent.compareTo(properties.monthlyBudgetUsd()) >= 0) {
 			log.warn("AI 월 비용 상한 초과로 호출하지 않음: job={}, spent={} USD, budget={} USD", job, spent,
 					properties.monthlyBudgetUsd());
-			throw new LlmException("이번 달 AI 비용 상한 초과", false);
+			throw LlmException.unavailable("이번 달 AI 비용 상한 초과", null);
 		}
 		LlmResponse response;
 		try {

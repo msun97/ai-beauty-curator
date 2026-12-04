@@ -89,7 +89,7 @@ public class ClaudeLlmClient implements LlmClient {
 			return client.beta().messages().create(params);
 		}
 		catch (UnauthorizedException | PermissionDeniedException e) {
-			throw new LlmException("AI API 인증 실패 (" + e.statusCode() + ")", false, e);
+			throw LlmException.unavailable("AI API 인증 실패 (" + e.statusCode() + ")", e);
 		}
 		catch (BadRequestException e) {
 			throw new LlmException("AI API 요청 오류 (400)", false, e);
