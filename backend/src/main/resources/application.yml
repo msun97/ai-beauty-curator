@@ -110,6 +110,19 @@ app:
     from: ${MAIL_FROM:${MAIL_USERNAME:}} # Gmail SMTP는 로그인한 계정 주소와 같아야 함
     from-name: pickly
     async: true                         # 커밋 후 메일 전용 스레드에서 발송 (FIX-015). 테스트 프로필만 false
+  ai:                                   # 리뷰 분석 AI 호출 (FR-REV-02~07, NFR-AI-04). 사용자 요청 중에는 호출하지 않는다
+    provider: ${AI_PROVIDER:disabled}   # claude(실제 호출) | disabled(호출 안 함). 꺼져 있어도 다른 기능은 정상 동작
+    api-key: ${ANTHROPIC_API_KEY:}      # 운영은 환경 변수로만 주입. 로컬은 backend/.env.local
+    model: ${AI_MODEL:claude-opus-5-5}
+    effort: low                         # 분류·요약이라 낮게 시작
+    timeout: 120s
+    max-tokens: 16000
+    max-attempts: 3                     # 첫 시도 + 재시도 2회 (FR-REV-05)
+    monthly-budget-usd: ${AI_MONTHLY_BUDGET_USD:20}
+    prices:                             # 100만 토큰당 USD. 거절 시 다른 모델이 답할 수 있어 함께 적는다
+      "[claude-opus-5-5]": { input: 4.00, output: 20.00 }
+      "[claude-opus-5]":   { input: 5.00, output: 25.00 }
+      "[claude-opus-4-8]": { input: 5.00, output: 25.00 }
   trend:
     collection:                         # 외부 관심도 수집: 네이버 데이터랩 검색어 트렌드 (FR-TRD-06, docs/trend.md)
       client-id: ${NAVER_CLIENT_ID:}      # 비우면 수집을 건너뛴다 (경고 로그만)

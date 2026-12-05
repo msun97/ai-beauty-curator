@@ -95,6 +95,10 @@ cd frontend && npm run lint && npm test && npm run build
 | `RATE_LIMIT_TRUSTED_PROXIES` | backend | 요청 횟수 제한에서 IP를 고를 때 믿을 앞단 프록시 수. **배포 구조에 맞게 꼭 설정** (0이면 모든 사용자가 프록시 IP 하나로 묶여 함께 제한됨) | `0` |
 | `RATE_LIMIT_ENABLED` | backend | 요청 횟수 제한 켜기/끄기 (장애 시 비상용) | `true` |
 | `NAVER_CLIENT_ID` / `NAVER_CLIENT_SECRET` | backend | 네이버 데이터랩 검색어 트렌드 API 키 (주 1회 외부 관심도 수집). 비우면 수집을 건너뜀 | 없음 |
+| `AI_PROVIDER` | backend | 리뷰 분석 AI 호출 (`claude`: 실제 호출, `disabled`: 호출 안 함). 꺼져 있어도 다른 기능은 정상 동작 | `disabled` |
+| `ANTHROPIC_API_KEY` | backend | Claude API 키 (`AI_PROVIDER=claude`일 때 필수) | 없음 |
+| `AI_MODEL` | backend | 리뷰 분석 모델 ID | `claude-opus-5-5` |
+| `AI_MONTHLY_BUDGET_USD` | backend | 월 AI 호출 비용 상한(USD). 넘으면 새 분석을 멈춤 | `20` |
 | `API_BASE_URL` | frontend | 백엔드 주소 (서버 컴포넌트 호출, `/api/**` 프록시 대상) | `http://localhost:8090` |
 | `SITE_URL` | frontend | 사이트 주소. 공유 미리보기(og:image·og:url)를 전체 주소로 만들 때 기준. **배포 때 실제 주소로 설정**, 미리 만들어 두는 페이지(홈·검색 등)에 쓰이도록 빌드 때도 설정 (없으면 Vercel 주소 → 로컬 주소) | `http://localhost:3100` |
 
