@@ -192,8 +192,7 @@ export function ProductResults({
 
 /** 배지와 이유 한 줄을 붙인 제품 카드 */
 function BadgedCard({ product, badge }: { product: ProductCardData; badge: CompatBadge | undefined }) {
-  const parts = compatCardParts(badge);
-  return <ProductCard product={product} badge={parts.badge} note={parts.reason} />;
+  return <ProductCard product={product} {...compatCardParts(badge)} />;
 }
 
 type EmptyProductsProps = {

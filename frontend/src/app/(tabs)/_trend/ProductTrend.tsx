@@ -139,7 +139,7 @@ function FeedCard({ item, badge }: { item: TrendProduct; badge: CompatBadgeData 
       badge={parts.badge}
       note={
         <>
-          {parts.reason}
+          {parts.note}
           <p className="flex items-center gap-1.5 text-xs text-muted">
             <span className="font-bold text-brand-dark">{item.rank.rank}위</span>
             <RankMoveMark rank={item.rank} />

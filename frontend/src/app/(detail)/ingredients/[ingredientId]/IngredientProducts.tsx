@@ -3,10 +3,14 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useTransition } from "react";
 
+import { compatCardParts } from "@/components/product/CompatBadge";
+import { CompatNotice } from "@/components/product/CompatNotice";
 import { ProductCard } from "@/components/product/ProductCard";
+import { useCompatBadges } from "@/components/product/useCompatBadges";
 import { useProductPages } from "@/components/product/useProductPages";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
+import type { BadgeState } from "@/lib/compat/badgeState";
 import { formatCount } from "@/lib/format";
 import { ingredientApi } from "@/lib/ingredient/ingredientApi";
 import type { Page, ProductCard as ProductCardData, ProductSort } from "@/lib/search/types";
@@ -24,19 +28,37 @@ type IngredientProductsProps = {
   productCount: number;
   sort: ProductSort;
   initial: Page<ProductCardData>;
+  /** 첫 페이지 궁합 배지 (서버에서 받음) */
+  badgeState: BadgeState;
+  /** 서버가 배지를 물어본 상품 */
+  badgeIds: number[];
 };
 
 /**
  * 이 성분이 들어간 제품 (FR-ING-01). 정렬은 주소(?sort=)에 담아 뒤로 가기·공유해도 같게 보인다.
  * 아래로 내리면 다음 페이지를 이어 불러온다 (검색 제품 탭과 같은 useProductPages).
- * 궁합 배지는 5주차 궁합 API가 생기면 카드에 붙인다.
+ * 로그인하고 프로필이 있으면 카드마다 궁합 배지와 이유 한 줄을 붙인다 (FR-TRD-05).
  */
-export function IngredientProducts({ ingredientId, name, productCount, sort, initial }: IngredientProductsProps) {
+export function IngredientProducts({
+  ingredientId,
+  name,
+  productCount,
+  sort,
+  initial,
+  badgeState,
+  badgeIds,
+}: IngredientProductsProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
   const { items, hasNext, loadingMore, loadError, loadMore, sentinel } = useProductPages(initial, (page) =>
     ingredientApi.products(ingredientId, sort, page),
+  );
+
+  const badges = useCompatBadges(
+    badgeState,
+    badgeIds,
+    items.map((p) => p.id),
   );
 
   function changeSort(next: ProductSort) {
@@ -68,10 +90,13 @@ export function IngredientProducts({ ingredientId, name, productCount, sort, ini
               </Chip>
             ))}
           </div>
+          {badgeState.kind !== "ready" && badgeState.kind !== "unavailable" && (
+            <CompatNotice gate={badgeState.kind} returnTo={sort === "POPULAR" ? pathname : `${pathname}?sort=${sort}`} className="mt-3" />
+          )}
           <ul className={`mt-3 flex flex-col gap-3 transition-opacity ${pending ? "opacity-50" : ""}`}>
             {items.map((product) => (
               <li key={product.id}>
-                <ProductCard product={product} />
+                <ProductCard product={product} {...compatCardParts(badges[product.id])} />
               </li>
             ))}
           </ul>

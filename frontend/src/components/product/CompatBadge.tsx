@@ -25,10 +25,10 @@ export function CompatBadge({ code, label, large = false }: CompatBadgeProps) {
  * 이유는 "궁합:" 이라고 화면 읽기 프로그램에 알려 순위 근거 등 다른 줄과 구분한다.
  */
 export function compatCardParts(badge: CompatBadgeData | undefined) {
-  if (!badge) return { badge: undefined, reason: undefined };
+  if (!badge) return { badge: undefined, note: undefined };
   return {
     badge: <CompatBadge code={badge.badge.code} label={badge.badge.label} />,
-    reason: (
+    note: (
       <p className="line-clamp-1 text-xs text-ink">
         <span className="sr-only">궁합 이유: </span>
         {badge.reason}
