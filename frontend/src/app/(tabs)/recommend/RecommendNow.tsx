@@ -8,17 +8,26 @@ import { Icon } from "@/components/ui/Icon";
 import { TraceId } from "@/components/ui/TraceId";
 import { ApiError, describeError, type ErrorDisplay } from "@/lib/api/errors";
 import { requestRecommendation } from "@/lib/recommend/recommendApi";
+import { toast } from "@/lib/toast";
 
 import { RecommendSkeleton } from "./RecommendSkeleton";
 
 /** 다시 불러오면 서버 화면이 알맞은 안내(프로필 입력·동의)를 보여주는 실패 */
 const GATE_CODES = new Set(["SKIN_PROFILE_NOT_FOUND", "SKIN_DATA_CONSENT_REQUIRED"]);
 
-/**
- * 지금 프로필로 새로 추천받고 화면을 다시 불러온다 (FR-REC-03).
- * auto면 처음 그릴 때 바로 추천받는다 (아직 추천받은 적이 없을 때). 실패하면 이유와 다시 시도 버튼을 보여준다.
- */
-export function RecommendNow({ category, auto = false }: { category: string | null; auto?: boolean }) {
+type RecommendNowProps = {
+  category: string | null;
+  /**
+   * - auto: 처음 그릴 때 바로 추천받는다 (아직 추천받은 적이 없을 때). 실패하면 이유와 다시 시도 버튼
+   * - primary: 큰 "다시 추천받기" 버튼 (프로필·기준이 바뀌었을 때)
+   * - compact: 글자 버튼 (추천받은 시각 옆)
+   */
+  mode: "auto" | "primary" | "compact";
+};
+
+/** 지금 프로필로 새로 추천받고 화면을 다시 불러온다 (FR-REC-03). 버튼에서 실패하면 토스트로 알린다 */
+export function RecommendNow({ category, mode }: RecommendNowProps) {
+  const auto = mode === "auto";
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<ErrorDisplay | null>(null);
@@ -34,7 +43,8 @@ export function RecommendNow({ category, auto = false }: { category: string | nu
           router.refresh();
           return;
         }
-        setError(describeError(e));
+        if (auto) setError(describeError(e));
+        else toast.error(e);
         return;
       }
       router.refresh();
@@ -69,9 +79,22 @@ export function RecommendNow({ category, auto = false }: { category: string | nu
     );
   }
 
+  if (mode === "primary") {
+    return (
+      <Button loading={pending} onClick={run} className="w-full">
+        다시 추천받기
+      </Button>
+    );
+  }
   return (
-    <Button variant="secondary" loading={pending} onClick={run}>
-      다시 추천받기
-    </Button>
+    <button
+      type="button"
+      onClick={run}
+      disabled={pending}
+      aria-busy={pending || undefined}
+      className="inline-flex min-h-11 shrink-0 items-center gap-1 text-sm font-bold text-brand focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50"
+    >
+      {pending ? "추천받는 중…" : "다시 추천받기"}
+    </button>
   );
 }

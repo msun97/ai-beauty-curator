@@ -8,9 +8,10 @@ import { TraceId } from "@/components/ui/TraceId";
 import { describeError } from "@/lib/api/errors";
 import { loginPath } from "@/lib/auth/nextPath";
 import { EDIT_PATH, ONBOARDING_PATH } from "@/lib/profile/paths";
-import { emptyText } from "@/lib/recommend/display";
+import { computedAtText, emptyText, staleNotice } from "@/lib/recommend/display";
 import { loadLatestRecommendation } from "@/lib/recommend/recommend.server";
 import { recommendPath } from "@/lib/recommend/paths";
+import type { Recommendation } from "@/lib/recommend/types";
 
 import { ExclusionNotice } from "./ExclusionNotice";
 import { RecommendList } from "./RecommendList";
@@ -49,26 +50,60 @@ export async function RecommendBody({ category }: { category: string | null }) {
       );
     }
     case "none":
-      return <RecommendNow category={category} auto />;
+      return <RecommendNow category={category} mode="auto" />;
     case "ready": {
-      const { exclusion, items } = state.recommendation;
-      if (items.length === 0) {
-        const empty = emptyText(exclusion);
-        return (
-          <>
-            <ExclusionNotice exclusion={exclusion} />
-            <Panel icon="info" title={empty.title} description={empty.description} />
-          </>
-        );
-      }
+      const { recommendation } = state;
+      const { exclusion, items } = recommendation;
+      const empty = items.length === 0 ? emptyText(exclusion) : null;
       return (
         <>
+          <RecommendStatus recommendation={recommendation} category={category} />
           <ExclusionNotice exclusion={exclusion} />
-          <RecommendList items={items} />
+          {empty ? (
+            <Panel icon="info" title={empty.title} description={empty.description} />
+          ) : (
+            <RecommendList items={items} />
+          )}
+          <p className="mx-screen mt-6 flex items-start gap-1.5 rounded-md bg-surface-muted px-4 py-3 text-xs text-muted">
+            <Icon name="info" size={14} className="mt-0.5 shrink-0" />
+            {recommendation.disclaimer}
+          </p>
         </>
       );
     }
   }
+}
+
+/**
+ * 추천받은 시각과 다시 추천받기. 프로필(선호·기피 성분 포함)이나 추천 기준이 바뀌었으면
+ * 그 사실을 알리고 큰 버튼으로 다시 추천받기를 권한다 (FR-PRF-04, FR-ADM-08).
+ */
+function RecommendStatus({ recommendation, category }: { recommendation: Recommendation; category: string | null }) {
+  const stale = staleNotice(recommendation);
+  const computedAt = computedAtText(recommendation.createdAt);
+  if (stale) {
+    return (
+      <section role="status" className="mx-screen mt-4 rounded-md bg-brand-tint px-4 py-4">
+        <h2 className="flex items-center gap-1.5 text-sm font-bold text-ink">
+          <Icon name="info" size={16} className="shrink-0 text-brand" />
+          {stale.title}
+        </h2>
+        <p className="mt-1 text-sm text-muted">
+          {stale.description}
+          {computedAt && <span className="block text-xs">{computedAt}</span>}
+        </p>
+        <div className="mt-3">
+          <RecommendNow category={category} mode="primary" />
+        </div>
+      </section>
+    );
+  }
+  return (
+    <div className="mx-screen mt-3 flex items-center justify-between gap-2">
+      <p className="text-xs text-muted">{computedAt}</p>
+      <RecommendNow category={category} mode="compact" />
+    </div>
+  );
 }
 
 /** 추천 자리를 대신하는 안내 상자 */
