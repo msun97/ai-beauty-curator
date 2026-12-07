@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { CompatBadge } from "@/components/product/CompatBadge";
+import { compatCardParts } from "@/components/product/CompatBadge";
 import { CompatNotice } from "@/components/product/CompatNotice";
 import { ProductCard } from "@/components/product/ProductCard";
 import type { BadgeState } from "@/lib/compat/badgeState";
@@ -132,13 +132,14 @@ function RankCard({ item }: { item: TrendProduct }) {
 
 function FeedCard({ item, badge }: { item: TrendProduct; badge: CompatBadgeData | undefined }) {
   const reasons = growthReasons(item.rank);
+  const parts = compatCardParts(badge);
   return (
     <ProductCard
       product={item.product}
-      badge={badge && <CompatBadge code={badge.badge.code} label={badge.badge.label} />}
+      badge={parts.badge}
       note={
         <>
-          {badge && <p className="line-clamp-1 text-xs text-ink">{badge.reason}</p>}
+          {parts.reason}
           <p className="flex items-center gap-1.5 text-xs text-muted">
             <span className="font-bold text-brand-dark">{item.rank.rank}위</span>
             <RankMoveMark rank={item.rank} />
