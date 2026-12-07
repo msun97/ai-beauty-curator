@@ -144,7 +144,12 @@ function FactorItem({ factor, share }: { factor: CompatFactor; share: number | u
         <div className="flex items-center justify-between gap-2">
           <strong className="text-base text-ink">
             {meta?.label ?? factor.factor}
-            {share !== undefined && <span className="ml-1.5 text-xs font-normal text-muted">비중 {share}%</span>}
+            {share !== undefined && (
+              <>
+                {" "}
+                <span className="ml-1 text-xs font-normal text-muted">비중 {share}%</span>
+              </>
+            )}
           </strong>
           <span className={`shrink-0 rounded-sm px-2 py-0.5 text-2xs font-bold ${LEVEL_TONE[level]}`}>
             {level === "off" ? "반영 안 함" : `${Math.round(factor.score)}점`}
