@@ -3,6 +3,8 @@ package com.aibeauty.api.compare.application;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -78,6 +80,34 @@ public class CompareListService {
 		return list(userId);
 	}
 
+	/**
+	 * 로그인 직후 브라우저에 있던 비회원 목록을 계정으로 옮긴다.
+	 * 계정에 이미 담긴 상품을 먼저 두고, 남은 자리만큼 비회원 목록 순서대로 채운다.
+	 * 이미 담긴 상품은 건너뛰고, 없거나 숨긴 상품·자리가 없어 못 담은 상품은 notAdded로 돌려준다.
+	 * 같은 시각에 여러 개를 넣으므로 비회원 목록 순서를 지키도록 1마이크로초씩 늦춘다.
+	 */
+	@Transactional
+	public MergeResult merge(long userId, List<Long> guestProductIds) {
+		lockUser(userId);
+		removeHidden(userId);
+		int free = MAX_ITEMS - count(userId);
+		Instant now = clock.instant();
+		List<Long> notAdded = new ArrayList<>();
+		int added = 0;
+		for (long productId : new LinkedHashSet<>(guestProductIds)) {
+			if (contains(userId, productId)) {
+				continue;
+			}
+			if (added >= free || !isActive(productId)) {
+				notAdded.add(productId);
+				continue;
+			}
+			insert(userId, productId, now.plusNanos(1_000L * added));
+			added++;
+		}
+		return new MergeResult(list(userId), notAdded);
+	}
+
 	/** 빼기. 없어도 결과는 같다 */
 	@Transactional
 	public void remove(long userId, long productId) {
@@ -132,6 +162,10 @@ public class CompareListService {
 	}
 
 	public record Item(ProductCard product, Instant addedAt) {
+	}
+
+	/** @param notAdded 없거나 숨긴 상품, 자리가 없어 못 담은 상품 (보낸 순서대로) */
+	public record MergeResult(CompareList list, List<Long> notAdded) {
 	}
 
 	/** @param items 담은 순서대로 */
