@@ -126,6 +126,23 @@ public class ReviewAnalysisStore {
 		}, analysisPromptVersion, productId, limit);
 	}
 
+	/**
+	 * 요약을 새로 만들어야 하는 상품: 마지막 요약 시도(성공·실패 모두) 뒤에 분석이 끝난 리뷰가 있는 상품. 요약을 시도한 적 없으면 분석된 리뷰가 있기만 하면 된다.
+	 * 실패한 요약은 새 리뷰가 분석될 때까지 다시 시도하지 않는다 (같은 입력으로 비용만 반복되지 않게).
+	 */
+	public List<Long> findProductsNeedingSummary(String analysisPromptVersion, String summaryPromptVersion) {
+		return jdbc.queryForList("""
+				SELECT DISTINCT r.product_id
+				FROM reviews r
+				JOIN review_analyses a ON a.review_id = r.id AND a.prompt_version = ? AND a.status = 'SUCCESS'
+				WHERE r.analysis_status = 'DONE'
+				  AND a.analyzed_at > COALESCE((SELECT max(s.analyzed_at) FROM product_review_summaries s
+				                                WHERE s.product_id = r.product_id AND s.prompt_version = ?),
+				                               '-infinity'::timestamptz)
+				ORDER BY r.product_id
+				""", Long.class, analysisPromptVersion, summaryPromptVersion);
+	}
+
 	/** 요약 메타 정보: 분석 범위 (FR-REV-04) */
 	public record SummaryScope(long productId, int reviewCount, LocalDate periodStart, LocalDate periodEnd,
 			String promptVersion, String model, Instant analyzedAt) {
