@@ -135,14 +135,14 @@
 
 | API | 하는 일 |
 |---|---|
-| `PUT /api/users/me/recommendation-feedbacks/{productId}` | 남기기·바꾸기. body `{ "feedback": "INTERESTED" \| "NOT_INTERESTED", "recommendationItemId": 123 }` (항목 ID는 생략 가능). 남은 피드백을 돌려준다 |
+| `PUT /api/users/me/recommendation-feedbacks/{productId}` | 남기기·바꾸기. body `{ "feedback": "INTERESTED" \| "NOT_INTERESTED", "recommendationId": 45 }` (추천 ID는 생략 가능). 남은 피드백을 돌려준다 |
 | `DELETE /api/users/me/recommendation-feedbacks/{productId}` | 취소 (204). "관심 없어요" 되돌리기도 이것. 없어도 결과는 같다 |
 | `GET /api/users/me/recommendation-feedbacks?feedback=NOT_INTERESTED&page=0&size=20` | 내 피드백 목록 (최근 것부터, 상품 카드 포함). `feedback`을 빼면 둘 다 |
 
 - 코드: `RecommendationFeedbackService`, `RecommendationFeedbackController`, 테스트 `RecommendationFeedbackApiIntegrationTest`.
 - 같은 피드백을 다시 남기면 그대로 둔다(시각도 그대로). 반대로 바꾸면 피드백과 시각을 바꾼다. 동시에 와도 마지막 것 하나만 남는다 (`ON CONFLICT`).
 - 없거나 숨긴 상품은 404 `NOT_FOUND`. 목록에서는 그 뒤 숨겨진 상품을 뺀다 (피드백은 남아 있어 다시 노출되면 계속 적용).
-- `recommendationItemId`는 **본인 추천의 같은 상품 항목일 때만** 연결하고, 아니면 연결 없이 저장한다. 추천은 최근 10회분만 남아(6장) 화면을 보는 사이 항목이 지워졌을 수 있는데, 그때도 피드백은 남아야 하기 때문이다.
+- `recommendationId`(피드백을 누른 추천 결과)가 **본인 추천이고 그 안에 이 상품이 있을 때만** 그 항목에 연결하고, 아니면 연결 없이 저장한다. 화면은 추천 응답의 `id`를 보낸다. 추천은 최근 10회분만 남아(6장) 화면을 보는 사이 항목이 지워졌을 수 있는데, 그때도 피드백은 남아야 하기 때문이다.
 - 피드백은 피부 정보가 아니라 **동의 확인을 하지 않고**, 동의를 철회해도 지우지 않는다. 연결된 추천이 지워지면 연결만 끊긴다(`ON DELETE SET NULL`). 탈퇴하면 함께 지워진다.
 - "관심 없어요"는 **다음 추천부터** 빠진다(5장). 저장된 추천은 고치지 않고(FR-REC-07), `profileChanged`도 바꾸지 않는다. 화면이 "다음 추천부터 빠져요"와 다시 추천받기를 안내한다.
 - "관심 있어요"는 저장만 한다. 추천 점수와 트렌드 산정에 쓰는 것은 이후 규칙 버전에서 정한다.

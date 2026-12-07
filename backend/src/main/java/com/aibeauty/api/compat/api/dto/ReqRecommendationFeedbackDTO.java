@@ -8,9 +8,9 @@ import jakarta.validation.constraints.NotNull;
  * 추천 피드백 남기기 (FR-REC-06).
  *
  * @param feedback INTERESTED | NOT_INTERESTED
- * @param recommendationItemId 피드백을 누른 추천 항목 (생략 가능, 본인 추천의 같은 상품 항목일 때만 연결)
+ * @param recommendationId 피드백을 누른 추천 결과의 ID (생략 가능, 본인 추천에 이 상품이 있을 때만 그 항목에 연결)
  */
 public record ReqRecommendationFeedbackDTO(
 		@NotNull(message = "관심 있어요 또는 관심 없어요를 골라 주세요.") FeedbackType feedback,
-		Long recommendationItemId) {
+		Long recommendationId) {
 }

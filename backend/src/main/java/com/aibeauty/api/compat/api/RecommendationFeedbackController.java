@@ -53,7 +53,7 @@ public class RecommendationFeedbackController {
 	public ResRecommendationFeedbackDTO give(@AuthenticationPrincipal Jwt jwt, @PathVariable long productId,
 			@Valid @RequestBody ReqRecommendationFeedbackDTO request) {
 		return ResRecommendationFeedbackDTO
-			.from(feedbackService.give(userId(jwt), productId, request.feedback(), request.recommendationItemId()));
+			.from(feedbackService.give(userId(jwt), productId, request.feedback(), request.recommendationId()));
 	}
 
 	/** 취소 ("관심 없어요" 되돌리기). 없어도 204 */
