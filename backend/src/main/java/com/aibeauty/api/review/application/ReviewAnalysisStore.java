@@ -164,6 +164,22 @@ public class ReviewAnalysisStore {
 				""", Long.class, analysisPromptVersion, summaryPromptVersion);
 	}
 
+	/**
+	 * 마지막 요약 시도가 실패한 상품 (FR-ADM-07 재분석). 주기 실행은 새 리뷰가 분석될 때까지 이 상품을 다시 요약하지 않으므로, 관리자가 재분석을 요청할 때
+	 * 함께 다시 시도한다.
+	 */
+	public List<Long> findProductsWithFailedSummary(String summaryPromptVersion) {
+		return jdbc.queryForList("""
+				SELECT product_id
+				FROM (SELECT DISTINCT ON (product_id) product_id, status
+				      FROM product_review_summaries
+				      WHERE prompt_version = ?
+				      ORDER BY product_id, analyzed_at DESC, id DESC) latest
+				WHERE status = 'FAILED'
+				ORDER BY product_id
+				""", Long.class, summaryPromptVersion);
+	}
+
 	/** 요약 메타 정보: 분석 범위 (FR-REV-04) */
 	public record SummaryScope(long productId, int reviewCount, LocalDate periodStart, LocalDate periodEnd,
 			String promptVersion, String model, Instant analyzedAt) {
