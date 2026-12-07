@@ -11,6 +11,7 @@ import { EDIT_PATH, ONBOARDING_PATH } from "@/lib/profile/paths";
 import { loadLatestRecommendation } from "@/lib/recommend/recommend.server";
 import { recommendPath } from "@/lib/recommend/paths";
 
+import { RecommendList } from "./RecommendList";
 import { RecommendNow } from "./RecommendNow";
 
 /**
@@ -48,16 +49,7 @@ export async function RecommendBody({ category }: { category: string | null }) {
     case "none":
       return <RecommendNow category={category} auto />;
     case "ready":
-      // 추천 카드는 다음 단계에서 그린다
-      return (
-        <ol className="mt-5 flex flex-col gap-2 px-screen">
-          {state.recommendation.items.map((item) => (
-            <li key={item.product.id} className="text-sm">
-              {item.rank}. {item.product.brandName} {item.product.name}
-            </li>
-          ))}
-        </ol>
-      );
+      return <RecommendList items={state.recommendation.items} />;
   }
 }
 
