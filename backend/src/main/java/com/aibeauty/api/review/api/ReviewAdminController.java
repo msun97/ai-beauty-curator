@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -19,6 +20,7 @@ import org.springframework.web.multipart.MultipartFile;
 import com.aibeauty.api.global.error.BusinessException;
 import com.aibeauty.api.review.api.dto.ReqReviewImportDTO;
 import com.aibeauty.api.review.api.dto.ResReviewAnalysisRetryDTO;
+import com.aibeauty.api.review.api.dto.ResReviewAnalysisStatusDTO;
 import com.aibeauty.api.review.api.dto.ResReviewImportDTO;
 import com.aibeauty.api.review.application.ReviewAnalysisRunner;
 import com.aibeauty.api.review.application.ReviewImportService;
@@ -63,6 +65,13 @@ public class ReviewAdminController {
 	@ResponseStatus(HttpStatus.ACCEPTED)
 	public ResReviewAnalysisRetryDTO retryFailed() {
 		return new ResReviewAnalysisRetryDTO(analysisRunner.retryFailed());
+	}
+
+	/** 실행 중인지, 분석 상태별 리뷰 수, 마지막 실행 결과 */
+	@GetMapping("/analysis/status")
+	public ResReviewAnalysisStatusDTO analysisStatus() {
+		return ResReviewAnalysisStatusDTO.of(analysisRunner.isRunning(), analysisRunner.reviewCounts(),
+				analysisRunner.lastRun().orElse(null));
 	}
 
 	/** UTF-8이 아니면(엑셀 기본 저장 등) 글자가 깨진 채 저장되지 않게 거절한다 */

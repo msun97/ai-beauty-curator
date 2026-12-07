@@ -95,6 +95,21 @@ public class ReviewAnalysisStore {
 		jdbc.update("UPDATE reviews SET analysis_status = 'FAILED' WHERE id = ? AND analysis_status <> 'DONE'", reviewId);
 	}
 
+	/** 분석 상태별 리뷰 수 (관리자 확인용) */
+	public record StatusCounts(long pending, long done, long failed, long excluded) {
+	}
+
+	public StatusCounts countByStatus() {
+		return jdbc.queryForObject("""
+				SELECT count(*) FILTER (WHERE analysis_status = 'PENDING')  AS pending,
+				       count(*) FILTER (WHERE analysis_status = 'DONE')     AS done,
+				       count(*) FILTER (WHERE analysis_status = 'FAILED')   AS failed,
+				       count(*) FILTER (WHERE analysis_status = 'EXCLUDED') AS excluded
+				FROM reviews
+				""", (rs, i) -> new StatusCounts(rs.getLong("pending"), rs.getLong("done"), rs.getLong("failed"),
+				rs.getLong("excluded")));
+	}
+
 	/** 분석에 실패한 리뷰를 모두 대기로 돌린다 (FR-ADM-07 재분석). 실패 기록은 다음 성공이 덮는다 */
 	@Transactional
 	public int requeueFailed() {

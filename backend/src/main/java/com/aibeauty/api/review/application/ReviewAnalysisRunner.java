@@ -3,8 +3,10 @@ package com.aibeauty.api.review.application;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.concurrent.Executor;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,6 +43,8 @@ public class ReviewAnalysisRunner {
 	private final Clock clock;
 	private final int maxBatchesPerRun;
 	private final AtomicBoolean running = new AtomicBoolean(false);
+	/** 마지막 실행 결과. 메모리에만 두므로 서버를 다시 켜면 비어 있다 (리뷰별 결과·비용은 DB에 남는다) */
+	private final AtomicReference<RunResult> lastRun = new AtomicReference<>();
 
 	public ReviewAnalysisRunner(ReviewAnalysisService analysisService, ReviewSummaryService summaryService,
 			ReviewAnalysisStore store, @Qualifier(AiAsyncConfig.AI_EXECUTOR) Executor executor, Clock clock,
@@ -116,6 +120,14 @@ public class ReviewAnalysisRunner {
 		return running.get();
 	}
 
+	public Optional<RunResult> lastRun() {
+		return Optional.ofNullable(lastRun.get());
+	}
+
+	public ReviewAnalysisStore.StatusCounts reviewCounts() {
+		return store.countByStatus();
+	}
+
 	private void runGuarded() {
 		try {
 			run();
@@ -181,6 +193,7 @@ public class ReviewAnalysisRunner {
 
 		RunResult result = new RunResult(startedAt, clock.instant(), batches, done, failed, excluded, pending,
 				stopReason, created, summaryFailed);
+		lastRun.set(result);
 		log.info("리뷰 분석 실행 완료: {}", result);
 		return result;
 	}
