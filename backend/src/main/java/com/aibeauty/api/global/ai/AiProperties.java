@@ -2,6 +2,7 @@ package com.aibeauty.api.global.ai;
 
 import java.math.BigDecimal;
 import java.time.Duration;
+import java.util.List;
 import java.util.Map;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
@@ -16,6 +17,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param timeout 호출 하나의 제한 시간
  * @param maxTokens 응답 최대 토큰
  * @param maxAttempts 작업 하나의 최대 시도 횟수 (첫 시도 포함, FR-REV-05의 재시도 2회 = 3)
+ * @param retryDelays 일시적 오류 뒤 다시 보내기 전 대기 시간 (실패한 시도 순서대로, 모자라면 마지막 값). {@link RetryBackoff} 참고
  * @param monthlyBudgetUsd 월 AI 호출 비용 상한 (USD, 서비스 시간대 기준 달). 넘으면 새 호출을 하지 않는다 (NFR-AI-04)
  * @param prices 모델별 100만 토큰당 가격 (USD). 응답한 모델이 목록에 없으면 가장 비싼 가격으로 계산한다
  */
@@ -28,6 +30,7 @@ public record AiProperties(
 		Duration timeout,
 		int maxTokens,
 		int maxAttempts,
+		List<Duration> retryDelays,
 		BigDecimal monthlyBudgetUsd,
 		Map<String, Price> prices) {
 
@@ -58,6 +61,8 @@ public record AiProperties(
 		if (maxAttempts <= 0) {
 			maxAttempts = 3;
 		}
+		retryDelays = retryDelays == null ? List.of(Duration.ofSeconds(2), Duration.ofSeconds(8))
+				: List.copyOf(retryDelays);
 		if (monthlyBudgetUsd == null) {
 			monthlyBudgetUsd = new BigDecimal("20");
 		}

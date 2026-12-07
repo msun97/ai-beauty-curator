@@ -21,7 +21,7 @@ class AiGatewayDisabledTest {
 		LlmClient client = mock(LlmClient.class);
 		JdbcTemplate jdbc = mock(JdbcTemplate.class);
 		AiProperties properties = new AiProperties(AiProperties.Provider.DISABLED, null, null, null, null, 0, 0, null,
-				null);
+				null, null);
 		AiGateway gateway = new AiGateway(client, properties, jdbc, Clock.systemUTC());
 
 		assertThatThrownBy(() -> gateway.call(AiGateway.JobType.REVIEW_ANALYSIS,

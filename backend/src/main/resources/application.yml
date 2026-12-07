@@ -119,6 +119,7 @@ app:
     timeout: 120s
     max-tokens: 16000
     max-attempts: 3                     # 첫 시도 + 재시도 2회 (FR-REV-05)
+    retry-delays: 2s, 8s                # 429·5xx·시간 초과 뒤 다시 보내기 전 대기. Retry-After가 더 길면 그 값 (최대 60초)
     monthly-budget-usd: ${AI_MONTHLY_BUDGET_USD:20}
     prices:                             # 100만 토큰당 USD. 거절 시 다른 모델이 답할 수 있어 함께 적는다
       "[claude-opus-5-5]": { input: 4.00, output: 20.00 }
