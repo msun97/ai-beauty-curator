@@ -3,11 +3,13 @@ import { Icon } from "@/components/ui/Icon";
 import { TraceId } from "@/components/ui/TraceId";
 import { describeError } from "@/lib/api/errors";
 import { loadBadgeState } from "@/lib/compat/badges.server";
+import { loadMyPreferences } from "@/lib/search/preferences.server";
 import { getTrendIngredients, getTrendProducts } from "@/lib/trend/getTrend";
 import { trendPagePath } from "@/lib/trend/paths";
 import type { TrendIngredient, TrendPage, TrendProduct, TrendTab } from "@/lib/trend/types";
 
 import { BasisNotice } from "./BasisNotice";
+import { IngredientTrend } from "./IngredientTrend";
 import { ProductTrend } from "./ProductTrend";
 
 type Loaded =
@@ -61,16 +63,11 @@ export async function TrendBody({ tab }: { tab: TrendTab }) {
     );
   }
 
+  const preferences = await loadMyPreferences();
   return (
     <>
       <BasisNotice basis={basis} />
-      <ol className="mx-screen mt-4 flex flex-col gap-2">
-        {loaded.page.items.map((item) => (
-          <li key={item.ingredient.id}>
-            {item.rank.rank}. {item.ingredient.standardName}
-          </li>
-        ))}
-      </ol>
+      <IngredientTrend initial={loaded.page} preferences={preferences} />
     </>
   );
 }
