@@ -179,10 +179,10 @@ class ReviewAnalysisIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("일시적 오류가 첫 시도 포함 3번 이어지면 FAILED로 사유를 남기고, 다시 대기로 돌려 성공하면 실패 기록을 성공으로 덮는다")
+	@DisplayName("다시 보낼 수 있는 실패(응답 끊김)가 첫 시도 포함 3번 이어지면 FAILED로 사유를 남기고, 다시 대기로 돌려 성공하면 실패 기록을 성공으로 덮는다")
 	void failsAfterMaxAttemptsThenReanalyzes() {
 		long r1 = review("문장 가.", null);
-		when(client.complete(any())).thenThrow(new LlmException("AI API 서버 오류 (500)", true));
+		when(client.complete(any())).thenThrow(new LlmException("응답이 최대 토큰에서 끊김", true));
 
 		BatchResult result = analysisService.analyzeNextBatch();
 
@@ -193,7 +193,7 @@ class ReviewAnalysisIntegrationTest {
 		assertThat(status(r1)).isEqualTo("FAILED");
 		assertThat(jdbc.queryForMap("SELECT status, error_message, sentiment FROM review_analyses WHERE review_id = ?", r1))
 			.containsEntry("status", "FAILED")
-			.containsEntry("error_message", "AI API 서버 오류 (500)")
+			.containsEntry("error_message", "응답이 최대 토큰에서 끊김")
 			.containsEntry("sentiment", null);
 
 		jdbc.update("UPDATE reviews SET analysis_status = 'PENDING' WHERE id = ?", r1);
@@ -204,6 +204,39 @@ class ReviewAnalysisIntegrationTest {
 		assertThat(status(r1)).isEqualTo("DONE");
 		assertThat(jdbc.queryForObject("SELECT status FROM review_analyses WHERE review_id = ?", String.class, r1))
 			.isEqualTo("SUCCESS");
+	}
+
+	@Test
+	@DisplayName("응답 없이 AI 서비스 쪽 오류(5xx)만 3번 이어지면 장애로 보고 리뷰를 실패로 남기지 않고 대기로 둔다")
+	void outageKeepsPending() {
+		long r1 = review("문장 가.", null);
+		when(client.complete(any())).thenThrow(LlmException.serviceError("AI API 서버 오류 (500)", null, null));
+
+		BatchResult result = analysisService.analyzeNextBatch();
+
+		verify(client, times(3)).complete(any());
+		assertThat(result.unavailable()).isTrue();
+		assertThat(result.pending()).isEqualTo(1);
+		assertThat(result.failed()).isZero();
+		assertThat(result.stopReason()).isEqualTo("AI API 장애로 보여 멈춤 (AI API 서버 오류 (500))");
+		assertThat(status(r1)).isEqualTo("PENDING");
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM review_analyses WHERE review_id = ?", Integer.class, r1))
+			.isZero();
+	}
+
+	@Test
+	@DisplayName("서비스 오류 뒤에 응답이 한 번이라도 오면 장애가 아니다: 끝내 검사를 통과하지 못한 리뷰는 FAILED")
+	void responseAfterServiceErrorIsNotOutage() {
+		long r1 = review("문장 가.", null);
+		when(client.complete(any())).thenThrow(LlmException.serviceError("AI API 서버 오류 (500)", null, null))
+			.thenReturn(response(analysis(ok(r1, "지어낸 문장"))));
+
+		BatchResult result = analysisService.analyzeNextBatch();
+
+		verify(client, times(3)).complete(any());
+		assertThat(result.unavailable()).isFalse();
+		assertThat(result.failed()).isEqualTo(1);
+		assertThat(status(r1)).isEqualTo("FAILED");
 	}
 
 	@Test
@@ -312,6 +345,22 @@ class ReviewAnalysisIntegrationTest {
 
 		assertThat(summaryService.summarize(productId).status()).isEqualTo(Status.CREATED);
 		verify(backoff).pause(1, null);
+	}
+
+	@Test
+	@DisplayName("요약도 서비스 오류만 이어지면 실패 기록을 남기지 않아(UNAVAILABLE) 다음 실행에서 다시 시도된다")
+	void summaryOutageLeavesNoFailureRecord() {
+		analyzed("문장 가.", null);
+		analyzed("문장 나.", null);
+		analyzed("문장 다.", null);
+		when(client.complete(any())).thenThrow(LlmException.serviceError("AI API 연결 오류 또는 시간 초과", null, null));
+
+		Outcome outcome = summaryService.summarize(productId);
+
+		verify(client, times(3)).complete(any());
+		assertThat(outcome.status()).isEqualTo(Status.UNAVAILABLE);
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM product_review_summaries WHERE product_id = ?",
+				Integer.class, productId)).isZero();
 	}
 
 	// --- helpers ---

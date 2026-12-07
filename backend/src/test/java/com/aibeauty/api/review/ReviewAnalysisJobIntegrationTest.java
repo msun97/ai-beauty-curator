@@ -163,6 +163,28 @@ class ReviewAnalysisJobIntegrationTest {
 	}
 
 	@Test
+	@DisplayName("AI API 장애(5xx만 이어짐)면 첫 묶음에서 멈추고 뒤 묶음은 보내지 않으며, 모든 리뷰가 대기로 남는다")
+	void stopsOnOutage() {
+		List<Long> ids = new ArrayList<>();
+		for (int i = 1; i <= 25; i++) {
+			ids.add(review("후기 " + i + ".", "PENDING"));
+		}
+		doThrow(LlmException.serviceError("AI API 서버 오류 (503)", null, null)).when(client).complete(any());
+
+		runner.trigger();
+
+		// 첫 묶음의 3번 시도뿐이다. 두 번째 묶음과 요약은 보내지 않는다
+		verify(client, times(3)).complete(any());
+		assertThat(ids).allSatisfy(id -> assertThat(reviewStatus(id)).isEqualTo("PENDING"));
+		assertThat(runner.lastRun()).get().satisfies(run -> {
+			assertThat(run.batches()).isEqualTo(1);
+			assertThat(run.failed()).isZero();
+			assertThat(run.pending()).isEqualTo(20);
+			assertThat(run.stopReason()).startsWith("AI API 장애로 보여 멈춤");
+		});
+	}
+
+	@Test
 	@DisplayName("실행 중에는 새 실행·재분석 요청을 거절(409)하고, 주기 작업도 건너뛴다. 끝나면 다시 받는다")
 	void rejectsWhileRunning() throws Exception {
 		long failed = review("실패했던 후기.", "FAILED");
