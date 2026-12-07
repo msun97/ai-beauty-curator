@@ -12,6 +12,7 @@ public class AiConfig {
 	LlmClient llmClient(AiProperties properties) {
 		return switch (properties.provider()) {
 			case CLAUDE -> new ClaudeLlmClient(properties);
+			case GEMINI -> new GeminiLlmClient(properties);
 			case DISABLED -> new DisabledLlmClient();
 		};
 	}

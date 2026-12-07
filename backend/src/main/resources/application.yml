@@ -112,9 +112,10 @@ app:
     async: true                         # 커밋 후 메일 전용 스레드에서 발송 (FIX-015). 테스트 프로필만 false
   ai:                                   # 리뷰 분석 AI 호출 (FR-REV-02~07, NFR-AI-04). 사용자 요청 중에는 호출하지 않는다
     async: true                         # 분석은 전용 스레드 1개(aiExecutor)에서 돈다. false면 부른 스레드에서 바로 실행 (테스트)
-    provider: ${AI_PROVIDER:disabled}   # claude(실제 호출) | disabled(호출 안 함). 꺼져 있어도 다른 기능은 정상 동작
+    provider: ${AI_PROVIDER:disabled}   # claude(실제 호출) | gemini(로컬 무료 등급 검수용. 무료 등급은 입력이 구글 제품 개선에 쓰여 운영 금지) | disabled(호출 안 함). 꺼져 있어도 다른 기능은 정상 동작
     api-key: ${ANTHROPIC_API_KEY:}      # 운영은 환경 변수로만 주입. 로컬은 backend/.env.local
-    model: ${AI_MODEL:claude-opus-5-5}
+    gemini-api-key: ${GEMINI_API_KEY:}  # provider=gemini일 때만. 로컬 backend/.env.local
+    model: ${AI_MODEL:claude-opus-5-5}  # gemini면 AI_MODEL=gemini-3.6-flash 처럼 provider에 맞게 바꾼다
     effort: low                         # 분류·요약이라 낮게 시작
     timeout: 120s
     max-tokens: 16000
@@ -125,6 +126,8 @@ app:
       "[claude-opus-5-5]": { input: 4.00, output: 20.00 }
       "[claude-opus-5]":   { input: 5.00, output: 25.00 }
       "[claude-opus-4-8]": { input: 5.00, output: 25.00 }
+      "[gemini-3.6-flash]":      { input: 0, output: 0 }   # 무료 등급 (유료 등급 단가는 다르다)
+      "[gemini-3.5-flash-lite]": { input: 0, output: 0 }
     analysis:                           # 리뷰 분석 실행 (ReviewAnalysisRunner)
       cron: "0 30 * * * *"              # 매시 30분 (Asia/Seoul). "-"이면 끔. 실행 중이면 그 주기는 건너뜀
       max-batches-per-run: 50           # 한 번 실행에 처리할 최대 묶음 수 (묶음당 리뷰 20건). 남은 리뷰는 다음 실행에서

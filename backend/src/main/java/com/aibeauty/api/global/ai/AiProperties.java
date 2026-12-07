@@ -10,9 +10,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 /**
  * 리뷰 분석 AI 호출 설정 (app.ai). 사용자 요청 처리 중에는 쓰지 않고, 분석 작업에서만 쓴다 (NFR-PERF-04).
  *
- * @param provider claude(실제 호출) | disabled(호출하지 않음). 로컬·테스트 기본값은 disabled라 키가 있어도 실수로 호출하지 않는다
+ * @param provider claude(실제 호출) | gemini(로컬 무료 등급 검수용, {@link GeminiLlmClient}) | disabled(호출하지 않음). 로컬·테스트 기본값은 disabled라 키가 있어도 실수로 호출하지 않는다
  * @param apiKey Claude API 키 (ANTHROPIC_API_KEY). 저장소에 올리지 않고 환경 변수나 backend/.env.local로 넣는다. 로그와 예외 메시지에 남기지 않는다
- * @param model 호출할 모델 ID
+ * @param geminiApiKey Gemini API 키 (GEMINI_API_KEY). provider=gemini일 때만 쓴다. 다루는 규칙은 apiKey와 같다
+ * @param model 호출할 모델 ID (provider에 맞는 모델)
  * @param effort 응답 깊이 (low | medium | high | xhigh | max). 분류·요약이라 low로 시작한다
  * @param timeout 호출 하나의 제한 시간
  * @param maxTokens 응답 최대 토큰
@@ -25,6 +26,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record AiProperties(
 		Provider provider,
 		String apiKey,
+		String geminiApiKey,
 		String model,
 		String effort,
 		Duration timeout,
@@ -35,7 +37,7 @@ public record AiProperties(
 		Map<String, Price> prices) {
 
 	public enum Provider {
-		CLAUDE, DISABLED
+		CLAUDE, GEMINI, DISABLED
 	}
 
 	/** 100만 토큰당 가격 (USD) */
@@ -71,5 +73,9 @@ public record AiProperties(
 
 	public boolean hasApiKey() {
 		return apiKey != null && !apiKey.isBlank();
+	}
+
+	public boolean hasGeminiApiKey() {
+		return geminiApiKey != null && !geminiApiKey.isBlank();
 	}
 }
