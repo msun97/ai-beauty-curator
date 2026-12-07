@@ -12,7 +12,10 @@ import {
 } from "@/lib/compat/display";
 import type { CompatAvoidedIngredient, CompatFactor, CompatResult } from "@/lib/compat/types";
 import type { ProductDetail } from "@/lib/product/types";
+import type { SkinProfile } from "@/lib/profile/types";
 import { EDIT_PATH, ingredientsPath } from "@/lib/profile/paths";
+
+import { CompatShareCard } from "./CompatShareCard";
 
 type CompatViewProps = {
   product: ProductDetail;
@@ -20,16 +23,21 @@ type CompatViewProps = {
   nickname: string | null;
 };
 
+type CompatPageViewProps = CompatViewProps & {
+  /** 공유 카드에 넣을 피부 정보. 불러오지 못했으면 null */
+  profile: SkinProfile | null;
+};
+
 /**
  * 궁합 상세 본문 (FR-REC-01·02·09).
- * 결과(배지·제목·적합도·이유) → 들어 있는 기피 성분 → 항목별 근거 → 함께 볼 안내 → 고지 문구 순서로 보여준다.
- * 결과 카드 공유(FR-SHR-03)는 공유 카드 기능을 만들 때 아래에 붙인다.
+ * 결과(배지·제목·적합도·이유)와 결과 카드 공유(FR-SHR-03) → 들어 있는 기피 성분 → 항목별 근거 → 함께 볼 안내 → 고지 문구 순서로 보여준다.
  */
-export function CompatView({ product, result, nickname }: CompatViewProps) {
+export function CompatView({ product, result, nickname, profile }: CompatPageViewProps) {
   const scored = result.badge.code === "GOOD" || result.badge.code === "CHECK";
   return (
     <main className="flex w-full min-w-0 flex-1 flex-col px-screen pt-4">
       <CompatHero product={product} result={result} nickname={nickname} />
+      <CompatShareCard product={product} result={result} profile={profile} />
       {result.avoided.length > 0 && <AvoidedSection avoided={result.avoided} />}
       {result.factors.length > 0 && (
         <FactorSection factors={result.factors} title={scored ? "이렇게 판단했어요" : "참고한 정보"} />
