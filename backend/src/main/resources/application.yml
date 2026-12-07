@@ -125,6 +125,7 @@ app:
       "[claude-opus-5]":   { input: 5.00, output: 25.00 }
       "[claude-opus-4-8]": { input: 5.00, output: 25.00 }
     analysis:                           # 리뷰 분석 실행 (ReviewAnalysisRunner)
+      cron: "0 30 * * * *"              # 매시 30분 (Asia/Seoul). "-"이면 끔. 실행 중이면 그 주기는 건너뜀
       max-batches-per-run: 50           # 한 번 실행에 처리할 최대 묶음 수 (묶음당 리뷰 20건). 남은 리뷰는 다음 실행에서
   trend:
     collection:                         # 외부 관심도 수집: 네이버 데이터랩 검색어 트렌드 (FR-TRD-06, docs/trend.md)
