@@ -3,14 +3,20 @@ package com.aibeauty.api.bookmark.application;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.aibeauty.api.global.api.ResPageDTO;
 import com.aibeauty.api.global.error.BusinessException;
 import com.aibeauty.api.global.error.CommonErrorCode;
+import com.aibeauty.api.product.application.ProductCard;
+import com.aibeauty.api.product.application.ProductCardQuery;
 import com.aibeauty.api.user.domain.UserRepository;
 
 /**
@@ -25,11 +31,14 @@ public class BookmarkService {
 
 	private final NamedParameterJdbcTemplate jdbc;
 	private final UserRepository userRepository;
+	private final ProductCardQuery productCardQuery;
 	private final Clock clock;
 
-	public BookmarkService(NamedParameterJdbcTemplate jdbc, UserRepository userRepository, Clock clock) {
+	public BookmarkService(NamedParameterJdbcTemplate jdbc, UserRepository userRepository,
+			ProductCardQuery productCardQuery, Clock clock) {
 		this.jdbc = jdbc;
 		this.userRepository = userRepository;
+		this.productCardQuery = productCardQuery;
 		this.clock = clock;
 	}
 
@@ -64,7 +73,34 @@ public class BookmarkService {
 				new MapSqlParameterSource().addValue("userId", userId).addValue("productId", productId));
 	}
 
+	/** 내 북마크 목록 (최근 저장순, 같으면 상품 ID 큰 것부터). 숨긴 상품은 뺀다 */
+	@Transactional(readOnly = true)
+	public ResPageDTO<Listed> list(long userId, int page, int size) {
+		List<Bookmark> rows = jdbc.query("""
+				SELECT b.product_id, b.created_at
+				FROM bookmarks b JOIN products p ON p.id = b.product_id AND p.status = 'ACTIVE'
+				WHERE b.user_id = :userId
+				ORDER BY b.created_at DESC, b.product_id DESC
+				LIMIT :limit OFFSET :offset
+				""", new MapSqlParameterSource().addValue("userId", userId)
+			.addValue("limit", size + 1)
+			.addValue("offset", (long) page * size),
+				(rs, i) -> new Bookmark(rs.getLong("product_id"), rs.getTimestamp("created_at").toInstant()));
+		boolean hasNext = rows.size() > size;
+		List<Bookmark> pageRows = hasNext ? rows.subList(0, size) : rows;
+
+		Map<Long, ProductCard> cards = productCardQuery.findByIds(pageRows.stream().map(Bookmark::productId).toList());
+		List<Listed> items = pageRows.stream()
+			.map(row -> cards.containsKey(row.productId()) ? new Listed(cards.get(row.productId()), row) : null)
+			.filter(Objects::nonNull)
+			.toList();
+		return new ResPageDTO<>(items, page, size, hasNext);
+	}
+
 	/** @param createdAt 처음 북마크한 시각 (다시 추가해도 그대로) */
 	public record Bookmark(long productId, Instant createdAt) {
+	}
+
+	public record Listed(ProductCard product, Bookmark bookmark) {
 	}
 }

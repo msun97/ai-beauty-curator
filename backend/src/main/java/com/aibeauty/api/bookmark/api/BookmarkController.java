@@ -4,14 +4,22 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.aibeauty.api.bookmark.api.dto.ResBookmarkDTO;
+import com.aibeauty.api.bookmark.api.dto.ResBookmarkProductDTO;
 import com.aibeauty.api.bookmark.application.BookmarkService;
+import com.aibeauty.api.global.api.ResPageDTO;
+import com.aibeauty.api.product.api.ProductController;
+
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 
 /** 북마크 (FR-SHR-01). 본인 것만 다룬다 (경로에 회원 ID 없음) */
 @RestController
@@ -22,6 +30,14 @@ public class BookmarkController {
 
 	public BookmarkController(BookmarkService bookmarkService) {
 		this.bookmarkService = bookmarkService;
+	}
+
+	/** 최근 저장순 */
+	@GetMapping
+	public ResPageDTO<ResBookmarkProductDTO> list(@AuthenticationPrincipal Jwt jwt,
+			@RequestParam(defaultValue = "0") @Min(0) int page,
+			@RequestParam(defaultValue = "20") @Min(1) @Max(ProductController.MAX_PAGE_SIZE) int size) {
+		return bookmarkService.list(userId(jwt), page, size).map(ResBookmarkProductDTO::from);
 	}
 
 	/** 추가. 이미 있으면 그대로. 없거나 숨긴 상품이면 404 */
