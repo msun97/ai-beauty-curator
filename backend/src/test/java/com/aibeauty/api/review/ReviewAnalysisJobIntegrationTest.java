@@ -226,6 +226,38 @@ class ReviewAnalysisJobIntegrationTest {
 	}
 
 	@Test
+	@DisplayName("요약이 실패한 상품은 주기 실행에서는 다시 시도하지 않고, 재분석 요청 때 다시 시도해 성공하면 현재 요약이 된다")
+	void retriesFailedSummaryOnRequest() throws Exception {
+		for (int i = 1; i <= 3; i++) {
+			review("후기 " + i + ".", "PENDING");
+		}
+		doAnswer(inv -> {
+			LlmRequest request = inv.getArgument(0);
+			return request.jsonSchema().equals(ReviewResponseSchemas.summary())
+					? new LlmResponse("{\"lines\":[]}", MODEL, 10, 5) : fakeAnswer(request);
+		}).when(client).complete(any());
+		runner.trigger();
+		assertThat(summaryStatuses()).containsExactly("FAILED/false");
+		// 다른 테스트가 남긴 실패 요약은 이 테스트 대상에서 뺀다 (실패 요약에는 줄·근거가 없다)
+		jdbc.update("DELETE FROM product_review_summaries WHERE status = 'FAILED' AND product_id <> ?", productId);
+		doAnswer(inv -> fakeAnswer(inv.getArgument(0))).when(client).complete(any());
+
+		runner.trigger();
+		assertThat(summaryStatuses()).as("새로 분석된 리뷰가 없으면 주기 실행은 실패한 요약을 다시 시도하지 않는다")
+			.containsExactly("FAILED/false");
+
+		mockMvc
+			.perform(post("/api/admin/reviews/analysis/retry-failed").header("X-Requested-With", "fetch")
+				.cookie(admin()))
+			.andExpect(status().isAccepted())
+			.andExpect(jsonPath("$.requeued").value(0))
+			.andExpect(jsonPath("$.summariesRequeued").value(1));
+
+		assertThat(summaryStatuses()).containsExactly("FAILED/false", "SUCCESS/true");
+		assertThat(runner.lastRun()).get().satisfies(run -> assertThat(run.summariesCreated()).isEqualTo(1));
+	}
+
+	@Test
 	@DisplayName("리뷰 파일을 등록하면 커밋 뒤 바로 분석한다. 검사만(dryRun) 하면 실행하지 않는다")
 	void runsAfterImport() throws Exception {
 		Cookie admin = admin();
@@ -298,6 +330,12 @@ class ReviewAnalysisJobIntegrationTest {
 				INSERT INTO reviews (product_id, data_source_id, external_id, content, analysis_status, created_at)
 				VALUES (?, ?, ?, ?, ?, now()) RETURNING id
 				""", Long.class, productId, sourceId, UUID.randomUUID().toString(), content, analysisStatus);
+	}
+
+	/** 이 상품의 요약 시도 (상태/현재 요약 여부), 오래된 것부터 */
+	private List<String> summaryStatuses() {
+		return jdbc.queryForList("SELECT status || '/' || is_current FROM product_review_summaries WHERE product_id = ? ORDER BY id",
+				String.class, productId);
 	}
 
 	private String reviewStatus(long reviewId) {
