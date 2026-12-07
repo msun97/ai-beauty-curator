@@ -2,11 +2,13 @@ import { buttonClassName } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { TraceId } from "@/components/ui/TraceId";
 import { describeError } from "@/lib/api/errors";
+import { loadBadgeState } from "@/lib/compat/badges.server";
 import { getTrendIngredients, getTrendProducts } from "@/lib/trend/getTrend";
 import { trendPagePath } from "@/lib/trend/paths";
 import type { TrendIngredient, TrendPage, TrendProduct, TrendTab } from "@/lib/trend/types";
 
 import { BasisNotice } from "./BasisNotice";
+import { ProductTrend } from "./ProductTrend";
 
 type Loaded =
   | { tab: "products"; page: TrendPage<TrendProduct> }
@@ -49,21 +51,25 @@ export async function TrendBody({ tab }: { tab: TrendTab }) {
     );
   }
 
+  if (loaded.tab === "products") {
+    const badgeState = await loadBadgeState(loaded.page.items.map((item) => item.product.id));
+    return (
+      <>
+        <BasisNotice basis={basis} />
+        <ProductTrend initial={loaded.page} badgeState={badgeState} />
+      </>
+    );
+  }
+
   return (
     <>
       <BasisNotice basis={basis} />
       <ol className="mx-screen mt-4 flex flex-col gap-2">
-        {loaded.tab === "products"
-          ? loaded.page.items.map((item) => (
-              <li key={item.product.id}>
-                {item.rank.rank}. {item.product.name}
-              </li>
-            ))
-          : loaded.page.items.map((item) => (
-              <li key={item.ingredient.id}>
-                {item.rank.rank}. {item.ingredient.standardName}
-              </li>
-            ))}
+        {loaded.page.items.map((item) => (
+          <li key={item.ingredient.id}>
+            {item.rank.rank}. {item.ingredient.standardName}
+          </li>
+        ))}
       </ol>
     </>
   );
