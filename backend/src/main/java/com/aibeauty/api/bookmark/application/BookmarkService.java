@@ -17,6 +17,8 @@ import com.aibeauty.api.global.error.BusinessException;
 import com.aibeauty.api.global.error.CommonErrorCode;
 import com.aibeauty.api.product.application.ProductCard;
 import com.aibeauty.api.product.application.ProductCardQuery;
+import com.aibeauty.api.trend.action.ProductActionRecorder;
+import com.aibeauty.api.trend.action.ProductActionRecorder.ActionType;
 import com.aibeauty.api.user.domain.UserRepository;
 
 /**
@@ -25,6 +27,7 @@ import com.aibeauty.api.user.domain.UserRepository;
  * - 상품마다 하나만 남는다. 이미 북마크한 상품을 다시 추가하면 그대로 둔다 (저장 시각도 그대로).
  * - 해제는 없어도 결과가 같다.
  * - 피부 정보가 아니라 동의 확인을 하지 않는다.
+ * - 새로 북마크하면 트렌드용 행동(BOOKMARK)을 남긴다. 해제는 남기지 않는다.
  */
 @Service
 public class BookmarkService {
@@ -32,13 +35,15 @@ public class BookmarkService {
 	private final NamedParameterJdbcTemplate jdbc;
 	private final UserRepository userRepository;
 	private final ProductCardQuery productCardQuery;
+	private final ProductActionRecorder actionRecorder;
 	private final Clock clock;
 
 	public BookmarkService(NamedParameterJdbcTemplate jdbc, UserRepository userRepository,
-			ProductCardQuery productCardQuery, Clock clock) {
+			ProductCardQuery productCardQuery, ProductActionRecorder actionRecorder, Clock clock) {
 		this.jdbc = jdbc;
 		this.userRepository = userRepository;
 		this.productCardQuery = productCardQuery;
+		this.actionRecorder = actionRecorder;
 		this.clock = clock;
 	}
 
@@ -57,10 +62,13 @@ public class BookmarkService {
 			throw new BusinessException(CommonErrorCode.NOT_FOUND, "productId=" + productId);
 		}
 
-		jdbc.update("""
+		int inserted = jdbc.update("""
 				INSERT INTO bookmarks (user_id, product_id, created_at) VALUES (:userId, :productId, :now)
 				ON CONFLICT (user_id, product_id) DO NOTHING
 				""", params);
+		if (inserted > 0) {
+			actionRecorder.record(userId, productId, ActionType.BOOKMARK);
+		}
 		return jdbc.queryForObject(
 				"SELECT product_id, created_at FROM bookmarks WHERE user_id = :userId AND product_id = :productId", params,
 				(rs, i) -> new Bookmark(rs.getLong("product_id"), rs.getTimestamp("created_at").toInstant()));
