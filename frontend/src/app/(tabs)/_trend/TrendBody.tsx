@@ -4,17 +4,27 @@ import { TraceId } from "@/components/ui/TraceId";
 import { describeError } from "@/lib/api/errors";
 import { loadBadgeState } from "@/lib/compat/badges.server";
 import { loadMyPreferences } from "@/lib/search/preferences.server";
-import { getTrendIngredients, getTrendProducts } from "@/lib/trend/getTrend";
+import { getTrendCriteria, getTrendIngredients, getTrendProducts } from "@/lib/trend/getTrend";
 import { trendPagePath } from "@/lib/trend/paths";
-import type { TrendIngredient, TrendPage, TrendProduct, TrendTab } from "@/lib/trend/types";
+import type { TrendCriteria, TrendIngredient, TrendPage, TrendProduct, TrendTab } from "@/lib/trend/types";
 
 import { BasisNotice } from "./BasisNotice";
+import { CriteriaSheet } from "./CriteriaSheet";
 import { IngredientTrend } from "./IngredientTrend";
 import { ProductTrend } from "./ProductTrend";
 
 type Loaded =
   | { tab: "products"; page: TrendPage<TrendProduct> }
   | { tab: "ingredients"; page: TrendPage<TrendIngredient> };
+
+/** 산정 기준. 못 불러와도 순위는 보여준다 (기준 링크만 숨김) */
+async function loadCriteria(): Promise<TrendCriteria | null> {
+  try {
+    return await getTrendCriteria();
+  } catch {
+    return null;
+  }
+}
 
 async function load(tab: TrendTab): Promise<Loaded> {
   return tab === "products"
@@ -25,8 +35,9 @@ async function load(tab: TrendTab): Promise<Loaded> {
 /** 탭 내용: 기준 주 안내와 순위. 실패·순위 없음은 이 자리에서 안내한다 */
 export async function TrendBody({ tab }: { tab: TrendTab }) {
   let loaded: Loaded;
+  let criteria: TrendCriteria | null;
   try {
-    loaded = await load(tab);
+    [loaded, criteria] = await Promise.all([load(tab), loadCriteria()]);
   } catch (e) {
     const { message, traceId } = describeError(e);
     return (
@@ -53,11 +64,15 @@ export async function TrendBody({ tab }: { tab: TrendTab }) {
     );
   }
 
+  const notice = (
+    <BasisNotice basis={basis} action={criteria && <CriteriaSheet criteria={criteria} basis={basis} />} />
+  );
+
   if (loaded.tab === "products") {
     const badgeState = await loadBadgeState(loaded.page.items.map((item) => item.product.id));
     return (
       <>
-        <BasisNotice basis={basis} />
+        {notice}
         <ProductTrend initial={loaded.page} badgeState={badgeState} />
       </>
     );
@@ -66,7 +81,7 @@ export async function TrendBody({ tab }: { tab: TrendTab }) {
   const preferences = await loadMyPreferences();
   return (
     <>
-      <BasisNotice basis={basis} />
+      {notice}
       <IngredientTrend initial={loaded.page} preferences={preferences} />
     </>
   );
