@@ -153,7 +153,7 @@ class ReviewAnalysisIntegrationTest {
 		long r1 = review("문장 가.", null);
 		doNothing().when(backoff).pause(anyInt(), any());
 		when(client.complete(any()))
-			.thenThrow(new LlmException("AI API 호출 한도 초과 (429)", true, Duration.ofSeconds(5), null))
+			.thenThrow(LlmException.serviceError("AI API 호출 한도 초과 (429)", Duration.ofSeconds(5), null))
 			.thenReturn(response(analysis(ok(r1, "문장 가."))));
 
 		BatchResult result = analysisService.analyzeNextBatch();
@@ -307,7 +307,7 @@ class ReviewAnalysisIntegrationTest {
 		long r2 = analyzed("문장 나.", null);
 		long r3 = analyzed("문장 다.", null);
 		doNothing().when(backoff).pause(anyInt(), any());
-		when(client.complete(any())).thenThrow(new LlmException("AI API 서버 오류 (529)", true))
+		when(client.complete(any())).thenThrow(LlmException.serviceError("AI API 서버 오류 (529)", null, null))
 			.thenReturn(response(summary(r1, "문장 가.", r2, "문장 나.", r3, "문장 다.")));
 
 		assertThat(summaryService.summarize(productId).status()).isEqualTo(Status.CREATED);

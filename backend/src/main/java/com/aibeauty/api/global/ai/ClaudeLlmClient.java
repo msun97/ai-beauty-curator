@@ -101,18 +101,19 @@ public class ClaudeLlmClient implements LlmClient {
 			throw new LlmException("AI API 요청 오류 (400)", false, e);
 		}
 		catch (RateLimitException e) {
-			throw new LlmException("AI API 호출 한도 초과 (429)", true, retryAfter(e), e);
+			throw LlmException.serviceError("AI API 호출 한도 초과 (429)", retryAfter(e), e);
 		}
 		catch (InternalServerException e) {
-			throw new LlmException("AI API 서버 오류 (" + e.statusCode() + ")", true, retryAfter(e), e);
+			throw LlmException.serviceError("AI API 서버 오류 (" + e.statusCode() + ")", retryAfter(e), e);
 		}
 		catch (AnthropicServiceException e) {
 			int status = e.statusCode();
 			boolean retryable = status == 408 || status == 409 || status == 429 || status >= 500;
-			throw new LlmException("AI API 오류 (" + status + ")", retryable, retryable ? retryAfter(e) : null, e);
+			String message = "AI API 오류 (" + status + ")";
+			throw retryable ? LlmException.serviceError(message, retryAfter(e), e) : new LlmException(message, false, e);
 		}
 		catch (AnthropicIoException e) {
-			throw new LlmException("AI API 연결 오류 또는 시간 초과", true, e);
+			throw LlmException.serviceError("AI API 연결 오류 또는 시간 초과", null, e);
 		}
 		catch (AnthropicException e) {
 			throw new LlmException("AI API 호출 실패", true, e);
