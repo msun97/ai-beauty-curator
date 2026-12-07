@@ -111,6 +111,7 @@ app:
     from-name: pickly
     async: true                         # 커밋 후 메일 전용 스레드에서 발송 (FIX-015). 테스트 프로필만 false
   ai:                                   # 리뷰 분석 AI 호출 (FR-REV-02~07, NFR-AI-04). 사용자 요청 중에는 호출하지 않는다
+    async: true                         # 분석은 전용 스레드 1개(aiExecutor)에서 돈다. false면 부른 스레드에서 바로 실행 (테스트)
     provider: ${AI_PROVIDER:disabled}   # claude(실제 호출) | disabled(호출 안 함). 꺼져 있어도 다른 기능은 정상 동작
     api-key: ${ANTHROPIC_API_KEY:}      # 운영은 환경 변수로만 주입. 로컬은 backend/.env.local
     model: ${AI_MODEL:claude-opus-5-5}
