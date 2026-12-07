@@ -15,6 +15,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -32,7 +33,7 @@ import com.aibeauty.api.review.importer.ReviewFileParser.Row;
  * - 이미 등록된 리뷰(같은 출처의 같은 external_id)는 건너뛴다. 같은 파일을 다시 올려도 겹치지 않는다.
  * - 출처는 이름으로 찾고, 없으면 새로 만든다. 새 출처는 이용 조건이 필수이고, 기존 출처는 입력한 값만 바꾼다.
  * - dryRun이면 같은 검사를 하고 결과만 돌려준다 (아무것도 저장하지 않음).
- * 등록한 리뷰는 분석 대기(PENDING) 상태가 되고, AI 분석은 별도 배치가 한다 (NFR-PERF-04).
+ * 등록한 리뷰는 분석 대기(PENDING) 상태가 되고, AI 분석은 별도 스레드에서 한다 (NFR-PERF-04). 새 리뷰가 있으면 커밋 뒤에 분석 실행을 요청한다.
  */
 @Service
 public class ReviewImportService {
@@ -42,10 +43,12 @@ public class ReviewImportService {
 
 	private final NamedParameterJdbcTemplate jdbc;
 	private final Clock clock;
+	private final ApplicationEventPublisher events;
 
-	public ReviewImportService(NamedParameterJdbcTemplate jdbc, Clock clock) {
+	public ReviewImportService(NamedParameterJdbcTemplate jdbc, Clock clock, ApplicationEventPublisher events) {
 		this.jdbc = jdbc;
 		this.clock = clock;
+		this.events = events;
 	}
 
 	/**
@@ -102,6 +105,9 @@ public class ReviewImportService {
 
 		long sourceId = existingSource.map(id -> updateSource(id, source)).orElseGet(() -> insertSource(source));
 		int inserted = insertReviews(sourceId, newRows, products);
+		if (inserted > 0) {
+			events.publishEvent(new ReviewsImportedEvent(sourceId, inserted));
+		}
 		// 검사와 저장 사이에 같은 리뷰가 먼저 등록됐으면 ON CONFLICT로 건너뛴 만큼 중복으로 센다
 		return new Report(true, false, totalRows, inserted, duplicates + (newRows.size() - inserted), sourceId, 0,
 				List.of());

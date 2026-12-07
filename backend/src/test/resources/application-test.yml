@@ -32,3 +32,4 @@ app:
     async: false
     analysis:
       cron: "-"           # 테스트 중 분석 작업이 돌지 않게 끔
+      run-after-import: false   # 리뷰 등록 테스트가 분석 상태를 바꾸지 않게 끔. 동작은 ReviewAnalysisJobIntegrationTest에서 확인
