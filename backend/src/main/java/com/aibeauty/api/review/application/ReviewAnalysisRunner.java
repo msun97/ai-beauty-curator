@@ -14,10 +14,12 @@ import org.springframework.core.task.TaskRejectedException;
 import org.springframework.stereotype.Component;
 
 import com.aibeauty.api.global.ai.AiAsyncConfig;
+import com.aibeauty.api.global.error.BusinessException;
 import com.aibeauty.api.review.analysis.ReviewPrompt;
 import com.aibeauty.api.review.application.ReviewAnalysisService.BatchResult;
 import com.aibeauty.api.review.application.ReviewSummaryService.Outcome;
 import com.aibeauty.api.review.application.ReviewSummaryService.Status;
+import com.aibeauty.api.review.domain.ReviewErrorCode;
 
 /**
  * 리뷰 분석 실행 한 번: 대기 리뷰를 묶음으로 끝까지 분석한 뒤, 새로 분석된 리뷰가 있는 상품의 세 줄 요약을 만든다 (FR-REV-02~05).
@@ -63,11 +65,42 @@ public class ReviewAnalysisRunner {
 			int pending, String stopReason, int summariesCreated, int summariesFailed) {
 	}
 
-	/** 실행을 요청한다. 이미 돌고 있거나 대기열이 차 있으면 false (요청이 무시됨) */
+	/** 실행을 요청한다. 이미 돌고 있거나 AI 작업 스레드가 받지 않으면 false (요청이 무시됨) */
 	public boolean trigger() {
-		if (!running.compareAndSet(false, true)) {
-			return false;
+		return running.compareAndSet(false, true) && submit();
+	}
+
+	/** 관리자 실행 요청. 이미 돌고 있으면 거절한다 (FR-ADM-07) */
+	public void start() {
+		if (!trigger()) {
+			throw new BusinessException(ReviewErrorCode.ANALYSIS_ALREADY_RUNNING);
 		}
+	}
+
+	/**
+	 * 분석에 실패한 리뷰를 모두 대기로 돌리고 실행을 요청한다 (FR-ADM-07). 성공하면 실패 기록은 성공으로 덮인다.
+	 * 실행 중에 대기로 돌리면 진행 중인 실행이 함께 가져갈 수 있어, 실행 중이면 아무것도 바꾸지 않고 거절한다.
+	 *
+	 * @return 대기로 돌린 리뷰 수
+	 */
+	public int retryFailed() {
+		if (!running.compareAndSet(false, true)) {
+			throw new BusinessException(ReviewErrorCode.ANALYSIS_ALREADY_RUNNING);
+		}
+		int requeued;
+		try {
+			requeued = store.requeueFailed();
+		}
+		catch (RuntimeException e) {
+			running.set(false);
+			throw e;
+		}
+		submit();
+		return requeued;
+	}
+
+	/** 실행 중 표시를 잡은 뒤에 부른다. 거절되면 표시를 되돌린다 (대기 리뷰는 다음 실행에서 처리) */
+	private boolean submit() {
 		try {
 			executor.execute(this::runGuarded);
 			return true;

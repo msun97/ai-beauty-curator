@@ -95,6 +95,12 @@ public class ReviewAnalysisStore {
 		jdbc.update("UPDATE reviews SET analysis_status = 'FAILED' WHERE id = ? AND analysis_status <> 'DONE'", reviewId);
 	}
 
+	/** 분석에 실패한 리뷰를 모두 대기로 돌린다 (FR-ADM-07 재분석). 실패 기록은 다음 성공이 덮는다 */
+	@Transactional
+	public int requeueFailed() {
+		return jdbc.update("UPDATE reviews SET analysis_status = 'PENDING' WHERE analysis_status = 'FAILED'");
+	}
+
 	/** 요약 입력: 분석 리뷰의 근거 문장 한 줄 */
 	public record AnalyzedMention(long reviewId, LocalDate writtenAt, String topic, String sentiment,
 			String evidence) {
