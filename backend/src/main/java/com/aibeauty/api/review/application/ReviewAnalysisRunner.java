@@ -25,7 +25,8 @@ import com.aibeauty.api.review.application.ReviewSummaryService.Status;
 import com.aibeauty.api.review.domain.ReviewErrorCode;
 
 /**
- * 리뷰 분석 실행 한 번: 대기 리뷰를 묶음으로 끝까지 분석한 뒤, 새로 분석된 리뷰가 있는 상품의 세 줄 요약을 만든다 (FR-REV-02~05).
+ * 리뷰 분석 실행 한 번: 대기 리뷰를 묶음으로 끝까지 분석한 뒤, 새로 분석된 리뷰가 있는 상품의 주제별 경향 집계(FR-CMP-02)를 다시 세고
+ * 세 줄 요약을 만든다 (FR-REV-02~05). 집계는 AI를 부르지 않아 AI를 쓸 수 없게 되어 멈춘 실행에서도 한다.
  * <p>
  * 실행은 AI 전용 스레드({@link AiAsyncConfig#AI_EXECUTOR})에서 하고, 한 번에 하나만 돈다. 이미 돌고 있으면 새 요청은 바로 돌려보낸다.
  * 서버가 1대라 프로세스 안의 잠금으로 충분하다 (여러 대가 되면 DB 잠금으로 바꾼다).
@@ -190,6 +191,8 @@ public class ReviewAnalysisRunner {
 			stopReason = "한 번에 처리할 묶음 수(" + maxBatchesPerRun + ")에 도달함. 남은 리뷰는 다음 실행에서 처리";
 		}
 
+		refreshReviewStats();
+
 		int created = 0;
 		int summaryFailed = 0;
 		if (!unavailable) {
@@ -216,5 +219,18 @@ public class ReviewAnalysisRunner {
 		lastRun.set(result);
 		log.info("리뷰 분석 실행 완료: {}", result);
 		return result;
+	}
+
+	/** 이번 실행까지 분석된 리뷰로 주제별 경향 집계를 다시 센다. 한 상품이 실패해도 나머지는 센다 */
+	private void refreshReviewStats() {
+		String version = ReviewPrompt.ANALYSIS.version();
+		for (long productId : store.findProductsNeedingStats(version)) {
+			try {
+				store.refreshReviewStats(productId, version, clock.instant());
+			}
+			catch (RuntimeException e) {
+				log.error("리뷰 주제별 집계 실패: productId={}", productId, e);
+			}
+		}
 	}
 }

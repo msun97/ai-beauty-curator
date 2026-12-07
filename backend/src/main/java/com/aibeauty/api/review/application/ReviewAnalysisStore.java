@@ -5,7 +5,9 @@ import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
@@ -15,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.aibeauty.api.review.analysis.ReviewAnalysisResult;
 import com.aibeauty.api.review.analysis.ReviewSummaryResult;
+import com.aibeauty.api.review.analysis.ReviewTopic;
 
 /**
  * 리뷰 분석 결과 저장. AI 호출은 오래 걸리므로 트랜잭션 밖에서 하고, 결과 저장만 여기서 짧은 트랜잭션으로 한다.
@@ -35,6 +38,11 @@ public class ReviewAnalysisStore {
 			    WHERE review_analyses.status = 'FAILED'
 			RETURNING id
 			""";
+
+	/** 집계에 0건인 주제도 넣기 위한 주제 목록 (VALUES ('MOISTURE'), ('TEXTURE'), ...) */
+	private static final String TOPIC_VALUES = Arrays.stream(ReviewTopic.values())
+		.map(topic -> "('" + topic.name() + "')")
+		.collect(Collectors.joining(", "));
 
 	private final JdbcTemplate jdbc;
 	private final NamedParameterJdbcTemplate named;
@@ -220,5 +228,46 @@ public class ReviewAnalysisStore {
 				scope.periodStart() == null ? null : Date.valueOf(scope.periodStart()),
 				scope.periodEnd() == null ? null : Date.valueOf(scope.periodEnd()), status, current,
 				Timestamp.from(scope.analyzedAt()));
+	}
+
+	/**
+	 * 주제별 경향 집계(비교 화면용 캐시, FR-CMP-02)를 다시 세야 하는 상품: 마지막 집계 뒤에 분석이 끝난 리뷰가 있는 상품.
+	 * 집계한 적 없으면 분석된 리뷰가 있기만 하면 된다. 집계는 주제 6개를 0건까지 모두 넣어, 한 번 센 상품은 새 분석 전까지 다시 세지 않는다.
+	 */
+	public List<Long> findProductsNeedingStats(String analysisPromptVersion) {
+		return jdbc.queryForList("""
+				SELECT DISTINCT r.product_id
+				FROM reviews r
+				JOIN review_analyses a ON a.review_id = r.id AND a.prompt_version = ? AND a.status = 'SUCCESS'
+				WHERE r.analysis_status = 'DONE'
+				  AND a.analyzed_at > COALESCE((SELECT max(st.updated_at) FROM product_review_stats st
+				                                WHERE st.product_id = r.product_id),
+				                               '-infinity'::timestamptz)
+				ORDER BY r.product_id
+				""", Long.class, analysisPromptVersion);
+	}
+
+	/**
+	 * 상품의 주제별 긍정·중립·부정 리뷰 수를 다시 센다. 한 리뷰가 같은 주제·감성을 여러 번 말해도 1건이다.
+	 * 지금 분석 프롬프트 버전으로 성공한 분석만 센다.
+	 */
+	@Transactional
+	public void refreshReviewStats(long productId, String analysisPromptVersion, Instant updatedAt) {
+		jdbc.update("DELETE FROM product_review_stats WHERE product_id = ?", productId);
+		jdbc.update("""
+				INSERT INTO product_review_stats (product_id, topic, positive_count, neutral_count, negative_count, updated_at)
+				SELECT ?, t.topic,
+				       count(DISTINCT m.review_id) FILTER (WHERE m.sentiment = 'POSITIVE'),
+				       count(DISTINCT m.review_id) FILTER (WHERE m.sentiment = 'NEUTRAL'),
+				       count(DISTINCT m.review_id) FILTER (WHERE m.sentiment = 'NEGATIVE'),
+				       ?
+				FROM (VALUES %s) AS t(topic)
+				LEFT JOIN (SELECT r.id AS review_id, rt.topic, rt.sentiment
+				           FROM reviews r
+				           JOIN review_analyses a ON a.review_id = r.id AND a.prompt_version = ? AND a.status = 'SUCCESS'
+				           JOIN review_analysis_topics rt ON rt.analysis_id = a.id
+				           WHERE r.product_id = ? AND r.analysis_status = 'DONE') m ON m.topic = t.topic
+				GROUP BY t.topic
+				""".formatted(TOPIC_VALUES), productId, Timestamp.from(updatedAt), analysisPromptVersion, productId);
 	}
 }
