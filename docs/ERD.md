@@ -463,7 +463,7 @@ erDiagram
 | 제외 안내 | `exclusion_summary`(이유별 개수)와 `excluded_count`(합계)로 "기피 성분이 포함된 제품 8개를 제외했어요" 등 표시. 제외 기준은 [scoring.md](scoring.md) 5장 | FR-REC-04 |
 | 궁합 배지 | 피드·목록의 배지는 저장하지 않고 요청 시 계산 (프로필이 바뀌면 즉시 반영되어야 함). 성능 목표를 넘으면 캐시 검토. API는 [scoring.md](scoring.md) 8장 | FR-PRF-04, NFR-PERF-02 |
 | 북마크 | `PUT /api/users/me/bookmarks/{productId}`(추가, 이미 있으면 그대로·저장 시각 유지, 없거나 숨긴 상품 404), `DELETE`(해제, 없어도 204), `GET /api/users/me/bookmarks`(최근 저장순, 숨긴 상품 제외, 상품 카드와 저장 시각). 피부 정보가 아니라 동의를 확인하지 않는다 | FR-SHR-01 |
-| 비교 목록 | 회원만 저장. 비회원은 브라우저에 보관하고 로그인 시 이관. 최대 3개는 애플리케이션에서 검증 | FR-CMP-01 |
+| 비교 목록 | 회원만 저장. 비회원은 브라우저에 보관하고 로그인 시 이관. 최대 3개는 `users` 행을 잠그고 세어 동시 요청에도 넘지 않는다(넘으면 409 `COMPARE_LIMIT_EXCEEDED`). API는 `GET`·`PUT /{productId}`·`DELETE /{productId}` `/api/users/me/compare-items`(담은 순서대로, 이미 있으면 그대로). 카테고리가 달라도 담고 `mixedCategory`로 알린다. 담은 뒤 숨겨진 상품은 목록에서 빠지고 다음에 담을 때 지운다. 이관은 `POST .../merge`: 계정 목록을 먼저 두고 남은 자리만큼 비회원 목록 순서대로 채우며, 못 담은 상품은 `notAdded`로 돌려준다 | FR-CMP-01 |
 
 ## 7. 트렌드
 
