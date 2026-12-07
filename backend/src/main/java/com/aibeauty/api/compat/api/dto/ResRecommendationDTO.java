@@ -44,9 +44,10 @@ public record ResRecommendationDTO(
 	 * @param badge 배지 코드와 이름 (GOOD 잘 맞아요, CHECK 확인 필요)
 	 * @param reason 카드에 보여줄 핵심 이유 한 줄
 	 * @param factors 상세에서 보여줄 항목별 근거 (피부 고민·피부 타입·선호 성분·가격·리뷰 경향 순서)
+	 * @param feedback 지금 이 상품에 남아 있는 피드백 (INTERESTED | NOT_INTERESTED, 없으면 null). 추천을 만든 뒤 남긴 것도 보인다 (FR-REC-06)
 	 */
 	public record Item(int rank, ResProductCardDTO product, Badge badge, double score, String reason,
-			List<Factor> factors, List<String> notices) {
+			List<Factor> factors, List<String> notices, String feedback) {
 	}
 
 	public record Badge(String code, String label) {

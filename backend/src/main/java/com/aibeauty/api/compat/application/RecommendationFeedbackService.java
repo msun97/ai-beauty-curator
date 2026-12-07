@@ -3,6 +3,8 @@ package com.aibeauty.api.compat.application;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -113,6 +115,21 @@ public class RecommendationFeedbackService {
 			.filter(Objects::nonNull)
 			.toList();
 		return new ResPageDTO<>(items, page, size, hasNext);
+	}
+
+	/** 상품별 지금 남아 있는 피드백 (추천 응답의 각 항목에 붙인다). 피드백이 없는 상품은 결과에 없다 */
+	@Transactional(readOnly = true)
+	public Map<Long, FeedbackType> current(long userId, Collection<Long> productIds) {
+		if (productIds.isEmpty()) {
+			return Map.of();
+		}
+		Map<Long, FeedbackType> result = new HashMap<>();
+		jdbc.query("SELECT product_id, feedback FROM recommendation_feedbacks WHERE user_id = :userId AND product_id IN (:ids)",
+				new MapSqlParameterSource().addValue("userId", userId).addValue("ids", productIds),
+				rs -> {
+					result.put(rs.getLong("product_id"), FeedbackType.valueOf(rs.getString("feedback")));
+				});
+		return result;
 	}
 
 	/** 본인 추천에 이 상품이 있으면 그 항목 ID, 아니면 null */

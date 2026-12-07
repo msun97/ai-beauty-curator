@@ -39,20 +39,20 @@ public class RecommendationController {
 	@ResponseStatus(HttpStatus.CREATED)
 	public ResRecommendationDTO recommend(@AuthenticationPrincipal Jwt jwt,
 			@RequestParam(required = false) @Size(max = 30) String category) {
-		return responder.toResponse(RecommendationService.fresh(recommendationService.recommend(userId(jwt), category)));
+		return responder.toResponse(userId(jwt), RecommendationService.fresh(recommendationService.recommend(userId(jwt), category)));
 	}
 
 	/** 다시 계산하지 않고 가장 최근 결과 (카테고리별, 빼면 전체). 없으면 404 */
 	@GetMapping("/latest")
 	public ResRecommendationDTO latest(@AuthenticationPrincipal Jwt jwt,
 			@RequestParam(required = false) @Size(max = 30) String category) {
-		return responder.toResponse(recommendationService.latest(userId(jwt), category));
+		return responder.toResponse(userId(jwt), recommendationService.latest(userId(jwt), category));
 	}
 
 	/** 저장된 특정 결과 (본인 것만, 남의 것은 404) */
 	@GetMapping("/{recommendationId}")
 	public ResRecommendationDTO find(@AuthenticationPrincipal Jwt jwt, @PathVariable long recommendationId) {
-		return responder.toResponse(recommendationService.find(userId(jwt), recommendationId));
+		return responder.toResponse(userId(jwt), recommendationService.find(userId(jwt), recommendationId));
 	}
 
 	private static long userId(Jwt jwt) {
