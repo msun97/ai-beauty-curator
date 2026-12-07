@@ -1,0 +1,166 @@
+import "client-only";
+
+import type { CompatBadgeCode } from "@/lib/compat/types";
+import { SITE } from "@/lib/site";
+
+import type { ShareCardContent } from "./cardContent";
+import { wrapText } from "./wrapText";
+
+/** 카드 크기 (인스타그램 피드·메신저에 맞는 4:5 세로) */
+export const CARD_SIZE = { width: 1080, height: 1350 };
+
+/** 디자인 토큰과 같은 색 (globals.css) */
+const COLOR = {
+  brand: "#b4466e",
+  brandLight: "#f9eef2",
+  tint: "#fcf6f8",
+  ink: "#222222",
+  muted: "#766c6f",
+  line: "#eee8ea",
+  white: "#ffffff",
+};
+
+const BADGE_COLOR: Record<CompatBadgeCode, { fg: string; bg: string }> = {
+  GOOD: { fg: "#277a50", bg: "#e8f6ee" },
+  CHECK: { fg: "#865c05", bg: "#fff5d9" },
+  AVOID: { fg: "#b84848", bg: "#ffebeb" },
+  NO_DATA: { fg: "#716b6d", bg: "#f0eeee" },
+};
+
+const PAD = 96;
+const INNER = CARD_SIZE.width - PAD * 2;
+
+/**
+ * 공유 카드를 캔버스에 그려 PNG로 돌려준다 (FR-SHR-03·04).
+ * 브라우저에서 그려 서버로 보내지 않는다. 고른 피부 정보가 서버에 남지 않게 하려는 것이다.
+ * 글꼴은 화면과 같은 본문 글꼴(next/font)을 쓰고, 다 받아질 때까지 기다린다.
+ */
+export async function drawCard(content: ShareCardContent): Promise<Blob> {
+  await document.fonts.ready;
+  const family = getComputedStyle(document.body).fontFamily || "sans-serif";
+
+  const canvas = document.createElement("canvas");
+  canvas.width = CARD_SIZE.width;
+  canvas.height = CARD_SIZE.height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("캔버스를 쓸 수 없어요");
+
+  const font = (size: number, weight = 400) => `${weight} ${size}px ${family}`;
+  const measure = (s: string) => ctx.measureText(s).width;
+
+  const background = ctx.createLinearGradient(0, 0, CARD_SIZE.width, CARD_SIZE.height);
+  background.addColorStop(0, COLOR.white);
+  background.addColorStop(0.55, COLOR.tint);
+  background.addColorStop(1, COLOR.brandLight);
+  ctx.fillStyle = background;
+  ctx.fillRect(0, 0, CARD_SIZE.width, CARD_SIZE.height);
+  ctx.textBaseline = "top";
+
+  let y = PAD;
+
+  // 꼬리표
+  ctx.font = font(34, 700);
+  y = pill(ctx, content.eyebrow, PAD, y, { fg: COLOR.brand, bg: COLOR.brandLight }, 34, 22, 10) + 56;
+
+  if (content.subtitle) {
+    ctx.font = font(40);
+    ctx.fillStyle = COLOR.muted;
+    for (const line of wrapText(content.subtitle, INNER, measure, 1)) {
+      ctx.fillText(line, PAD, y);
+      y += 56;
+    }
+    y += 4;
+  }
+
+  ctx.font = font(72, 700);
+  ctx.fillStyle = COLOR.ink;
+  for (const line of wrapText(content.title, INNER, measure, 3)) {
+    ctx.fillText(line, PAD, y);
+    y += 92;
+  }
+
+  if (content.badge) {
+    y += 36;
+    ctx.font = font(40, 700);
+    y = pill(ctx, content.badge.label, PAD, y, BADGE_COLOR[content.badge.code] ?? BADGE_COLOR.NO_DATA, 40, 28, 12);
+  }
+
+  if (content.body) {
+    y += 36;
+    ctx.font = font(42);
+    ctx.fillStyle = COLOR.ink;
+    for (const line of wrapText(content.body, INNER, measure, 3)) {
+      ctx.fillText(line, PAD, y);
+      y += 62;
+    }
+  }
+
+  if (content.chips.length > 0) {
+    y += 48;
+    ctx.font = font(34);
+    ctx.fillStyle = COLOR.muted;
+    ctx.fillText("내 피부", PAD, y);
+    y += 60;
+    ctx.font = font(36, 700);
+    let x = PAD;
+    for (const chip of content.chips) {
+      const width = measure(chip) + 48;
+      if (x > PAD && x + width > PAD + INNER) {
+        x = PAD;
+        y += 90;
+      }
+      pill(ctx, chip, x, y, { fg: COLOR.ink, bg: COLOR.white }, 36, 24, 10, COLOR.line);
+      x += width + 16;
+    }
+  }
+
+  // 아래 서비스 이름과 고지
+  const footerY = CARD_SIZE.height - PAD - 40;
+  ctx.strokeStyle = COLOR.line;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(PAD, footerY - 36);
+  ctx.lineTo(PAD + INNER, footerY - 36);
+  ctx.stroke();
+  ctx.font = font(44, 800);
+  ctx.fillStyle = COLOR.brand;
+  ctx.fillText(SITE.name, PAD, footerY);
+  ctx.font = font(26);
+  ctx.fillStyle = COLOR.muted;
+  const note = "성분 정보를 바탕으로 한 참고 정보예요";
+  ctx.fillText(note, PAD + INNER - measure(note), footerY + 12);
+
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("이미지를 만들지 못했어요"))), "image/png");
+  });
+}
+
+/** 둥근 꼬리표를 그리고 아래 끝 y를 돌려준다. 글꼴은 미리 정해 두고, 그 글자 크기를 fontSize로 넘긴다 */
+function pill(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  tone: { fg: string; bg: string },
+  fontSize: number,
+  padX: number,
+  padY: number,
+  border?: string,
+): number {
+  const width = ctx.measureText(text).width + padX * 2;
+  const height = fontSize * 1.3 + padY * 2;
+  ctx.beginPath();
+  ctx.roundRect(x, y, width, height, height / 2);
+  ctx.fillStyle = tone.bg;
+  ctx.fill();
+  if (border) {
+    ctx.strokeStyle = border;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  }
+  ctx.fillStyle = tone.fg;
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, x + padX, y + height / 2);
+  ctx.textBaseline = "top";
+  return y + height;
+}
