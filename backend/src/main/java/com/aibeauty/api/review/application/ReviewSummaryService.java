@@ -17,6 +17,7 @@ import com.aibeauty.api.global.ai.AiGateway;
 import com.aibeauty.api.global.ai.LlmClient.LlmRequest;
 import com.aibeauty.api.global.ai.LlmClient.LlmResponse;
 import com.aibeauty.api.global.ai.LlmException;
+import com.aibeauty.api.global.ai.RetryBackoff;
 import com.aibeauty.api.review.analysis.ReviewAnalysisResult.TopicMention;
 import com.aibeauty.api.review.analysis.ReviewPrompt;
 import com.aibeauty.api.review.analysis.ReviewPromptBuilder;
@@ -34,6 +35,7 @@ import com.aibeauty.api.review.application.ReviewAnalysisStore.SummaryScope;
  * 상품 리뷰 세 줄 요약을 만든다 (FR-REV-03, 04, 05). 최근 분석 리뷰(근거 문장이 있는 것) 최대 100건의 근거 문장을 넣는다.
  * <p>
  * 성공하면 새 요약이 현재 요약이 되고, 끝내 실패하면 실패 기록만 남기고 기존 요약을 그대로 둔다.
+ * 일시적 오류 뒤에는 {@link RetryBackoff}만큼 기다렸다가 다시 보낸다.
  */
 @Service
 public class ReviewSummaryService {
@@ -42,11 +44,13 @@ public class ReviewSummaryService {
 
 	private final ReviewAnalysisStore store;
 	private final AiGateway gateway;
+	private final RetryBackoff backoff;
 	private final Clock clock;
 
-	public ReviewSummaryService(ReviewAnalysisStore store, AiGateway gateway, Clock clock) {
+	public ReviewSummaryService(ReviewAnalysisStore store, AiGateway gateway, RetryBackoff backoff, Clock clock) {
 		this.store = store;
 		this.gateway = gateway;
+		this.backoff = backoff;
 		this.clock = clock;
 	}
 
@@ -104,6 +108,14 @@ public class ReviewSummaryService {
 				}
 				if (!e.retryable()) {
 					break;
+				}
+				if (attempt < gateway.maxAttempts()) {
+					try {
+						backoff.pause(attempt, e.retryAfter());
+					}
+					catch (LlmException interrupted) {
+						return new Outcome(Status.UNAVAILABLE, reviewCount, interrupted.getMessage());
+					}
 				}
 				continue;
 			}

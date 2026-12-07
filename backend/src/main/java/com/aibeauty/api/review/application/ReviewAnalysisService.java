@@ -15,6 +15,7 @@ import com.aibeauty.api.global.ai.AiGateway;
 import com.aibeauty.api.global.ai.LlmClient.LlmRequest;
 import com.aibeauty.api.global.ai.LlmClient.LlmResponse;
 import com.aibeauty.api.global.ai.LlmException;
+import com.aibeauty.api.global.ai.RetryBackoff;
 import com.aibeauty.api.review.analysis.ReviewMasker;
 import com.aibeauty.api.review.analysis.ReviewPrompt;
 import com.aibeauty.api.review.analysis.ReviewPromptBuilder;
@@ -30,6 +31,7 @@ import com.aibeauty.api.review.application.ReviewAnalysisStore.PendingReview;
  * <p>
  * 일부 리뷰만 검사에 실패하면 그 리뷰만 다시 보낸다. 재시도는 첫 시도를 포함해 {@link AiGateway#maxAttempts()}번까지이고, 다시 해도 소용없는 실패(요청
  * 오류, 거절)는 바로 멈춘다. 끝내 실패한 리뷰는 FAILED로 사유와 함께 남긴다.
+ * 일시적 오류(429, 5xx, 시간 초과) 뒤에는 {@link RetryBackoff}만큼 기다렸다가 보내고, 검사 실패로 다시 보낼 때는 기다리지 않는다.
  * <p>
  * AI를 쓸 수 없는 상태(꺼짐, 비용 상한, 인증 실패)면 남은 리뷰를 실패로 남기지 않고 대기(PENDING)로 둔다.
  */
@@ -40,11 +42,13 @@ public class ReviewAnalysisService {
 
 	private final ReviewAnalysisStore store;
 	private final AiGateway gateway;
+	private final RetryBackoff backoff;
 	private final Clock clock;
 
-	public ReviewAnalysisService(ReviewAnalysisStore store, AiGateway gateway, Clock clock) {
+	public ReviewAnalysisService(ReviewAnalysisStore store, AiGateway gateway, RetryBackoff backoff, Clock clock) {
 		this.store = store;
 		this.gateway = gateway;
+		this.backoff = backoff;
 		this.clock = clock;
 	}
 
@@ -90,9 +94,10 @@ public class ReviewAnalysisService {
 			}
 			catch (LlmException e) {
 				remaining.forEach(input -> lastFailure.put(input.reviewId(), e.getMessage()));
-				if (!e.retryable()) {
-					stopReason = e.getMessage();
-					unavailable = e.unavailable();
+				LlmException stop = e.retryable() ? pauseBeforeRetry(attempt, e) : e;
+				if (stop != null) {
+					stopReason = stop.getMessage();
+					unavailable = stop.unavailable();
 					break;
 				}
 				continue;
@@ -119,5 +124,19 @@ public class ReviewAnalysisService {
 				false);
 		log.info("리뷰 분석 묶음 처리: {}", result);
 		return result;
+	}
+
+	/** 다음 시도가 있으면 기다린다. 기다리는 중 중단되면 그 실패를 돌려준다 (없으면 null) */
+	private LlmException pauseBeforeRetry(int failedAttempt, LlmException e) {
+		if (failedAttempt >= gateway.maxAttempts()) {
+			return null;
+		}
+		try {
+			backoff.pause(failedAttempt, e.retryAfter());
+			return null;
+		}
+		catch (LlmException interrupted) {
+			return interrupted;
+		}
 	}
 }
