@@ -95,6 +95,27 @@ public class ReviewAnalysisStore {
 		jdbc.update("UPDATE reviews SET analysis_status = 'FAILED' WHERE id = ? AND analysis_status <> 'DONE'", reviewId);
 	}
 
+	/** 분석 상태별 리뷰 수 (관리자 확인용) */
+	public record StatusCounts(long pending, long done, long failed, long excluded) {
+	}
+
+	public StatusCounts countByStatus() {
+		return jdbc.queryForObject("""
+				SELECT count(*) FILTER (WHERE analysis_status = 'PENDING')  AS pending,
+				       count(*) FILTER (WHERE analysis_status = 'DONE')     AS done,
+				       count(*) FILTER (WHERE analysis_status = 'FAILED')   AS failed,
+				       count(*) FILTER (WHERE analysis_status = 'EXCLUDED') AS excluded
+				FROM reviews
+				""", (rs, i) -> new StatusCounts(rs.getLong("pending"), rs.getLong("done"), rs.getLong("failed"),
+				rs.getLong("excluded")));
+	}
+
+	/** 분석에 실패한 리뷰를 모두 대기로 돌린다 (FR-ADM-07 재분석). 실패 기록은 다음 성공이 덮는다 */
+	@Transactional
+	public int requeueFailed() {
+		return jdbc.update("UPDATE reviews SET analysis_status = 'PENDING' WHERE analysis_status = 'FAILED'");
+	}
+
 	/** 요약 입력: 분석 리뷰의 근거 문장 한 줄 */
 	public record AnalyzedMention(long reviewId, LocalDate writtenAt, String topic, String sentiment,
 			String evidence) {
@@ -124,6 +145,39 @@ public class ReviewAnalysisStore {
 			return new AnalyzedMention(rs.getLong("id"), writtenAt == null ? null : writtenAt.toLocalDate(),
 					rs.getString("topic"), rs.getString("sentiment"), rs.getString("evidence_sentence"));
 		}, analysisPromptVersion, productId, limit);
+	}
+
+	/**
+	 * 요약을 새로 만들어야 하는 상품: 마지막 요약 시도(성공·실패 모두) 뒤에 분석이 끝난 리뷰가 있는 상품. 요약을 시도한 적 없으면 분석된 리뷰가 있기만 하면 된다.
+	 * 실패한 요약은 새 리뷰가 분석될 때까지 다시 시도하지 않는다 (같은 입력으로 비용만 반복되지 않게).
+	 */
+	public List<Long> findProductsNeedingSummary(String analysisPromptVersion, String summaryPromptVersion) {
+		return jdbc.queryForList("""
+				SELECT DISTINCT r.product_id
+				FROM reviews r
+				JOIN review_analyses a ON a.review_id = r.id AND a.prompt_version = ? AND a.status = 'SUCCESS'
+				WHERE r.analysis_status = 'DONE'
+				  AND a.analyzed_at > COALESCE((SELECT max(s.analyzed_at) FROM product_review_summaries s
+				                                WHERE s.product_id = r.product_id AND s.prompt_version = ?),
+				                               '-infinity'::timestamptz)
+				ORDER BY r.product_id
+				""", Long.class, analysisPromptVersion, summaryPromptVersion);
+	}
+
+	/**
+	 * 마지막 요약 시도가 실패한 상품 (FR-ADM-07 재분석). 주기 실행은 새 리뷰가 분석될 때까지 이 상품을 다시 요약하지 않으므로, 관리자가 재분석을 요청할 때
+	 * 함께 다시 시도한다.
+	 */
+	public List<Long> findProductsWithFailedSummary(String summaryPromptVersion) {
+		return jdbc.queryForList("""
+				SELECT product_id
+				FROM (SELECT DISTINCT ON (product_id) product_id, status
+				      FROM product_review_summaries
+				      WHERE prompt_version = ?
+				      ORDER BY product_id, analyzed_at DESC, id DESC) latest
+				WHERE status = 'FAILED'
+				ORDER BY product_id
+				""", Long.class, summaryPromptVersion);
 	}
 
 	/** 요약 메타 정보: 분석 범위 (FR-REV-04) */

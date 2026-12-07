@@ -15,6 +15,7 @@ import com.aibeauty.api.global.ai.AiGateway;
 import com.aibeauty.api.global.ai.LlmClient.LlmRequest;
 import com.aibeauty.api.global.ai.LlmClient.LlmResponse;
 import com.aibeauty.api.global.ai.LlmException;
+import com.aibeauty.api.global.ai.RetryBackoff;
 import com.aibeauty.api.review.analysis.ReviewMasker;
 import com.aibeauty.api.review.analysis.ReviewPrompt;
 import com.aibeauty.api.review.analysis.ReviewPromptBuilder;
@@ -30,8 +31,11 @@ import com.aibeauty.api.review.application.ReviewAnalysisStore.PendingReview;
  * <p>
  * 일부 리뷰만 검사에 실패하면 그 리뷰만 다시 보낸다. 재시도는 첫 시도를 포함해 {@link AiGateway#maxAttempts()}번까지이고, 다시 해도 소용없는 실패(요청
  * 오류, 거절)는 바로 멈춘다. 끝내 실패한 리뷰는 FAILED로 사유와 함께 남긴다.
+ * 일시적 오류(429, 5xx, 시간 초과) 뒤에는 {@link RetryBackoff}만큼 기다렸다가 보내고, 검사 실패로 다시 보낼 때는 기다리지 않는다.
  * <p>
  * AI를 쓸 수 없는 상태(꺼짐, 비용 상한, 인증 실패)면 남은 리뷰를 실패로 남기지 않고 대기(PENDING)로 둔다.
+ * 응답을 한 번도 받지 못하고 AI 서비스 쪽 오류(429, 5xx, 연결 오류, 시간 초과)만 이어진 경우도 장애로 보고 같은 식으로 대기로 둔다.
+ * 리뷰 탓이 아닌 실패로 리뷰가 대량으로 FAILED가 되지 않게 하기 위해서다. 응답이 한 번이라도 왔다면(검사 실패 포함) 끝내 실패한 리뷰는 FAILED다.
  */
 @Service
 public class ReviewAnalysisService {
@@ -40,11 +44,13 @@ public class ReviewAnalysisService {
 
 	private final ReviewAnalysisStore store;
 	private final AiGateway gateway;
+	private final RetryBackoff backoff;
 	private final Clock clock;
 
-	public ReviewAnalysisService(ReviewAnalysisStore store, AiGateway gateway, Clock clock) {
+	public ReviewAnalysisService(ReviewAnalysisStore store, AiGateway gateway, RetryBackoff backoff, Clock clock) {
 		this.store = store;
 		this.gateway = gateway;
+		this.backoff = backoff;
 		this.clock = clock;
 	}
 
@@ -80,6 +86,9 @@ public class ReviewAnalysisService {
 		Map<Long, String> lastFailure = new LinkedHashMap<>();
 		String stopReason = null;
 		boolean unavailable = false;
+		// 응답 없이 서비스 쪽 오류만 났는지 (장애로 보고 대기로 둔다)
+		boolean outage = true;
+		String lastServiceError = null;
 		int done = 0;
 		for (int attempt = 1; attempt <= gateway.maxAttempts() && !remaining.isEmpty(); attempt++) {
 			AnalysisRequest request = ReviewPromptBuilder.analysis(remaining);
@@ -90,13 +99,21 @@ public class ReviewAnalysisService {
 			}
 			catch (LlmException e) {
 				remaining.forEach(input -> lastFailure.put(input.reviewId(), e.getMessage()));
-				if (!e.retryable()) {
-					stopReason = e.getMessage();
-					unavailable = e.unavailable();
+				if (e.serviceError()) {
+					lastServiceError = e.getMessage();
+				}
+				else {
+					outage = false;
+				}
+				LlmException stop = e.retryable() ? pauseBeforeRetry(attempt, e) : e;
+				if (stop != null) {
+					stopReason = stop.getMessage();
+					unavailable = stop.unavailable();
 					break;
 				}
 				continue;
 			}
+			outage = false;
 			AnalysisValidation validation = ReviewResponseValidator.validateAnalysis(response.text(), request);
 			store.saveSuccess(validation.results(), version, response.model(), clock.instant());
 			done += validation.results().size();
@@ -105,6 +122,10 @@ public class ReviewAnalysisService {
 			remaining = remaining.stream().filter(input -> failedIds.contains(input.reviewId())).toList();
 		}
 
+		if (!unavailable && outage && !remaining.isEmpty()) {
+			unavailable = true;
+			stopReason = "AI API 장애로 보여 멈춤 (" + lastServiceError + ")";
+		}
 		if (unavailable) {
 			BatchResult result = new BatchResult(pending.size(), done, 0, excluded.size(), remaining.size(), stopReason,
 					true);
@@ -119,5 +140,19 @@ public class ReviewAnalysisService {
 				false);
 		log.info("리뷰 분석 묶음 처리: {}", result);
 		return result;
+	}
+
+	/** 다음 시도가 있으면 기다린다. 기다리는 중 중단되면 그 실패를 돌려준다 (없으면 null) */
+	private LlmException pauseBeforeRetry(int failedAttempt, LlmException e) {
+		if (failedAttempt >= gateway.maxAttempts()) {
+			return null;
+		}
+		try {
+			backoff.pause(failedAttempt, e.retryAfter());
+			return null;
+		}
+		catch (LlmException interrupted) {
+			return interrupted;
+		}
 	}
 }

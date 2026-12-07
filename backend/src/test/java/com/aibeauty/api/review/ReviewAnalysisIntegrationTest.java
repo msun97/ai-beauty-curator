@@ -2,12 +2,16 @@ package com.aibeauty.api.review;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.sql.Timestamp;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -25,12 +29,14 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 
 import com.aibeauty.api.TestcontainersConfiguration;
 import com.aibeauty.api.global.ai.LlmClient;
 import com.aibeauty.api.global.ai.LlmClient.LlmRequest;
 import com.aibeauty.api.global.ai.LlmClient.LlmResponse;
 import com.aibeauty.api.global.ai.LlmException;
+import com.aibeauty.api.global.ai.RetryBackoff;
 import com.aibeauty.api.global.mail.AuthMailSender;
 import com.aibeauty.api.review.application.ReviewAnalysisService;
 import com.aibeauty.api.review.application.ReviewAnalysisService.BatchResult;
@@ -65,6 +71,10 @@ class ReviewAnalysisIntegrationTest {
 
 	@MockitoBean
 	AuthMailSender mailSender;
+
+	/** 재시도 대기가 언제 끼어드는지 확인한다 (테스트 프로필은 대기 0초) */
+	@MockitoSpyBean
+	RetryBackoff backoff;
 
 	long productId;
 	long sourceId;
@@ -134,22 +144,56 @@ class ReviewAnalysisIntegrationTest {
 		verify(client, times(2)).complete(sent.capture());
 		assertThat(sent.getAllValues().get(1).user()).contains("id=\"" + r2 + "\"").doesNotContain("id=\"" + r1 + "\"");
 		assertThat(status(r2)).isEqualTo("DONE");
+		verify(backoff, never()).pause(anyInt(), any());
 	}
 
 	@Test
-	@DisplayName("일시적 오류가 첫 시도 포함 3번 이어지면 FAILED로 사유를 남기고, 다시 대기로 돌려 성공하면 실패 기록을 성공으로 덮는다")
+	@DisplayName("일시적 오류 뒤에는 서버가 알려준 대기 시간을 넘겨 기다린 다음 다시 보낸다")
+	void pausesBeforeRetryingTransientFailure() {
+		long r1 = review("문장 가.", null);
+		doNothing().when(backoff).pause(anyInt(), any());
+		when(client.complete(any()))
+			.thenThrow(LlmException.serviceError("AI API 호출 한도 초과 (429)", Duration.ofSeconds(5), null))
+			.thenReturn(response(analysis(ok(r1, "문장 가."))));
+
+		BatchResult result = analysisService.analyzeNextBatch();
+
+		assertThat(result.done()).isEqualTo(1);
+		verify(backoff).pause(1, Duration.ofSeconds(5));
+		assertThat(status(r1)).isEqualTo("DONE");
+	}
+
+	@Test
+	@DisplayName("재시도 대기 중 작업이 중단되면 더 보내지 않고 리뷰를 대기로 둔다")
+	void interruptedPauseKeepsPending() {
+		long r1 = review("문장 가.", null);
+		doThrow(LlmException.unavailable("재시도 대기 중 작업이 중단됨", null)).when(backoff).pause(anyInt(), any());
+		when(client.complete(any())).thenThrow(new LlmException("AI API 서버 오류 (500)", true));
+
+		BatchResult result = analysisService.analyzeNextBatch();
+
+		verify(client, times(1)).complete(any());
+		assertThat(result.unavailable()).isTrue();
+		assertThat(result.pending()).isEqualTo(1);
+		assertThat(status(r1)).isEqualTo("PENDING");
+	}
+
+	@Test
+	@DisplayName("다시 보낼 수 있는 실패(응답 끊김)가 첫 시도 포함 3번 이어지면 FAILED로 사유를 남기고, 다시 대기로 돌려 성공하면 실패 기록을 성공으로 덮는다")
 	void failsAfterMaxAttemptsThenReanalyzes() {
 		long r1 = review("문장 가.", null);
-		when(client.complete(any())).thenThrow(new LlmException("AI API 서버 오류 (500)", true));
+		when(client.complete(any())).thenThrow(new LlmException("응답이 최대 토큰에서 끊김", true));
 
 		BatchResult result = analysisService.analyzeNextBatch();
 
 		assertThat(result.failed()).isEqualTo(1);
 		verify(client, times(3)).complete(any());
+		// 마지막 시도 뒤에는 기다리지 않는다
+		verify(backoff, times(2)).pause(anyInt(), any());
 		assertThat(status(r1)).isEqualTo("FAILED");
 		assertThat(jdbc.queryForMap("SELECT status, error_message, sentiment FROM review_analyses WHERE review_id = ?", r1))
 			.containsEntry("status", "FAILED")
-			.containsEntry("error_message", "AI API 서버 오류 (500)")
+			.containsEntry("error_message", "응답이 최대 토큰에서 끊김")
 			.containsEntry("sentiment", null);
 
 		jdbc.update("UPDATE reviews SET analysis_status = 'PENDING' WHERE id = ?", r1);
@@ -160,6 +204,39 @@ class ReviewAnalysisIntegrationTest {
 		assertThat(status(r1)).isEqualTo("DONE");
 		assertThat(jdbc.queryForObject("SELECT status FROM review_analyses WHERE review_id = ?", String.class, r1))
 			.isEqualTo("SUCCESS");
+	}
+
+	@Test
+	@DisplayName("응답 없이 AI 서비스 쪽 오류(5xx)만 3번 이어지면 장애로 보고 리뷰를 실패로 남기지 않고 대기로 둔다")
+	void outageKeepsPending() {
+		long r1 = review("문장 가.", null);
+		when(client.complete(any())).thenThrow(LlmException.serviceError("AI API 서버 오류 (500)", null, null));
+
+		BatchResult result = analysisService.analyzeNextBatch();
+
+		verify(client, times(3)).complete(any());
+		assertThat(result.unavailable()).isTrue();
+		assertThat(result.pending()).isEqualTo(1);
+		assertThat(result.failed()).isZero();
+		assertThat(result.stopReason()).isEqualTo("AI API 장애로 보여 멈춤 (AI API 서버 오류 (500))");
+		assertThat(status(r1)).isEqualTo("PENDING");
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM review_analyses WHERE review_id = ?", Integer.class, r1))
+			.isZero();
+	}
+
+	@Test
+	@DisplayName("서비스 오류 뒤에 응답이 한 번이라도 오면 장애가 아니다: 끝내 검사를 통과하지 못한 리뷰는 FAILED")
+	void responseAfterServiceErrorIsNotOutage() {
+		long r1 = review("문장 가.", null);
+		when(client.complete(any())).thenThrow(LlmException.serviceError("AI API 서버 오류 (500)", null, null))
+			.thenReturn(response(analysis(ok(r1, "지어낸 문장"))));
+
+		BatchResult result = analysisService.analyzeNextBatch();
+
+		verify(client, times(3)).complete(any());
+		assertThat(result.unavailable()).isFalse();
+		assertThat(result.failed()).isEqualTo(1);
+		assertThat(status(r1)).isEqualTo("FAILED");
 	}
 
 	@Test
@@ -254,6 +331,36 @@ class ReviewAnalysisIntegrationTest {
 				"SELECT status, is_current FROM product_review_summaries WHERE product_id = ? ORDER BY id", productId))
 			.extracting(row -> row.get("status") + "/" + row.get("is_current"))
 			.containsExactly("SUCCESS/true", "FAILED/false");
+	}
+
+	@Test
+	@DisplayName("요약도 일시적 오류 뒤에 기다렸다가 다시 보내 성공하면 저장한다")
+	void summaryPausesBeforeRetry() {
+		long r1 = analyzed("문장 가.", null);
+		long r2 = analyzed("문장 나.", null);
+		long r3 = analyzed("문장 다.", null);
+		doNothing().when(backoff).pause(anyInt(), any());
+		when(client.complete(any())).thenThrow(LlmException.serviceError("AI API 서버 오류 (529)", null, null))
+			.thenReturn(response(summary(r1, "문장 가.", r2, "문장 나.", r3, "문장 다.")));
+
+		assertThat(summaryService.summarize(productId).status()).isEqualTo(Status.CREATED);
+		verify(backoff).pause(1, null);
+	}
+
+	@Test
+	@DisplayName("요약도 서비스 오류만 이어지면 실패 기록을 남기지 않아(UNAVAILABLE) 다음 실행에서 다시 시도된다")
+	void summaryOutageLeavesNoFailureRecord() {
+		analyzed("문장 가.", null);
+		analyzed("문장 나.", null);
+		analyzed("문장 다.", null);
+		when(client.complete(any())).thenThrow(LlmException.serviceError("AI API 연결 오류 또는 시간 초과", null, null));
+
+		Outcome outcome = summaryService.summarize(productId);
+
+		verify(client, times(3)).complete(any());
+		assertThat(outcome.status()).isEqualTo(Status.UNAVAILABLE);
+		assertThat(jdbc.queryForObject("SELECT count(*) FROM product_review_summaries WHERE product_id = ?",
+				Integer.class, productId)).isZero();
 	}
 
 	// --- helpers ---
