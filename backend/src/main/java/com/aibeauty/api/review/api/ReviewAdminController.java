@@ -60,11 +60,11 @@ public class ReviewAdminController {
 		analysisRunner.start();
 	}
 
-	/** 분석에 실패한 리뷰를 모두 대기로 돌리고 실행한다 */
+	/** 분석에 실패한 리뷰를 모두 대기로 돌리고 실행한다. 마지막 요약 시도가 실패한 상품도 요약을 다시 시도한다 */
 	@PostMapping("/analysis/retry-failed")
 	@ResponseStatus(HttpStatus.ACCEPTED)
 	public ResReviewAnalysisRetryDTO retryFailed() {
-		return new ResReviewAnalysisRetryDTO(analysisRunner.retryFailed());
+		return ResReviewAnalysisRetryDTO.of(analysisRunner.retryFailed());
 	}
 
 	/** 실행 중인지, 분석 상태별 리뷰 수, 마지막 실행 결과 */

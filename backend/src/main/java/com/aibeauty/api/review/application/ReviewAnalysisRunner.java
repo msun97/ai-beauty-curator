@@ -2,6 +2,7 @@ package com.aibeauty.api.review.application;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.Executor;
@@ -69,9 +70,18 @@ public class ReviewAnalysisRunner {
 			int pending, String stopReason, int summariesCreated, int summariesFailed) {
 	}
 
+	/**
+	 * 재분석 요청 결과.
+	 *
+	 * @param reviewsRequeued 분석 대기로 돌린 리뷰 수
+	 * @param summariesRequeued 이번 실행에서 요약을 다시 시도할 상품 수 (마지막 요약 시도가 실패한 상품)
+	 */
+	public record RetryResult(int reviewsRequeued, int summariesRequeued) {
+	}
+
 	/** 실행을 요청한다. 이미 돌고 있거나 AI 작업 스레드가 받지 않으면 false (요청이 무시됨) */
 	public boolean trigger() {
-		return running.compareAndSet(false, true) && submit();
+		return running.compareAndSet(false, true) && submit(List.of());
 	}
 
 	/** 관리자 실행 요청. 이미 돌고 있으면 거절한다 (FR-ADM-07) */
@@ -83,30 +93,35 @@ public class ReviewAnalysisRunner {
 
 	/**
 	 * 분석에 실패한 리뷰를 모두 대기로 돌리고 실행을 요청한다 (FR-ADM-07). 성공하면 실패 기록은 성공으로 덮인다.
+	 * 마지막 요약 시도가 실패한 상품도 이번 실행에서 요약을 다시 시도한다 (주기 실행은 새 리뷰가 분석될 때까지 다시 시도하지 않는다).
 	 * 실행 중에 대기로 돌리면 진행 중인 실행이 함께 가져갈 수 있어, 실행 중이면 아무것도 바꾸지 않고 거절한다.
-	 *
-	 * @return 대기로 돌린 리뷰 수
 	 */
-	public int retryFailed() {
+	public RetryResult retryFailed() {
 		if (!running.compareAndSet(false, true)) {
 			throw new BusinessException(ReviewErrorCode.ANALYSIS_ALREADY_RUNNING);
 		}
 		int requeued;
+		List<Long> failedSummaries;
 		try {
 			requeued = store.requeueFailed();
+			failedSummaries = store.findProductsWithFailedSummary(ReviewPrompt.SUMMARY.version());
 		}
 		catch (RuntimeException e) {
 			running.set(false);
 			throw e;
 		}
-		submit();
-		return requeued;
+		submit(failedSummaries);
+		return new RetryResult(requeued, failedSummaries.size());
 	}
 
-	/** 실행 중 표시를 잡은 뒤에 부른다. 거절되면 표시를 되돌린다 (대기 리뷰는 다음 실행에서 처리) */
-	private boolean submit() {
+	/**
+	 * 실행 중 표시를 잡은 뒤에 부른다. 거절되면 표시를 되돌린다 (대기 리뷰는 다음 실행에서 처리)
+	 *
+	 * @param retrySummaries 새 분석 리뷰가 없어도 요약을 다시 시도할 상품
+	 */
+	private boolean submit(List<Long> retrySummaries) {
 		try {
-			executor.execute(this::runGuarded);
+			executor.execute(() -> runGuarded(retrySummaries));
 			return true;
 		}
 		catch (TaskRejectedException e) {
@@ -128,9 +143,9 @@ public class ReviewAnalysisRunner {
 		return store.countByStatus();
 	}
 
-	private void runGuarded() {
+	private void runGuarded(List<Long> retrySummaries) {
 		try {
-			run();
+			run(retrySummaries);
 		}
 		catch (RuntimeException e) {
 			// DB 장애 등. 처리하지 못한 리뷰는 대기로 남으므로 다음 실행에서 다시 시도한다
@@ -142,6 +157,10 @@ public class ReviewAnalysisRunner {
 	}
 
 	RunResult run() {
+		return run(List.of());
+	}
+
+	RunResult run(List<Long> retrySummaries) {
 		Instant startedAt = clock.instant();
 		int batches = 0;
 		int done = 0;
@@ -174,8 +193,9 @@ public class ReviewAnalysisRunner {
 		int created = 0;
 		int summaryFailed = 0;
 		if (!unavailable) {
-			List<Long> productIds = store.findProductsNeedingSummary(ReviewPrompt.ANALYSIS.version(),
-					ReviewPrompt.SUMMARY.version());
+			LinkedHashSet<Long> productIds = new LinkedHashSet<>(store
+				.findProductsNeedingSummary(ReviewPrompt.ANALYSIS.version(), ReviewPrompt.SUMMARY.version()));
+			productIds.addAll(retrySummaries);
 			for (long productId : productIds) {
 				Outcome outcome = summaryService.summarize(productId);
 				if (outcome.status() == Status.UNAVAILABLE) {
