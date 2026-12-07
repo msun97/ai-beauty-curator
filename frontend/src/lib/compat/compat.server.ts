@@ -11,7 +11,8 @@ import type { CompatResult } from "./types";
  */
 export type CompatState =
   | { kind: "ready"; result: CompatResult }
-  | { kind: Exclude<CompatGate, "unavailable"> }
+  // 안내 상태마다 따로 둬야 kind로 하나씩 걸러낸 뒤 ready의 result를 쓸 수 있다
+  | { [K in Exclude<CompatGate, "unavailable">]: { kind: K } }[Exclude<CompatGate, "unavailable">]
   | { kind: "unavailable"; error: unknown };
 
 /**
