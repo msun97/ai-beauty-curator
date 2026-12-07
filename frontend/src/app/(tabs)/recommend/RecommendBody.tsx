@@ -62,7 +62,8 @@ export async function RecommendBody({ category }: { category: string | null }) {
           {empty ? (
             <Panel icon="info" title={empty.title} description={empty.description} />
           ) : (
-            <RecommendList items={items} />
+            // 다시 추천받으면 피드백 상태를 새 결과로 다시 시작한다
+            <RecommendList key={recommendation.id} recommendationId={recommendation.id} items={items} />
           )}
           <p className="mx-screen mt-6 flex items-start gap-1.5 rounded-md bg-surface-muted px-4 py-3 text-xs text-muted">
             <Icon name="info" size={14} className="mt-0.5 shrink-0" />

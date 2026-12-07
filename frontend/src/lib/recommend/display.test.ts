@@ -5,6 +5,7 @@ import {
   emptyText,
   exclusionMessages,
   hasNotInterested,
+  nextFeedback,
   parseRecommendCategory,
   staleNotice,
 } from "./display";
@@ -70,6 +71,14 @@ describe("computedAtText", () => {
 
   it("잘못된 값은 null", () => {
     expect(computedAtText("not-a-date")).toBeNull();
+  });
+});
+
+describe("nextFeedback", () => {
+  it("다른 버튼을 누르면 그 피드백, 눌린 버튼을 다시 누르면 취소", () => {
+    expect(nextFeedback(null, "INTERESTED")).toBe("INTERESTED");
+    expect(nextFeedback("INTERESTED", "NOT_INTERESTED")).toBe("NOT_INTERESTED");
+    expect(nextFeedback("NOT_INTERESTED", "NOT_INTERESTED")).toBeNull();
   });
 });
 

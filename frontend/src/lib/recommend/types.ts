@@ -28,6 +28,8 @@ export type RecommendationItem = {
   /** 항목별 근거 (피부 고민·피부 타입·선호 성분·가격·리뷰 경향 순서) */
   factors: CompatFactor[];
   notices: string[];
+  /** 지금 이 상품에 남아 있는 피드백 (추천을 만든 뒤 남긴 것도 보인다). 없으면 null */
+  feedback: FeedbackType | null;
 };
 
 /** ResRecommendationDTO. 개인화 추천 결과 (FR-REC-02·03·04·07·09) */

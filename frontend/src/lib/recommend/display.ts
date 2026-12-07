@@ -1,4 +1,4 @@
-import type { Recommendation, RecommendationExclusion } from "./types";
+import type { FeedbackType, Recommendation, RecommendationExclusion } from "./types";
 
 /**
  * 추천 화면 문구 (FR-REC-03·04, docs/scoring.md 5·7장).
@@ -63,6 +63,11 @@ const COMPUTED_AT = new Intl.DateTimeFormat("ko-KR", {
 export function computedAtText(iso: string): string | null {
   const date = new Date(iso);
   return Number.isNaN(date.getTime()) ? null : `${COMPUTED_AT.format(date)}에 추천받았어요`;
+}
+
+/** 피드백 버튼을 눌렀을 때 남을 피드백. 이미 눌린 버튼을 다시 누르면 취소(null)한다 */
+export function nextFeedback(current: FeedbackType | null, clicked: FeedbackType): FeedbackType | null {
+  return current === clicked ? null : clicked;
 }
 
 /** 추천 상품이 하나도 없을 때의 안내. 다 빠진 경우와 후보 자체가 없는 경우를 나눈다 */
