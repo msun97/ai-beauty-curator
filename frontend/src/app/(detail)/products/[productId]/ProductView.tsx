@@ -62,7 +62,7 @@ function ProductSummary({ product }: { product: ProductDetail }) {
             <span className="font-medium text-ink">{product.brand.name}</span>
             {meta && <span> · {meta}</span>}
           </p>
-          <ShareButton title={`${product.brand.name} ${product.name}`} />
+          <ShareButton title={`${product.brand.name} ${product.name}`} productId={product.id} />
         </div>
         <h1 id="product-name" className="mt-1 text-2xl font-bold break-keep text-ink">
           {product.name}
