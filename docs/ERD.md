@@ -384,6 +384,8 @@ erDiagram
 | 분석 범위 | 요약에 리뷰 수·기간·분석 시각을 저장 | FR-REV-04 |
 | 분석 실행 | 대기 리뷰를 20건씩 마스킹→AI 호출→응답 검사→저장. 검사에 실패한 리뷰만 다시 보내고 첫 시도 포함 3번까지. 끝내 실패하면 `review_analyses.status = FAILED`(사유 기록)·`reviews.analysis_status = FAILED`. 실패 기록은 나중의 성공으로 덮지만 성공 기록은 덮지 않는다. AI를 쓸 수 없는 상태(꺼짐, 월 비용 상한, 인증 실패)면 리뷰를 `PENDING`으로 둔다. `model_name`은 실제로 답한 모델(거절 시 서버 fallback 모델) | FR-REV-05, FR-REV-07 |
 | 요약 실행 | 상품의 최근 분석 리뷰(근거 문장 있는 것) 최대 100건, 3건 미만이면 만들지 않는다. 성공하면 새 요약이 `is_current`, 끝내 실패하면 `status = FAILED` 기록만 남기고 기존 현재 요약 유지 | FR-REV-03, FR-REV-04, FR-REV-05 |
+| 실행 방식 | 사용자 요청 중에는 AI를 부르지 않는다. 주기 작업(`app.ai.analysis.cron`, 기본 매시 30분), 리뷰 파일 등록 커밋 직후, 관리자 요청이 실행을 요청만 하고, 실행은 AI 전용 스레드 1개에서 한다. 한 번에 하나만 돌아 같은 리뷰를 동시에 두 번 분석하지 않으며, 실행 중 들어온 요청은 건너뛴다(관리자 요청은 409). 한 번 실행은 대기 리뷰를 묶음으로 끝까지(최대 `max-batches-per-run`) 분석한 뒤, 마지막 요약 시도 이후 분석이 끝난 리뷰가 있는 상품만 요약한다. AI를 쓸 수 없으면 그 자리에서 멈춘다 | FR-REV-02, NFR-PERF-04 |
+| 분석 관리 | `POST /api/admin/reviews/analysis/run`(지금 실행), `POST .../retry-failed`(`FAILED` 리뷰를 `PENDING`으로 돌리고 실행), 둘 다 202. `GET .../status`로 실행 중 여부·상태별 리뷰 수·마지막 실행 결과(메모리, 재시작하면 비어 있음) 확인 | FR-ADM-07 |
 | AI 비용 | 호출마다 `ai_usage_logs`에 응답 모델·토큰·비용(설정의 모델별 단가, 모르는 모델은 가장 비싼 단가) 기록. 이번 달(Asia/Seoul) 합계가 `app.ai.monthly-budget-usd` 이상이면 호출하지 않는다 | FR-ADM-07, NFR-AI-04 |
 | 피부 고민별 리뷰 경향 | `review_analysis_concerns`를 궁합 점수의 "리뷰 경향" 항목에 사용. 분석 리뷰 10건 미만이면 반영 비중을 낮춤 | FR-REC-08 |
 | 집계 캐시 | 비교 화면의 주제별 경향은 `product_review_stats`에서 조회 (분석 배치 후 갱신) | FR-CMP-02, NFR-PERF-01 |
