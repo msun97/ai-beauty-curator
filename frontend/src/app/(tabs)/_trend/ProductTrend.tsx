@@ -60,7 +60,7 @@ export function ProductTrend({ initial, badgeState }: ProductTrendProps) {
             </h2>
           </div>
         </div>
-        <ol className="mt-3 flex snap-x gap-3 overflow-x-auto px-screen pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        <ol className="relative mt-3 flex snap-x gap-3 overflow-x-auto px-screen pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {top.map((item) => (
             <li key={item.product.id} className="w-36 shrink-0 snap-start">
               <RankCard item={item} />

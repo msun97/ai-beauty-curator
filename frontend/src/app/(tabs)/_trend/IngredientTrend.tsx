@@ -138,7 +138,7 @@ function IngredientCard({ item, preference }: { item: TrendIngredient; preferenc
           )}
         </span>
         {ingredient.description && (
-          <span className="mt-1 line-clamp-1 block text-sm text-ink">{ingredient.description}</span>
+          <span className="mt-1 line-clamp-1 text-sm text-ink">{ingredient.description}</span>
         )}
         <span className="mt-1 block text-xs text-muted">포함 제품 {formatCount(ingredient.productCount)}개</span>
       </span>

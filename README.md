@@ -62,7 +62,8 @@ cp .env.example .env.local   # 처음 한 번
 npm install
 npm run dev
 ```
-- http://localhost:3100 에서 "백엔드 API 상태: 정상 연결"이 보이면 연결 완료입니다.
+- http://localhost:3100 홈(트렌드 피드)에 순위나 "아직 이번 주 순위가 없어요"가 보이면 연결 완료입니다. "트렌드를 불러오지 못했어요"가 보이면 백엔드가 꺼져 있는지 확인합니다.
+- 개발 서버는 `localhost`로 접속합니다. `127.0.0.1`로 열면 Next.js가 개발용 리소스를 막아 버튼 등이 동작하지 않습니다 (`allowedDevOrigins`).
 
 ## 테스트
 
