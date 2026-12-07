@@ -145,6 +145,31 @@ class RecommendationFeedbackApiIntegrationTest {
 	}
 
 	@Test
+	@DisplayName("추천 응답의 항목마다 지금 남아 있는 피드백이 붙는다 (추천을 만든 뒤 남긴 것도, 취소하면 사라진다)")
+	void itemsCarryCurrentFeedback() throws Exception {
+		long liked = product("CLEANSING");
+		long plain = product("CLEANSING");
+		Cookie member = member();
+		long recommendationId = ((Number) JsonPath
+			.read(recommend(member).andReturn().getResponse().getContentAsString(), "$.id")).longValue();
+
+		give(member, liked, "INTERESTED", recommendationId);
+		String body = mockMvc.perform(get("/api/users/me/recommendations/" + recommendationId).cookie(member))
+			.andExpect(status().isOk())
+			.andReturn().getResponse().getContentAsString();
+		assertThat((List<String>) JsonPath.read(body, "$.items[?(@.product.id == " + liked + ")].feedback"))
+			.containsExactly("INTERESTED");
+		assertThat((List<Object>) JsonPath.read(body, "$.items[?(@.product.id == " + plain + ")].feedback"))
+			.containsExactly((Object) null);
+
+		mockMvc.perform(withCsrf(delete(PATH + "/" + liked), member)).andExpect(status().isNoContent());
+		String after = mockMvc.perform(get("/api/users/me/recommendations/" + recommendationId).cookie(member))
+			.andReturn().getResponse().getContentAsString();
+		assertThat((List<Object>) JsonPath.read(after, "$.items[?(@.product.id == " + liked + ")].feedback"))
+			.containsExactly((Object) null);
+	}
+
+	@Test
 	@DisplayName("없거나 숨긴 상품은 404, 고르지 않으면 400, 그 뒤 숨겨진 상품은 목록에서 빠진다")
 	void productMustBeActive() throws Exception {
 		long product = product("MASK");
