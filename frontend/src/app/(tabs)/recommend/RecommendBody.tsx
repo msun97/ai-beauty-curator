@@ -8,9 +8,11 @@ import { TraceId } from "@/components/ui/TraceId";
 import { describeError } from "@/lib/api/errors";
 import { loginPath } from "@/lib/auth/nextPath";
 import { EDIT_PATH, ONBOARDING_PATH } from "@/lib/profile/paths";
+import { emptyText } from "@/lib/recommend/display";
 import { loadLatestRecommendation } from "@/lib/recommend/recommend.server";
 import { recommendPath } from "@/lib/recommend/paths";
 
+import { ExclusionNotice } from "./ExclusionNotice";
 import { RecommendList } from "./RecommendList";
 import { RecommendNow } from "./RecommendNow";
 
@@ -48,8 +50,24 @@ export async function RecommendBody({ category }: { category: string | null }) {
     }
     case "none":
       return <RecommendNow category={category} auto />;
-    case "ready":
-      return <RecommendList items={state.recommendation.items} />;
+    case "ready": {
+      const { exclusion, items } = state.recommendation;
+      if (items.length === 0) {
+        const empty = emptyText(exclusion);
+        return (
+          <>
+            <ExclusionNotice exclusion={exclusion} />
+            <Panel icon="info" title={empty.title} description={empty.description} />
+          </>
+        );
+      }
+      return (
+        <>
+          <ExclusionNotice exclusion={exclusion} />
+          <RecommendList items={items} />
+        </>
+      );
+    }
   }
 }
 
