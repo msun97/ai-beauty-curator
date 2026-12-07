@@ -23,10 +23,12 @@ type RecommendNowProps = {
    * - compact: 글자 버튼 (추천받은 시각 옆)
    */
   mode: "auto" | "primary" | "compact";
+  /** 새 추천을 받은 뒤 화면을 다시 불러오기 직전에 (바텀시트 닫기 등) */
+  onSuccess?: () => void;
 };
 
 /** 지금 프로필로 새로 추천받고 화면을 다시 불러온다 (FR-REC-03). 버튼에서 실패하면 토스트로 알린다 */
-export function RecommendNow({ category, mode }: RecommendNowProps) {
+export function RecommendNow({ category, mode, onSuccess }: RecommendNowProps) {
   const auto = mode === "auto";
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -47,6 +49,7 @@ export function RecommendNow({ category, mode }: RecommendNowProps) {
         else toast.error(e);
         return;
       }
+      onSuccess?.();
       router.refresh();
     });
   }

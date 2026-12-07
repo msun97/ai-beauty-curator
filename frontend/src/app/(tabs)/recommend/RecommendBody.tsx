@@ -8,12 +8,13 @@ import { TraceId } from "@/components/ui/TraceId";
 import { describeError } from "@/lib/api/errors";
 import { loginPath } from "@/lib/auth/nextPath";
 import { EDIT_PATH, ONBOARDING_PATH } from "@/lib/profile/paths";
-import { computedAtText, emptyText, staleNotice } from "@/lib/recommend/display";
+import { computedAtText, emptyText, hasNotInterested, staleNotice } from "@/lib/recommend/display";
 import { loadLatestRecommendation } from "@/lib/recommend/recommend.server";
 import { recommendPath } from "@/lib/recommend/paths";
 import type { Recommendation } from "@/lib/recommend/types";
 
 import { ExclusionNotice } from "./ExclusionNotice";
+import { NotInterestedSheet } from "./NotInterestedSheet";
 import { RecommendList } from "./RecommendList";
 import { RecommendNow } from "./RecommendNow";
 
@@ -58,7 +59,10 @@ export async function RecommendBody({ category }: { category: string | null }) {
       return (
         <>
           <RecommendStatus recommendation={recommendation} category={category} />
-          <ExclusionNotice exclusion={exclusion} />
+          <ExclusionNotice
+            exclusion={exclusion}
+            action={hasNotInterested(exclusion) && <NotInterestedSheet category={category} />}
+          />
           {empty ? (
             <Panel icon="info" title={empty.title} description={empty.description} />
           ) : (
