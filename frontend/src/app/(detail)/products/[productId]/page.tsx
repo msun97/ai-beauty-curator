@@ -31,7 +31,7 @@ export async function generateMetadata({ params }: PageProps<"/products/[product
 
 /**
  * 상품 상세 (FR-PRD-02, 03). 주소(params)를 읽는 부분은 <Suspense> 안에 둬서 화면 뼈대가 바로 보이게 한다.
- * 궁합 결과·리뷰 요약·대안 추천·북마크·비교 담기는 각 기능의 API가 생기는 주차에 추가한다.
+ * 리뷰 요약·대안 추천·북마크·비교 담기는 각 기능의 API가 생기는 주차에 추가한다.
  */
 export default function ProductPage(props: PageProps<"/products/[productId]">) {
   return (

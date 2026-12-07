@@ -4,16 +4,21 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 
+import { compatCardParts } from "@/components/product/CompatBadge";
+import { CompatNotice } from "@/components/product/CompatNotice";
 import { ProductCard } from "@/components/product/ProductCard";
+import { useCompatBadges } from "@/components/product/useCompatBadges";
 import { useProductPages } from "@/components/product/useProductPages";
 import { Button } from "@/components/ui/Button";
 import { Chip } from "@/components/ui/Chip";
 import { Icon } from "@/components/ui/Icon";
 import { Toggle } from "@/components/ui/Toggle";
 import { loginPath } from "@/lib/auth/nextPath";
+import type { BadgeState } from "@/lib/compat/badgeState";
+import type { CompatBadge } from "@/lib/compat/types";
 import { activeFilterCount, searchPagePath, type SearchParams } from "@/lib/search/params";
 import { searchApi } from "@/lib/search/searchApi";
-import type { Category, SearchResult } from "@/lib/search/types";
+import type { Category, ProductCard as ProductCardData, SearchResult } from "@/lib/search/types";
 
 import { FilterSheet } from "./FilterSheet";
 
@@ -23,6 +28,10 @@ type ProductResultsProps = {
   categories: Category[];
   /** 비회원이 "기피 성분 제외"를 요청해 필터를 빼고 보여주는 중 */
   loginRequired: boolean;
+  /** 첫 페이지 궁합 배지 (서버에서 받음) */
+  badgeState: BadgeState;
+  /** 서버가 배지를 물어본 상품 (결과 첫 페이지 + 추천 제품) */
+  badgeIds: number[];
 };
 
 /**
@@ -30,14 +39,26 @@ type ProductResultsProps = {
  * - 필터(카테고리 칩, 정렬·브랜드·가격 시트, 기피 성분 제외)를 바꾸면 주소를 바꿔 서버가 첫 페이지를 다시 그린다.
  * - 아래로 내려 끝에 닿으면 다음 페이지를 이어 불러온다. 같은 자리의 "더 보기" 버튼으로도 불러올 수 있다.
  * - 결과가 없으면 안내와 함께, 성분 결과가 있으면 성분 탭을, 둘 다 없으면 인기 제품을 보여준다.
+ * - 로그인하고 프로필이 있으면 카드마다 궁합 배지와 이유 한 줄을 붙인다 (FR-PRD-01). 이어 붙은 상품의 배지는 뒤따라 불러온다.
  */
-export function ProductResults({ params, initial, categories, loginRequired }: ProductResultsProps) {
+export function ProductResults({
+  params,
+  initial,
+  categories,
+  loginRequired,
+  badgeState,
+  badgeIds,
+}: ProductResultsProps) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const { items, hasNext, loadingMore, loadError, loadMore, sentinel } = useProductPages(
     initial.products,
     async (page) => (await searchApi.search(params, page)).products,
   );
+  const badges = useCompatBadges(badgeState, badgeIds, [
+    ...items.map((p) => p.id),
+    ...initial.suggestions.map((p) => p.id),
+  ]);
   const [sheetOpen, setSheetOpen] = useState(false);
   const filterCount = activeFilterCount(params);
 
@@ -104,12 +125,18 @@ export function ProductResults({ params, initial, categories, loginRequired }: P
         </p>
       )}
 
+      {/* 비회원 안내는 위의 로그인 안내·탭 화면에 맡기고, 로그인했지만 궁합을 못 보는 경우만 알린다 */}
+      {badgeState.kind !== "guest" && badgeState.kind !== "ready" && (
+        <CompatNotice gate={badgeState.kind} returnTo={searchPagePath(params)} className="mt-3" />
+      )}
+
       <div className={`mt-4 transition-opacity ${pending ? "opacity-50" : ""}`}>
         {empty ? (
           <EmptyProducts
             query={params.q}
             filtered={filtered}
             initial={initial}
+            badges={badges}
             onReset={() =>
               navigate({
                 category: null,
@@ -130,7 +157,7 @@ export function ProductResults({ params, initial, categories, loginRequired }: P
             <ul className="flex flex-col gap-3">
               {items.map((product) => (
                 <li key={product.id}>
-                  <ProductCard product={product} />
+                  <BadgedCard product={product} badge={badges[product.id]} />
                 </li>
               ))}
             </ul>
@@ -163,16 +190,22 @@ export function ProductResults({ params, initial, categories, loginRequired }: P
   );
 }
 
+/** 배지와 이유 한 줄을 붙인 제품 카드 */
+function BadgedCard({ product, badge }: { product: ProductCardData; badge: CompatBadge | undefined }) {
+  return <ProductCard product={product} {...compatCardParts(badge)} />;
+}
+
 type EmptyProductsProps = {
   query: string;
   filtered: boolean;
   initial: SearchResult;
   params: SearchParams;
+  badges: Record<number, CompatBadge>;
   onReset: () => void;
 };
 
 /** 제품 결과가 없을 때 (FR-SRC-03) */
-function EmptyProducts({ query, filtered, initial, params, onReset }: EmptyProductsProps) {
+function EmptyProducts({ query, filtered, initial, params, badges, onReset }: EmptyProductsProps) {
   return (
     <div>
       <div className="rounded-card bg-surface-muted px-5 py-7 text-center">
@@ -206,7 +239,7 @@ function EmptyProducts({ query, filtered, initial, params, onReset }: EmptyProdu
           <ul className="flex flex-col gap-3">
             {initial.suggestions.map((product) => (
               <li key={product.id}>
-                <ProductCard product={product} />
+                <BadgedCard product={product} badge={badges[product.id]} />
               </li>
             ))}
           </ul>

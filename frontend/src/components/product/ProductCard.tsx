@@ -7,16 +7,18 @@ import type { ProductCard as ProductCardData } from "@/lib/search/types";
 
 type ProductCardProps = {
   product: ProductCardData;
-  /** 궁합 배지 자리 (5주차 궁합 API가 생기면 채운다) */
+  /** 궁합 배지 자리 (브랜드 줄 오른쪽) */
   badge?: ReactNode;
+  /** 카드 아래쪽에 덧붙이는 줄 (궁합 이유, 트렌드 순위 근거 등) */
+  note?: ReactNode;
 };
 
 /**
- * 제품 카드 (가로형: 왼쪽 이미지, 오른쪽 정보). 검색 결과·성분별 상품 목록에서 쓴다.
+ * 제품 카드 (가로형: 왼쪽 이미지, 오른쪽 정보). 검색 결과·성분별 상품 목록·트렌드 피드에서 쓴다.
  * 카드 전체가 상품 상세로 가는 링크다. 상품 이미지는 출처 이용 조건상 쓰지 않는 경우가 많아,
  * 없으면 브랜드 첫 글자로 자리를 채운다.
  */
-export function ProductCard({ product, badge }: ProductCardProps) {
+export function ProductCard({ product, badge, note }: ProductCardProps) {
   const price = formatPrice(product.price);
   return (
     <Link
@@ -50,6 +52,7 @@ export function ProductCard({ product, badge }: ProductCardProps) {
             성분 정보 부족
           </p>
         )}
+        {note}
       </div>
     </Link>
   );

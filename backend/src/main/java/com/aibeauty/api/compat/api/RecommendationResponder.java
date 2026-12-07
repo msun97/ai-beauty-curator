@@ -9,8 +9,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import com.aibeauty.api.compat.api.dto.ResRecommendationDTO;
+import com.aibeauty.api.compat.application.RecommendationFeedbackService;
 import com.aibeauty.api.compat.application.RecommendationService;
 import com.aibeauty.api.compat.application.SavedRecommendation;
+import com.aibeauty.api.compat.domain.FeedbackType;
 import com.aibeauty.api.product.api.dto.ResProductCardDTO;
 import com.aibeauty.api.product.application.ProductCard;
 import com.aibeauty.api.product.application.ProductCardQuery;
@@ -24,17 +26,22 @@ public class RecommendationResponder {
 
 	private final ProductCardQuery productCardQuery;
 	private final CategoryRepository categoryRepository;
+	private final RecommendationFeedbackService feedbackService;
 
-	public RecommendationResponder(ProductCardQuery productCardQuery, CategoryRepository categoryRepository) {
+	public RecommendationResponder(ProductCardQuery productCardQuery, CategoryRepository categoryRepository,
+			RecommendationFeedbackService feedbackService) {
 		this.productCardQuery = productCardQuery;
 		this.categoryRepository = categoryRepository;
+		this.feedbackService = feedbackService;
 	}
 
+	/** 항목마다 지금 남아 있는 피드백을 붙인다 (저장된 추천은 고치지 않는다) */
 	@Transactional(readOnly = true)
-	public ResRecommendationDTO toResponse(RecommendationService.View view) {
+	public ResRecommendationDTO toResponse(long userId, RecommendationService.View view) {
 		SavedRecommendation saved = view.recommendation();
-		Map<Long, ProductCard> cards = productCardQuery
-			.findByIds(saved.items().stream().map(SavedRecommendation.Item::productId).toList());
+		List<Long> productIds = saved.items().stream().map(SavedRecommendation.Item::productId).toList();
+		Map<Long, ProductCard> cards = productCardQuery.findByIds(productIds);
+		Map<Long, FeedbackType> feedbacks = feedbackService.current(userId, productIds);
 
 		List<ResRecommendationDTO.Item> items = saved.items().stream()
 			.map(item -> {
@@ -49,7 +56,8 @@ public class RecommendationResponder {
 							.map(f -> new ResRecommendationDTO.Factor(f.factor().name(), f.available(), f.score(), f.weight(),
 									f.message()))
 							.toList(),
-						item.breakdown().notices());
+						item.breakdown().notices(),
+						feedbacks.containsKey(item.productId()) ? feedbacks.get(item.productId()).name() : null);
 			})
 			.filter(Objects::nonNull)
 			.toList();

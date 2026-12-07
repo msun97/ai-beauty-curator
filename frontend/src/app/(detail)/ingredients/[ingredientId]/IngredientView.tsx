@@ -4,6 +4,7 @@ import { Icon } from "@/components/ui/Icon";
 import { ShareButton } from "@/components/ui/ShareButton";
 import { TraceId } from "@/components/ui/TraceId";
 import { describeError } from "@/lib/api/errors";
+import { loadBadgeState } from "@/lib/compat/badges.server";
 import { splitAliases } from "@/lib/ingredient/display";
 import { getIngredientProducts } from "@/lib/ingredient/getIngredient";
 import { parseSort } from "@/lib/ingredient/paths";
@@ -128,6 +129,7 @@ function IngredientSource({ source }: { source: IngredientDetail["source"] }) {
 
 /**
  * 포함 제품 첫 페이지는 서버에서(몇 분 캐시), 다음 페이지는 브라우저에서 이어 불러온다.
+ * 궁합 배지는 사람마다 달라 캐시하지 않고 첫 페이지 상품으로 따로 부른다 (FR-TRD-05).
  * 목록만 못 불러온 경우 성분 정보는 그대로 두고 이 자리에만 오류를 알린다.
  */
 async function ProductsSection({ ingredient, sort }: { ingredient: IngredientDetail; sort: ProductSort }) {
@@ -157,6 +159,8 @@ async function ProductsSection({ ingredient, sort }: { ingredient: IngredientDet
       </section>
     );
   }
+  const badgeIds = initial.items.map((p) => p.id);
+  const badgeState = await loadBadgeState(badgeIds);
   return (
     <IngredientProducts
       key={sort}
@@ -165,6 +169,8 @@ async function ProductsSection({ ingredient, sort }: { ingredient: IngredientDet
       productCount={ingredient.productCount}
       sort={sort}
       initial={initial}
+      badgeState={badgeState}
+      badgeIds={badgeIds}
     />
   );
 }
