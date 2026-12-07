@@ -1,5 +1,11 @@
 package com.aibeauty.api.global.ai;
 
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZonedDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+import java.util.List;
 import java.util.stream.Collectors;
 
 import com.anthropic.client.AnthropicClient;
@@ -95,21 +101,50 @@ public class ClaudeLlmClient implements LlmClient {
 			throw new LlmException("AI API 요청 오류 (400)", false, e);
 		}
 		catch (RateLimitException e) {
-			throw new LlmException("AI API 호출 한도 초과 (429)", true, e);
+			throw new LlmException("AI API 호출 한도 초과 (429)", true, retryAfter(e), e);
 		}
 		catch (InternalServerException e) {
-			throw new LlmException("AI API 서버 오류 (" + e.statusCode() + ")", true, e);
+			throw new LlmException("AI API 서버 오류 (" + e.statusCode() + ")", true, retryAfter(e), e);
 		}
 		catch (AnthropicServiceException e) {
 			int status = e.statusCode();
 			boolean retryable = status == 408 || status == 409 || status == 429 || status >= 500;
-			throw new LlmException("AI API 오류 (" + status + ")", retryable, e);
+			throw new LlmException("AI API 오류 (" + status + ")", retryable, retryable ? retryAfter(e) : null, e);
 		}
 		catch (AnthropicIoException e) {
 			throw new LlmException("AI API 연결 오류 또는 시간 초과", true, e);
 		}
 		catch (AnthropicException e) {
 			throw new LlmException("AI API 호출 실패", true, e);
+		}
+	}
+
+	private static Duration retryAfter(AnthropicServiceException e) {
+		return parseRetryAfter(e.headers().values("retry-after"), Instant.now());
+	}
+
+	/**
+	 * Retry-After 헤더 값 (초 또는 HTTP 날짜). 읽을 수 없거나 이미 지난 시각이면 null이다 (기본 대기 시간을 쓴다).
+	 */
+	static Duration parseRetryAfter(List<String> values, Instant now) {
+		if (values == null || values.isEmpty() || values.getFirst() == null) {
+			return null;
+		}
+		String value = values.getFirst().strip();
+		try {
+			long seconds = Long.parseLong(value);
+			return seconds > 0 ? Duration.ofSeconds(seconds) : null;
+		}
+		catch (NumberFormatException ignored) {
+			// HTTP 날짜 형식일 수 있다
+		}
+		try {
+			Duration until = Duration.between(now,
+					ZonedDateTime.parse(value, DateTimeFormatter.RFC_1123_DATE_TIME).toInstant());
+			return until.isNegative() || until.isZero() ? null : until;
+		}
+		catch (DateTimeParseException e) {
+			return null;
 		}
 	}
 }
