@@ -57,9 +57,14 @@ public class TrendSnapshotService {
 
 	/** 지난주(지난 일요일까지의 월~일) 상품·성분 스냅샷 */
 	public List<Result> createForLastWeek() {
-		LocalDate lastSunday = LocalDate.now(clock.withZone(TrendCollectionService.ZONE))
-			.with(TemporalAdjusters.previous(DayOfWeek.SUNDAY));
-		return create(lastSunday.minusDays(6));
+		return create(lastWeekStart(clock));
+	}
+
+	/** 지난주(지난 일요일까지의 월~일)의 월요일. 오늘이 일요일이어도 지난주 일요일까지다 */
+	public static LocalDate lastWeekStart(Clock clock) {
+		return LocalDate.now(clock.withZone(TrendCollectionService.ZONE))
+			.with(TemporalAdjusters.previous(DayOfWeek.SUNDAY))
+			.minusDays(6);
 	}
 
 	public List<Result> create(LocalDate weekStart) {

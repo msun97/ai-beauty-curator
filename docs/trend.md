@@ -106,6 +106,8 @@ API는 절대 검색량이 아니라 **요청 하나 안에서 최댓값을 100�
 
 홈 트렌드 피드가 쓴다. 비회원도 볼 수 있다. 저장된 스냅샷만 읽고 계산은 하지 않는다.
 
+코드: `trend/query` (`TrendService`, `TrendQuery`), `trend/api` (`TrendController`). 테스트: `TrendApiIntegrationTest`.
+
 | API | 내용 |
 |---|---|
 | `GET /api/trends/products?page=&size=&snapshotId=` | 최근 상품 스냅샷 순위. 첫 페이지 앞 10개가 급상승 TOP 10, 그 뒤가 피드 |
