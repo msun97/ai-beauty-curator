@@ -3,13 +3,12 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { CompatBadge } from "@/components/product/CompatBadge";
+import { compatCardParts } from "@/components/product/CompatBadge";
+import { CompatNotice } from "@/components/product/CompatNotice";
 import { ProductCard } from "@/components/product/ProductCard";
-import { loginPath } from "@/lib/auth/nextPath";
 import type { BadgeState } from "@/lib/compat/badgeState";
 import { fetchCompatBadges } from "@/lib/compat/compatApi";
 import type { CompatBadge as CompatBadgeData } from "@/lib/compat/types";
-import { EDIT_PATH, ONBOARDING_PATH } from "@/lib/profile/paths";
 import { formatRank, growthReasons, shortProof } from "@/lib/trend/display";
 import { TREND_TOP_COUNT } from "@/lib/trend/paths";
 import { trendApi } from "@/lib/trend/trendApi";
@@ -74,7 +73,7 @@ export function ProductTrend({ initial, badgeState }: ProductTrendProps) {
         <h2 id="trend-feed-heading" className="mt-1 text-lg font-bold">
           지금 뜨는 제품, 내 피부와는?
         </h2>
-        <BadgeNotice state={badgeState} />
+        <CompatNotice gate={badgeState.kind === "ready" ? "unavailable" : badgeState.kind} returnTo="/" className="mt-3" />
         <ul className="mt-3 flex flex-col gap-3">
           {items.map((item) => (
             <li key={item.product.id}>
@@ -133,13 +132,14 @@ function RankCard({ item }: { item: TrendProduct }) {
 
 function FeedCard({ item, badge }: { item: TrendProduct; badge: CompatBadgeData | undefined }) {
   const reasons = growthReasons(item.rank);
+  const parts = compatCardParts(badge);
   return (
     <ProductCard
       product={item.product}
-      badge={badge && <CompatBadge code={badge.badge.code} label={badge.badge.label} />}
+      badge={parts.badge}
       note={
         <>
-          {badge && <p className="line-clamp-1 text-xs text-ink">{badge.reason}</p>}
+          {parts.note}
           <p className="flex items-center gap-1.5 text-xs text-muted">
             <span className="font-bold text-brand-dark">{item.rank.rank}위</span>
             <RankMoveMark rank={item.rank} />
@@ -148,26 +148,5 @@ function FeedCard({ item, badge }: { item: TrendProduct; badge: CompatBadgeData 
         </>
       }
     />
-  );
-}
-
-/** 배지를 붙일 수 없을 때의 안내 (비회원 → 로그인, 프로필 없음 → 입력, 동의 철회 → 동의) */
-function BadgeNotice({ state }: { state: BadgeState }) {
-  const notice =
-    state.kind === "guest"
-      ? { text: "로그인하면 내 피부와의 궁합을 함께 알려드려요.", href: loginPath("/"), action: "로그인하기" }
-      : state.kind === "noProfile"
-        ? { text: "피부 프로필을 입력하면 궁합 배지를 보여드려요.", href: ONBOARDING_PATH, action: "프로필 입력" }
-        : state.kind === "noConsent"
-          ? { text: "피부 정보 이용에 동의하면 궁합 배지를 보여드려요.", href: EDIT_PATH, action: "동의하러 가기" }
-          : null;
-  if (!notice) return null;
-  return (
-    <p className="mt-3 flex flex-wrap items-center gap-x-2 rounded-md bg-brand-tint px-4 py-3 text-sm text-ink">
-      {notice.text}
-      <Link href={notice.href} className="font-bold text-brand underline underline-offset-2">
-        {notice.action}
-      </Link>
-    </p>
   );
 }

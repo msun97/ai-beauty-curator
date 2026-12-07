@@ -5,6 +5,8 @@ import { Icon } from "@/components/ui/Icon";
 import { TraceId } from "@/components/ui/TraceId";
 import { ApiError, describeError } from "@/lib/api/errors";
 import { serverApi } from "@/lib/api/server";
+import type { BadgeState } from "@/lib/compat/badgeState";
+import { loadBadgeState } from "@/lib/compat/badges.server";
 import { loadMyPreferences } from "@/lib/search/preferences.server";
 import { searchApiPath, searchPagePath, type SearchParams, type SearchTab } from "@/lib/search/params";
 import type { Category, IngredientPreferences, SearchResult } from "@/lib/search/types";
@@ -78,6 +80,10 @@ export async function SearchResults({ params }: { params: SearchParams }) {
     );
   }
   const { result } = loaded;
+  // 궁합 배지는 결과 상품이 정해진 뒤에 부른다. 못 불러와도 결과는 그대로 보여준다 (loadBadgeState는 던지지 않음)
+  const badgeIds = [...result.products.items, ...result.suggestions].map((p) => p.id);
+  const badgeState: BadgeState =
+    params.tab === "products" ? await loadBadgeState(badgeIds) : { kind: "unavailable" };
   const productCount = `${result.products.items.length}${result.products.hasNext ? "+" : ""}`;
 
   return (
@@ -94,6 +100,8 @@ export async function SearchResults({ params }: { params: SearchParams }) {
           initial={result}
           categories={categories}
           loginRequired={loaded.loginRequired}
+          badgeState={badgeState}
+          badgeIds={badgeIds}
         />
       ) : (
         <IngredientResults
