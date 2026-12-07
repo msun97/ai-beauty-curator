@@ -2,6 +2,8 @@ package com.aibeauty.api.compare.api;
 
 import java.util.List;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -21,9 +23,10 @@ public class CompareController {
 		this.compareViewService = compareViewService;
 	}
 
-	/** productIds=1,2,3 (1~3개, 중복 없이, 열 순서). 아니면 400 */
+	/** productIds=1,2,3 (1~3개, 중복 없이, 열 순서). 아니면 400. 로그인했으면 궁합 결과와 기피 성분 표시를 더한다 */
 	@GetMapping
-	public ResCompareDTO compare(@RequestParam List<Long> productIds) {
-		return ResCompareDTO.from(compareViewService.compare(productIds));
+	public ResCompareDTO compare(@RequestParam List<Long> productIds, @AuthenticationPrincipal Jwt jwt) {
+		Long userId = jwt == null ? null : Long.valueOf(jwt.getSubject());
+		return ResCompareDTO.from(compareViewService.compare(productIds, userId));
 	}
 }
