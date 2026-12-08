@@ -77,7 +77,7 @@ export function IngredientProducts({
       {productCount === 0 ? (
         <p className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-md bg-surface-muted px-4 py-4 text-sm text-muted">
           {name}이(가) 들어간 제품이 아직 없어요.
-          <Link href="/search" className="font-bold text-brand underline underline-offset-2">
+          <Link href="/search" className="inline-flex min-h-11 items-center font-bold text-brand underline underline-offset-2">
             다른 제품 찾아보기
           </Link>
         </p>

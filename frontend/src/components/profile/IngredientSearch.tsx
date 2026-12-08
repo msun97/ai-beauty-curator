@@ -105,7 +105,7 @@ export function IngredientSearch({
           placeholder={placeholder}
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
-          className="h-full min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
+          className="h-full min-w-0 flex-1 bg-transparent text-input text-ink outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
         />
         {query && (
           <button
@@ -141,13 +141,13 @@ function SearchResults({
 }) {
   if (search.status === "idle") return null;
   if (search.status === "loading") {
-    return <p className="mt-3 px-1 text-sm text-subtle">찾는 중…</p>;
+    return <p className="mt-3 px-1 text-sm text-muted">찾는 중…</p>;
   }
   if (search.status === "error") {
     return <p className="mt-3 px-1 text-sm text-danger">성분을 찾지 못했어요. 잠시 후 다시 시도해 주세요.</p>;
   }
   if (search.results.length === 0) {
-    return <p className="mt-3 px-1 text-sm text-subtle">일치하는 성분이 없어요. 다른 이름으로 검색해 보세요.</p>;
+    return <p className="mt-3 px-1 text-sm text-muted">일치하는 성분이 없어요. 다른 이름으로 검색해 보세요.</p>;
   }
   return (
     <ul aria-label="성분 검색 결과" className="mt-2 divide-y divide-line rounded-md border border-line">

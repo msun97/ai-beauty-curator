@@ -148,7 +148,10 @@ export function SkinProfileEditForm({ options, profile, ingredientCounts }: Skin
         <p className="text-sm text-muted">바꾼 내용은 저장되지 않아요.</p>
       </BottomSheet>
 
-      <div className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-app bg-surface/95 px-screen pt-3 pb-[calc(env(safe-area-inset-bottom)+16px)] backdrop-blur">
+      <div
+        data-action-bar
+        className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-app bg-surface/95 px-screen pt-3 pb-[calc(env(safe-area-inset-bottom)+16px)] backdrop-blur"
+      >
         <Button className="w-full" onClick={save} loading={saving} disabled={!dirty}>
           저장
         </Button>

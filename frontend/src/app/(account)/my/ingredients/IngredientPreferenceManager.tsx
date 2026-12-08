@@ -191,7 +191,7 @@ export function IngredientPreferenceManager({ initial, tab: initialTab }: Ingred
           </span>
         </h2>
         {group.items.length === 0 ? (
-          <p className="mt-2 text-sm text-subtle">아직 등록한 {current.label}이 없어요.</p>
+          <p className="mt-2 text-sm text-muted">아직 등록한 {current.label}이 없어요.</p>
         ) : (
           <ul className="mt-2 flex flex-wrap gap-2">
             {group.items.map((item) => (

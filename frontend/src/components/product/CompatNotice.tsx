@@ -34,7 +34,7 @@ export function CompatNotice({ gate, returnTo, className = "" }: CompatNoticePro
       className={`flex flex-wrap items-center gap-x-2 rounded-md bg-brand-tint px-4 py-3 text-sm text-ink ${className}`}
     >
       {notice.text}
-      <Link href={notice.href} className="font-bold text-brand underline underline-offset-2">
+      <Link href={notice.href} className="inline-flex min-h-11 items-center font-bold text-brand underline underline-offset-2">
         {notice.action}
       </Link>
     </p>
