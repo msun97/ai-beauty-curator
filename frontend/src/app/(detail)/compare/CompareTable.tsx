@@ -12,6 +12,7 @@ import {
   ingredientName,
   summarizeIngredients,
   topicTrends,
+  visibleChips,
 } from "@/lib/compare/compareDisplay";
 import type { CompareColumn, CompareCompatStatus } from "@/lib/compare/types";
 import { formatPrice } from "@/lib/format";
@@ -223,25 +224,29 @@ function Muted({ children }: { children: ReactNode }) {
   return <span className="text-xs text-muted">{children}</span>;
 }
 
-/** 성분 이름 칩. 기피 성분은 강조한다 */
+/** 성분 이름 칩. 기피 성분은 강조하고 늘 보인다. 많으면 접어 두고 개수만 알린다 (전성분에서 모두 볼 수 있다) */
 function ChipList({ names, emphasis = [] }: { names: string[]; emphasis?: string[] }) {
+  const { shown, hidden } = visibleChips(names, emphasis);
   return (
-    <ul className="flex flex-wrap gap-1">
-      {names.map((name) => {
-        const avoided = emphasis.includes(name);
-        return (
-          <li
-            key={name}
-            className={`rounded-sm px-1.5 py-0.5 text-xs ${
-              avoided ? "bg-badge-avoid-bg font-bold text-badge-avoid" : "bg-surface-muted text-ink"
-            }`}
-          >
-            {name}
-            {avoided && <span className="sr-only"> (기피 성분)</span>}
-          </li>
-        );
-      })}
-    </ul>
+    <>
+      <ul className="flex flex-wrap gap-1">
+        {shown.map((name) => {
+          const avoided = emphasis.includes(name);
+          return (
+            <li
+              key={name}
+              className={`rounded-sm px-1.5 py-0.5 text-xs ${
+                avoided ? "bg-badge-avoid-bg font-bold text-badge-avoid" : "bg-surface-muted text-ink"
+              }`}
+            >
+              {name}
+              {avoided && <span className="sr-only"> (기피 성분)</span>}
+            </li>
+          );
+        })}
+      </ul>
+      {hidden > 0 && <p className="mt-1.5 text-2xs text-muted">외 {hidden}개는 전성분에서 볼 수 있어요</p>}
+    </>
   );
 }
 

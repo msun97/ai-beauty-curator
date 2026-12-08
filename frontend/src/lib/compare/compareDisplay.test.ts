@@ -7,6 +7,7 @@ import {
   summarizeIngredients,
   topicTrends,
   unavailableMessage,
+  visibleChips,
 } from "./compareDisplay";
 import type { CompareIngredient } from "./types";
 
@@ -72,5 +73,12 @@ describe("비교 화면 표시 (FR-CMP-02)", () => {
     expect(compareHeadline(1)).toContain("하나 더");
     expect(compareHeadline(3)).toBe("제품 3개의 정보를 한눈에 비교해요");
     expect(unavailableMessage(2)).toContain("2개");
+  });
+
+  it("성분 칩은 정해진 개수까지, 기피 성분은 뒤에 있어도 늘 보인다", () => {
+    const names = ["a", "b", "c", "d", "e"];
+    expect(visibleChips(names, [], 3)).toEqual({ shown: ["a", "b", "c"], hidden: 2 });
+    expect(visibleChips(names, ["e"], 3)).toEqual({ shown: ["a", "b", "e"], hidden: 2 });
+    expect(visibleChips(["a"], [], 3)).toEqual({ shown: ["a"], hidden: 0 });
   });
 });

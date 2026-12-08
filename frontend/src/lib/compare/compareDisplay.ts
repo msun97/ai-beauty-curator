@@ -96,6 +96,29 @@ export function compatCellPlaceholder(status: CompareCompatStatus): string {
   }
 }
 
+/** 공통·차이 성분 칸에 처음 보여줄 개수. 나머지는 전성분에서 본다 */
+export const CHIP_LIMIT = 8;
+
+/**
+ * 칸에 보여줄 성분 이름. 강조할 이름(기피 성분)은 늘 보이고, 남은 자리를 표시 순서대로 채운다.
+ * hidden은 접어 둔 개수.
+ */
+export function visibleChips(
+  names: readonly string[],
+  emphasis: readonly string[] = [],
+  limit: number = CHIP_LIMIT,
+): { shown: string[]; hidden: number } {
+  const must = new Set(names.filter((n) => emphasis.includes(n)));
+  let room = Math.max(0, limit - must.size);
+  const shown = names.filter((n) => {
+    if (must.has(n)) return true;
+    if (room === 0) return false;
+    room--;
+    return true;
+  });
+  return { shown, hidden: names.length - shown.length };
+}
+
 /** 화면 위쪽 안내 한 줄 */
 export function compareHeadline(count: number): string {
   return count === 1 ? "제품을 하나 더 담으면 나란히 비교할 수 있어요" : `제품 ${count}개의 정보를 한눈에 비교해요`;

@@ -36,10 +36,13 @@ export function CompareView({ comparison, owner }: CompareViewProps) {
     const gone = comparison.unavailableProductIds;
     if (cleaned.current || gone.length === 0) return;
     cleaned.current = true;
+    const shown = comparison.products.map((c) => c.product.id);
     void remove(gone).then((ok) => {
-      if (ok) toast.info(unavailableMessage(gone.length));
+      if (!ok) return;
+      toast.info(unavailableMessage(gone.length));
+      router.replace(comparePath(shown), { scroll: false });
     });
-  }, [comparison.unavailableProductIds, remove]);
+  }, [comparison.unavailableProductIds, comparison.products, remove, router]);
 
   async function removeColumn(productId: number) {
     setRemoving(productId);
