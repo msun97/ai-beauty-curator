@@ -145,6 +145,30 @@ class ReviewAnalysisJobIntegrationTest {
 	}
 
 	@Test
+	@DisplayName("실행하면 비교 화면용 주제별 경향 집계를 주제 6개 모두 세고, 새 분석이 없으면 다시 세지 않으며, 새 리뷰가 분석되면 다시 센다")
+	void refreshesTopicStats() throws Exception {
+		for (int i = 1; i <= 3; i++) {
+			review("집계 후기 " + i + ".", "PENDING");
+		}
+		runner.trigger();
+
+		assertThat(jdbc.queryForList("SELECT topic FROM product_review_stats WHERE product_id = ? ORDER BY topic",
+				String.class, productId)).containsExactly("FEEL", "LASTING", "MOISTURE", "PRICE", "SCENT", "TEXTURE");
+		assertThat(stat("MOISTURE")).isEqualTo("3/0/0");
+		assertThat(stat("SCENT")).isEqualTo("0/0/0");
+		java.sql.Timestamp firstUpdatedAt = jdbc.queryForObject(
+				"SELECT max(updated_at) FROM product_review_stats WHERE product_id = ?", java.sql.Timestamp.class, productId);
+
+		runner.trigger();
+		assertThat(jdbc.queryForObject("SELECT max(updated_at) FROM product_review_stats WHERE product_id = ?",
+				java.sql.Timestamp.class, productId)).isEqualTo(firstUpdatedAt);
+
+		review("집계 후기 4.", "PENDING");
+		runner.trigger();
+		assertThat(stat("MOISTURE")).isEqualTo("4/0/0");
+	}
+
+	@Test
 	@DisplayName("AI를 쓸 수 없으면 첫 묶음에서 멈추고 리뷰는 대기로 남기며 요약도 시도하지 않는다")
 	void stopsWhenUnavailable() throws Exception {
 		long r1 = review("후기 하나.", "PENDING");
@@ -336,6 +360,14 @@ class ReviewAnalysisJobIntegrationTest {
 	private List<String> summaryStatuses() {
 		return jdbc.queryForList("SELECT status || '/' || is_current FROM product_review_summaries WHERE product_id = ? ORDER BY id",
 				String.class, productId);
+	}
+
+	/** 이 상품의 주제 집계 (긍정/중립/부정) */
+	private String stat(String topic) {
+		return jdbc.queryForObject("""
+				SELECT positive_count || '/' || neutral_count || '/' || negative_count
+				FROM product_review_stats WHERE product_id = ? AND topic = ?
+				""", String.class, productId, topic);
 	}
 
 	private String reviewStatus(long reviewId) {

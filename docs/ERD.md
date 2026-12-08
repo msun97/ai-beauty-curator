@@ -390,7 +390,7 @@ erDiagram
 | AI 제공자 | `app.ai.provider`: `claude`(운영), `gemini`(로컬 품질 검수용 무료 등급, REST generateContent에 같은 JSON 스키마·프롬프트를 보냄), `disabled`(기본). Gemini 무료 등급은 입력이 구글 제품 개선·사람 검토에 쓰일 수 있어 실제 사용자 데이터가 오가는 운영에서는 쓰지 않는다. 오류 분류는 Claude와 같다: 429·5xx·시간 초과는 장애(오류 본문의 RetryInfo 대기 시간 반영), 키 오류·403은 사용 불가, 안전 필터 차단은 거절 | NFR-AI-02, NFR-PRIV-03 |
 | AI 비용 | 호출마다 `ai_usage_logs`에 응답 모델·토큰·비용(설정의 모델별 단가, 모르는 모델은 가장 비싼 단가) 기록. 이번 달(Asia/Seoul) 합계가 `app.ai.monthly-budget-usd` 이상이면 호출하지 않는다 | FR-ADM-07, NFR-AI-04 |
 | 피부 고민별 리뷰 경향 | `review_analysis_concerns`를 궁합 점수의 "리뷰 경향" 항목에 사용. 분석 리뷰 10건 미만이면 반영 비중을 낮춤 | FR-REC-08 |
-| 집계 캐시 | 비교 화면의 주제별 경향은 `product_review_stats`에서 조회 (분석 배치 후 갱신) | FR-CMP-02, NFR-PERF-01 |
+| 집계 캐시 | 비교 화면의 주제별 경향은 `product_review_stats`에서 조회. 분석 실행마다 요약 전에, 마지막 집계 뒤 분석이 끝난 리뷰가 있는 상품만 다시 센다(AI를 부르지 않아 AI 사용 불가로 멈춘 실행에서도 한다). 지금 분석 프롬프트 버전으로 성공한 분석만, 주제·감성별 리뷰 수(한 리뷰가 여러 번 말해도 1건)로 세고 주제 6개를 0건까지 모두 넣는다 | FR-CMP-02, NFR-PERF-01 |
 
 ## 6. 추천·저장·비교
 
