@@ -69,7 +69,8 @@ export function CompareView({ comparison, owner }: CompareViewProps) {
       )}
       {gate && <CompatNotice gate={gate} returnTo={comparePath(ids)} className="mt-3" />}
 
-      <div className="mt-4">
+      {/* min-w-0: 세로 flex 안에서 넓은 표가 화면 폭을 밀어내지 않고 이 칸 안에서 가로로 밀리게 한다 */}
+      <div className="mt-4 min-w-0">
         <CompareTable
           columns={columns}
           compatStatus={comparison.compatStatus}
