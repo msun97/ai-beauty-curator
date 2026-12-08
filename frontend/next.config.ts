@@ -8,6 +8,19 @@ const nextConfig: NextConfig = {
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${API_BASE_URL}/api/:path*` }];
   },
+  // 서비스 워커는 늘 새로 받게 해 고친 내용이 바로 퍼지게 하고, 같은 도메인 스크립트만 쓰게 한다 (NFR-UX-05)
+  async headers() {
+    return [
+      {
+        source: "/sw.js",
+        headers: [
+          { key: "Content-Type", value: "application/javascript; charset=utf-8" },
+          { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+          { key: "Content-Security-Policy", value: "default-src 'self'; script-src 'self'" },
+        ],
+      },
+    ];
+  },
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
