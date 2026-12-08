@@ -32,7 +32,7 @@ export async function generateMetadata({ params }: PageProps<"/products/[product
 /**
  * 상품 상세 (FR-PRD-02, 03). 주소(params)를 읽는 부분은 <Suspense> 안에 둬서 화면 뼈대가 바로 보이게 한다.
  * 리뷰 AI 요약은 본문(ProductView)에서 따로 불러와, 실패해도 상품 정보는 그대로 보인다.
- * 대안 추천·북마크는 각 기능의 API가 생기는 주차에 추가한다.
+ * 대안 추천은 그 기능의 API가 생기는 주차에 추가한다.
  */
 export default function ProductPage(props: PageProps<"/products/[productId]">) {
   return (

@@ -1,11 +1,13 @@
 import { Suspense } from "react";
 
 import { Icon } from "@/components/ui/Icon";
+import { loadBookmarkState } from "@/lib/bookmark/bookmark.server";
 import { loadCompareOwner } from "@/lib/compare/compareList.server";
 import { formatPrice } from "@/lib/format";
 import { dataIssueMessages, formatDate, safeExternalUrl, SKIN_TYPE_LABEL } from "@/lib/product/display";
 import type { ProductDetail } from "@/lib/product/types";
 
+import { BookmarkButton, BookmarkButtonPlaceholder } from "./BookmarkButton";
 import { CompareAction, CompareBar } from "./CompareAction";
 import { CompatBox } from "./CompatBox";
 import { IngredientList, IngredientListWithPreferences } from "./IngredientList";
@@ -54,6 +56,11 @@ export function ProductView({ product }: { product: ProductDetail }) {
   );
 }
 
+/** 북마크 버튼. 회원 여부와 저장 상태는 서버에서 확인한다 */
+async function BookmarkButtonLoader({ productId }: { productId: number }) {
+  return <BookmarkButton state={await loadBookmarkState(productId)} productId={productId} />;
+}
+
 /** 비교 담기 버튼. 회원 여부와 계정 목록은 서버에서 확인한다 (브라우저에서 비회원이 부르면 로그인 만료 처리로 이어진다) */
 async function CompareActionLoader({ product }: { product: ProductDetail }) {
   const owner = await loadCompareOwner();
@@ -84,7 +91,13 @@ function ProductSummary({ product }: { product: ProductDetail }) {
             <span className="font-medium text-ink">{product.brand.name}</span>
             {meta && <span> · {meta}</span>}
           </p>
-          <ShareButton title={`${product.brand.name} ${product.name}`} productId={product.id} />
+          <div className="flex shrink-0">
+            <ShareButton title={`${product.brand.name} ${product.name}`} productId={product.id} />
+            {/* 저장 여부는 사람마다 달라 뒤이어 불러온다 */}
+            <Suspense fallback={<BookmarkButtonPlaceholder />}>
+              <BookmarkButtonLoader productId={product.id} />
+            </Suspense>
+          </div>
         </div>
         <h1 id="product-name" className="mt-1 text-2xl font-bold break-keep text-ink">
           {product.name}
