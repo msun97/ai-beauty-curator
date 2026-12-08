@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { serverApi } from "@/lib/api/server";
-import { parseIngredientTab } from "@/lib/profile/paths";
+import { loginOnUnauthorized } from "@/lib/auth/loginRedirect.server";
+import { ingredientsPath, parseIngredientTab } from "@/lib/profile/paths";
 import type { IngredientPreferences } from "@/lib/search/types";
 
 import { IngredientPreferenceManager } from "./IngredientPreferenceManager";
@@ -11,7 +12,7 @@ export const metadata: Metadata = { title: "선호·기피 성분 관리" };
 
 /**
  * 선호·기피 성분 관리 (FR-PRF-02, 03). 추가·삭제는 누를 때마다 바로 저장한다.
- * 로그인해야 볼 수 있다 (/my/* 는 proxy가 비회원을 로그인 화면으로 보냄).
+ * 로그인해야 볼 수 있다 (/my/* 는 proxy가 비회원을 로그인 화면으로 보냄). 쿠키가 무효면(401) 여기서 로그인으로 보낸다.
  */
 export default function IngredientPreferencesPage(props: PageProps<"/my/ingredients">) {
   return (
@@ -25,9 +26,11 @@ export default function IngredientPreferencesPage(props: PageProps<"/my/ingredie
 }
 
 async function ManagerContent({ searchParams }: Pick<PageProps<"/my/ingredients">, "searchParams">) {
-  const params = await searchParams;
-  const preferences = await serverApi.get<IngredientPreferences>("/api/users/me/ingredient-preferences");
-  return <IngredientPreferenceManager initial={preferences} tab={parseIngredientTab(params.tab)} />;
+  const tab = parseIngredientTab((await searchParams).tab);
+  const preferences = await serverApi
+    .get<IngredientPreferences>("/api/users/me/ingredient-preferences")
+    .catch(loginOnUnauthorized(ingredientsPath(tab)));
+  return <IngredientPreferenceManager initial={preferences} tab={tab} />;
 }
 
 function ManagerSkeleton() {
