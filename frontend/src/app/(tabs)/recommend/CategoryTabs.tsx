@@ -15,7 +15,10 @@ type CategoryTabsProps = {
 export function CategoryTabs({ categories, current }: CategoryTabsProps) {
   const tabs = [{ code: null, name: "전체" }, ...categories];
   return (
-    <nav aria-label="추천 카테고리" className="mt-5 overflow-x-auto">
+    <nav
+      aria-label="추천 카테고리"
+      className="mt-5 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+    >
       <ul className="flex w-max gap-2 px-screen">
         {tabs.map(({ code, name }) => {
           const selected = code === current;
