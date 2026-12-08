@@ -7,11 +7,12 @@ import type { ProductDetail } from "@/lib/product/types";
 
 import { CompatBox } from "./CompatBox";
 import { IngredientList, IngredientListWithPreferences } from "./IngredientList";
+import { ReviewSummary } from "./ReviewSummary";
 import { ShareButton } from "@/components/ui/ShareButton";
 
 /**
  * 상품 상세 본문 (FR-PRD-02).
- * 기본 정보 → 궁합 박스(데이터가 부족하면 그 안내) → 전성분 → 출처 순서로 보여준다.
+ * 기본 정보 → 궁합 박스(데이터가 부족하면 그 안내) → 리뷰 AI 요약 → 전성분 → 출처 순서로 보여준다.
  */
 export function ProductView({ product }: { product: ProductDetail }) {
   return (
@@ -29,6 +30,14 @@ export function ProductView({ product }: { product: ProductDetail }) {
       ) : (
         <DataStatusNotice product={product} />
       )}
+      {/* 요약은 분석 배치가 돌 때만 바뀌어 따로 캐시한다. 기다리는 동안은 자리만 잡아 둔다 */}
+      <Suspense
+        fallback={
+          <div className="mt-8 h-[180px] animate-pulse rounded-card bg-surface-muted motion-reduce:animate-none" />
+        }
+      >
+        <ReviewSummary productId={product.id} />
+      </Suspense>
       {/* 상품 정보는 캐시해 바로 보이고, 사람마다 다른 선호·기피 표시는 뒤이어 입힌다 */}
       <Suspense fallback={<IngredientList ingredients={product.ingredients} preferences={null} />}>
         <IngredientListWithPreferences ingredients={product.ingredients} />
