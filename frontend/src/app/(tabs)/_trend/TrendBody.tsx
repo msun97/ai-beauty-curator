@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 import { buttonClassName } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { TraceId } from "@/components/ui/TraceId";
@@ -60,6 +62,9 @@ export async function TrendBody({ tab }: { tab: TrendTab }) {
         <Icon name="clock" size={28} className="text-muted" />
         <h2 className="mt-3 text-base font-bold text-ink">아직 이번 주 순위가 없어요</h2>
         <p className="mt-1.5 text-sm text-muted">매주 월요일에 지난주 관심도를 모아 순위를 매겨요.</p>
+        <Link href="/search" className={buttonClassName("secondary", "mt-5")}>
+          제품·성분 검색하기
+        </Link>
       </div>
     );
   }
