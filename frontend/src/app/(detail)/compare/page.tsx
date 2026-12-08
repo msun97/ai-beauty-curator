@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import Link from "next/link";
 import { Suspense } from "react";
 
+import { buttonClassName } from "@/components/ui/Button";
 import { ErrorState } from "@/components/ui/ErrorState";
 import { loadComparison } from "@/lib/compare/compare.server";
 import { loadCompareOwner } from "@/lib/compare/compareList.server";
@@ -40,6 +42,16 @@ async function CompareContent({ searchParams }: Pick<PageProps<"/compare">, "sea
         <ErrorState
           title="비교 목록을 불러오지 못했어요"
           description={"잠시 후 다시 시도해 주세요."}
+          actions={
+            <>
+              <a href={comparePath()} className={buttonClassName("primary")}>
+                다시 시도
+              </a>
+              <Link href="/" className={buttonClassName("secondary")}>
+                홈으로
+              </Link>
+            </>
+          }
         />
       );
     }
