@@ -41,7 +41,7 @@ export default function MyPage() {
         <h2 id="my-menu" className="sr-only">
           메뉴
         </h2>
-        <Suspense fallback={<div className="h-[76px] animate-pulse rounded-card bg-surface-muted motion-reduce:animate-none" />}>
+        <Suspense fallback={<SectionSkeleton label="피부 프로필을 불러오는 중" />}>
           <SkinProfileMenu />
         </Suspense>
         <Link
@@ -53,7 +53,7 @@ export default function MyPage() {
         </Link>
       </section>
       <div className="mt-4">
-        <Suspense fallback={<div className="h-[76px] animate-pulse rounded-card bg-surface-muted motion-reduce:animate-none" />}>
+        <Suspense fallback={<SectionSkeleton label="동의 상태를 불러오는 중" />}>
           <SkinConsent />
         </Suspense>
       </div>
@@ -86,8 +86,17 @@ export default function MyPage() {
   );
 }
 
+/**
+ * 내 정보와 로그아웃. 쿠키가 무효면(401) 로그인으로 보낸다.
+ * 그 밖의 실패는 이 칸에만 알린다: 화면 전체를 오류로 바꾸면 약관·탈퇴 메뉴까지 쓸 수 없게 된다.
+ */
 async function MyProfile() {
-  const user = await getCurrentUser();
+  let user;
+  try {
+    user = await getCurrentUser();
+  } catch {
+    return <SectionError className="mt-6" message="내 정보를 불러오지 못했어요." />;
+  }
   // 쿠키는 살아 보였지만 백엔드가 무효라고 한 경우 (proxy는 쿠키 만료 시각만 본다)
   if (!user) {
     redirect(loginPath("/my"));
@@ -113,7 +122,7 @@ async function MyProfile() {
 
 /**
  * 피부 프로필 메뉴. 입력 전이면 입력을 권하고, 입력했으면 요약을 보여준다.
- * 입력했으면 수정 화면(섹션별 한 화면)으로, 아직이면 단계형 입력으로 보낸다. 불러오지 못하면 메뉴를 숨긴다.
+ * 입력했으면 수정 화면(섹션별 한 화면)으로, 아직이면 단계형 입력으로 보낸다. 불러오지 못하면 그렇다고 알린다.
  * 입력했으면 아래에 프로필 카드 공유(FR-SHR-04)를 둔다.
  */
 async function SkinProfileMenu() {
@@ -121,7 +130,7 @@ async function SkinProfileMenu() {
     getMySkinProfile().catch(() => undefined),
     getCurrentUser().catch(() => null),
   ]);
-  if (profile === undefined) return null;
+  if (profile === undefined) return <SectionError message="피부 프로필을 불러오지 못했어요." />;
   const summary = profile
     ? [profile.skinType.name, profile.sensitive ? "민감" : null, ...profile.concerns.map((c) => c.name)]
         .filter(Boolean)
@@ -144,10 +153,35 @@ async function SkinProfileMenu() {
   );
 }
 
-/** 피부 정보 동의 상태 (FIX-013). 불러오지 못하면 카드를 숨긴다 (내 정보 영역이 로그인 만료를 처리) */
+/** 피부 정보 동의 상태 (FIX-013). 불러오지 못하면 그렇다고 알린다 (로그인 만료는 내 정보 칸이 처리) */
 async function SkinConsent() {
   const consent = await serverApi.get<SkinDataConsent>(SKIN_CONSENT_PATH).catch(() => null);
-  return consent ? <SkinConsentCard initial={consent} /> : null;
+  return consent ? <SkinConsentCard initial={consent} /> : <SectionError message="피부 정보 이용 동의 상태를 불러오지 못했어요." />;
+}
+
+/** 칸 하나를 불러오지 못했을 때. 다시 시도는 이 화면을 새로 불러온다 */
+function SectionError({ message, className = "" }: { message: string; className?: string }) {
+  return (
+    <p
+      role="alert"
+      className={`flex min-h-14 flex-wrap items-center justify-between gap-x-3 gap-y-1 rounded-card bg-surface-muted px-5 py-3 text-sm text-ink ${className}`}
+    >
+      {message}
+      <a href="/my" className="font-bold text-brand underline underline-offset-2">
+        다시 시도
+      </a>
+    </p>
+  );
+}
+
+function SectionSkeleton({ label }: { label: string }) {
+  return (
+    <div
+      aria-busy="true"
+      aria-label={label}
+      className="h-[76px] animate-pulse rounded-card bg-surface-muted motion-reduce:animate-none"
+    />
+  );
 }
 
 function ProfileSkeleton() {
