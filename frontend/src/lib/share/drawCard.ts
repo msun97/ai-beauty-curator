@@ -15,6 +15,7 @@ const COLOR = {
   brandLight: "#f9eef2",
   tint: "#fcf6f8",
   ink: "#222222",
+  inkStrong: "#292326",
   muted: "#766c6f",
   line: "#eee8ea",
   white: "#ffffff",
@@ -39,8 +40,12 @@ const INNER = CARD_SIZE.width - PAD * 2;
  * 글꼴은 화면과 같은 본문 글꼴(next/font)을 쓰고, 카드에 쓸 글자가 다 받아질 때까지 기다린다.
  */
 export async function drawCard(content: ShareCardContent): Promise<Blob> {
-  const family = getComputedStyle(document.body).fontFamily || "sans-serif";
+  const style = getComputedStyle(document.body);
+  const family = style.fontFamily || "sans-serif";
+  // 로고는 화면 로고와 같은 영문 글꼴(--font-display, 800)로 그린다
+  const displayFamily = style.getPropertyValue("--font-display").trim() || family;
   const font = (size: number, weight = 400) => `${weight} ${size}px ${family}`;
+  const logoFont = `800 44px ${displayFamily}`;
   await loadFonts([
     [font(34, 700), content.eyebrow],
     [font(40), content.subtitle],
@@ -49,7 +54,7 @@ export async function drawCard(content: ShareCardContent): Promise<Blob> {
     [font(42), content.body],
     [font(34), CHIPS_LABEL],
     [font(36, 700), content.chips.join("")],
-    [font(44, 800), SITE.name],
+    [logoFont, SITE.name],
     [font(26), FOOTER_NOTE],
   ]);
 
@@ -135,9 +140,7 @@ export async function drawCard(content: ShareCardContent): Promise<Blob> {
   ctx.moveTo(PAD, footerY - 36);
   ctx.lineTo(PAD + INNER, footerY - 36);
   ctx.stroke();
-  ctx.font = font(44, 800);
-  ctx.fillStyle = COLOR.brand;
-  ctx.fillText(SITE.name, PAD, footerY);
+  drawLogo(ctx, logoFont, PAD, footerY);
   ctx.font = font(26);
   ctx.fillStyle = COLOR.muted;
   ctx.fillText(FOOTER_NOTE, PAD + INNER - measure(FOOTER_NOTE), footerY + 12);
@@ -159,6 +162,16 @@ async function loadFonts(entries: [font: string, text: string | null | undefined
       .map(([spec, text]) => document.fonts.load(spec, text).catch(() => [])),
   );
   await document.fonts.ready;
+}
+
+/** 서비스 로고: 화면 로고처럼 "pick"은 브랜드 색, "ly"는 진한 글자색 */
+function drawLogo(ctx: CanvasRenderingContext2D, font: string, x: number, y: number) {
+  ctx.font = font;
+  const head = SITE.name.slice(0, 4);
+  ctx.fillStyle = COLOR.brand;
+  ctx.fillText(head, x, y);
+  ctx.fillStyle = COLOR.inkStrong;
+  ctx.fillText(SITE.name.slice(4), x + ctx.measureText(head).width, y);
 }
 
 /** 둥근 꼬리표를 그리고 아래 끝 y를 돌려준다. 글꼴은 미리 정해 두고, 그 글자 크기를 fontSize로 넘긴다 */
