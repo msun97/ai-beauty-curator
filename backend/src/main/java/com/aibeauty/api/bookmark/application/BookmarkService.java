@@ -3,6 +3,8 @@ package com.aibeauty.api.bookmark.application;
 import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -103,6 +105,27 @@ public class BookmarkService {
 			.filter(Objects::nonNull)
 			.toList();
 		return new ResPageDTO<>(items, page, size, hasNext);
+	}
+
+	/** 한 번에 물어볼 수 있는 상품 수 (목록 한 페이지 크기와 같다) */
+	public static final int MAX_STATUS_IDS = 50;
+
+	/**
+	 * 물어본 상품 중 내가 북마크한 상품 (상품 상세의 북마크 버튼, 목록 카드의 저장 표시).
+	 * 물어본 순서대로, 중복 없이. 숨긴 상품은 목록처럼 뺀다. 1~50개가 아니면 INVALID_INPUT
+	 */
+	@Transactional(readOnly = true)
+	public List<Long> bookmarkedIds(long userId, Collection<Long> productIds) {
+		List<Long> ids = productIds.stream().distinct().toList();
+		if (ids.isEmpty() || ids.size() > MAX_STATUS_IDS) {
+			throw new BusinessException(CommonErrorCode.INVALID_INPUT, "productIds size=" + ids.size());
+		}
+		HashSet<Long> found = new HashSet<>(jdbc.queryForList("""
+				SELECT b.product_id
+				FROM bookmarks b JOIN products p ON p.id = b.product_id AND p.status = 'ACTIVE'
+				WHERE b.user_id = :userId AND b.product_id IN (:ids)
+				""", new MapSqlParameterSource().addValue("userId", userId).addValue("ids", ids), Long.class));
+		return ids.stream().filter(found::contains).toList();
 	}
 
 	/** @param createdAt 처음 북마크한 시각 (다시 추가해도 그대로) */
