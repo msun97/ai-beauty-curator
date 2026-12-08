@@ -7,7 +7,7 @@ import { Icon } from "@/components/ui/Icon";
 import { TraceId } from "@/components/ui/TraceId";
 import { describeError } from "@/lib/api/errors";
 import { loginPath } from "@/lib/auth/nextPath";
-import { EDIT_PATH, ONBOARDING_PATH } from "@/lib/profile/paths";
+import { EDIT_PATH, ingredientsPath, ONBOARDING_PATH } from "@/lib/profile/paths";
 import { computedAtText, emptyText, hasNotInterested, staleNotice } from "@/lib/recommend/display";
 import { loadLatestRecommendation } from "@/lib/recommend/recommend.server";
 import { recommendPath } from "@/lib/recommend/paths";
@@ -64,7 +64,18 @@ export async function RecommendBody({ category }: { category: string | null }) {
             action={hasNotInterested(exclusion) && <NotInterestedSheet category={category} />}
           />
           {empty ? (
-            <Panel icon="info" title={empty.title} description={empty.description} />
+            <Panel icon="info" title={empty.title} description={empty.description}>
+              {/* 다 빠진 경우: 빠지게 한 기피 성분을 바로 고칠 수 있게 한다 (관심 없어요는 위 안내의 버튼으로) */}
+              {exclusion.total > 0 ? (
+                <Link href={ingredientsPath("avoided")} className={buttonClassName("secondary", "mt-5")}>
+                  기피 성분 확인하기
+                </Link>
+              ) : (
+                <Link href="/search" className={buttonClassName("secondary", "mt-5")}>
+                  제품 둘러보기
+                </Link>
+              )}
+            </Panel>
           ) : (
             // 다시 추천받으면 피드백 상태를 새 결과로 다시 시작한다
             <RecommendList key={recommendation.id} recommendationId={recommendation.id} items={items} />

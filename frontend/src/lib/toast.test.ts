@@ -36,6 +36,12 @@ describe("toast", () => {
     expect(getToasts()[1]).toMatchObject({ type: "error", traceId: "def456" });
   });
 
+  it("로그인 만료(401) 오류는 띄우지 않는다 (SessionExpiryHandler가 알린다)", () => {
+    const id = toast.error(new ApiError({ status: 401, code: "UNAUTHORIZED", message: "로그인이 필요해요." }));
+    expect(id).toBe(-1);
+    expect(getToasts()).toHaveLength(0);
+  });
+
   it("일반 Error는 내부 메시지를 노출하지 않는다", () => {
     toast.error(new Error("TypeError: cannot read properties of undefined"));
     expect(getToasts()[0].message).not.toContain("TypeError");

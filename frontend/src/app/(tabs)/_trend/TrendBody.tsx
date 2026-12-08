@@ -1,9 +1,11 @@
+import Link from "next/link";
+
 import { buttonClassName } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { TraceId } from "@/components/ui/TraceId";
 import { describeError } from "@/lib/api/errors";
 import { loadBadgeState } from "@/lib/compat/badges.server";
-import { loadMyPreferences } from "@/lib/search/preferences.server";
+import { loadPreferenceState } from "@/lib/search/preferences.server";
 import { getTrendCriteria, getTrendIngredients, getTrendProducts } from "@/lib/trend/getTrend";
 import { trendPagePath } from "@/lib/trend/paths";
 import type { TrendCriteria, TrendIngredient, TrendPage, TrendProduct, TrendTab } from "@/lib/trend/types";
@@ -60,6 +62,9 @@ export async function TrendBody({ tab }: { tab: TrendTab }) {
         <Icon name="clock" size={28} className="text-muted" />
         <h2 className="mt-3 text-base font-bold text-ink">아직 이번 주 순위가 없어요</h2>
         <p className="mt-1.5 text-sm text-muted">매주 월요일에 지난주 관심도를 모아 순위를 매겨요.</p>
+        <Link href="/search" className={buttonClassName("secondary", "mt-5")}>
+          제품·성분 검색하기
+        </Link>
       </div>
     );
   }
@@ -78,11 +83,15 @@ export async function TrendBody({ tab }: { tab: TrendTab }) {
     );
   }
 
-  const preferences = await loadMyPreferences();
+  const preferenceState = await loadPreferenceState();
   return (
     <>
       {notice}
-      <IngredientTrend initial={loaded.page} preferences={preferences} />
+      <IngredientTrend
+        initial={loaded.page}
+        preferences={preferenceState.kind === "member" ? preferenceState.preferences : null}
+        showLoginPrompt={preferenceState.kind === "guest"}
+      />
     </>
   );
 }

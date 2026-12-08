@@ -27,7 +27,11 @@ export function ProductView({ product }: { product: ProductDetail }) {
         // 궁합은 사람마다 달라 상품 정보 뒤에 이어 붙인다. 기다리는 동안은 박스 자리만 잡아 둔다
         <Suspense
           fallback={
-            <div className="mt-6 h-[112px] animate-pulse rounded-card bg-surface-muted motion-reduce:animate-none" />
+            <div
+              aria-busy="true"
+              aria-label="궁합을 불러오는 중"
+              className="mt-6 h-[112px] animate-pulse rounded-card bg-surface-muted motion-reduce:animate-none"
+            />
           }
         >
           <CompatBox productId={product.id} />
@@ -38,7 +42,11 @@ export function ProductView({ product }: { product: ProductDetail }) {
       {/* 요약은 분석 배치가 돌 때만 바뀌어 따로 캐시한다. 기다리는 동안은 자리만 잡아 둔다 */}
       <Suspense
         fallback={
-          <div className="mt-8 h-[180px] animate-pulse rounded-card bg-surface-muted motion-reduce:animate-none" />
+          <div
+            aria-busy="true"
+            aria-label="리뷰 요약을 불러오는 중"
+            className="mt-8 h-[180px] animate-pulse rounded-card bg-surface-muted motion-reduce:animate-none"
+          />
         }
       >
         <ReviewSummary productId={product.id} />

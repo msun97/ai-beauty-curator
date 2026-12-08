@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
-import { ApiError } from "@/lib/api/errors";
-import { loginPath } from "@/lib/auth/nextPath";
+import { loginOnUnauthorized } from "@/lib/auth/loginRedirect.server";
 import { loadFirstBookmarkPage } from "@/lib/bookmark/bookmark.server";
 import { SAVED_PATH } from "@/lib/bookmark/paths";
 import { loadBadgeState } from "@/lib/compat/badges.server";
@@ -32,12 +30,8 @@ export default function SavedPage() {
 
 async function SavedContent() {
   const [first, owner] = await Promise.all([
-    loadFirstBookmarkPage().catch((e: unknown) => {
-      // 쿠키는 살아 보였지만 백엔드가 무효라고 한 경우 (proxy는 쿠키 만료 시각만 본다)
-      if (e instanceof ApiError && e.status === 401) redirect(loginPath(SAVED_PATH));
-      // 그 밖의 실패는 (tabs)/error.tsx가 다시 시도 화면을 보여준다
-      throw e;
-    }),
+    // 쿠키가 무효면 로그인으로, 그 밖의 실패는 (tabs)/error.tsx가 다시 시도 화면을 보여준다
+    loadFirstBookmarkPage().catch(loginOnUnauthorized(SAVED_PATH)),
     loadCompareOwner(),
   ]);
   const badgeState = await loadBadgeState(first.items.map((i) => i.product.id));

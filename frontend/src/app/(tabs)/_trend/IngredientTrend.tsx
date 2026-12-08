@@ -23,6 +23,8 @@ type IngredientTrendProps = {
   initial: TrendPage<TrendIngredient>;
   /** 내 선호·기피 성분. 비회원이면 null */
   preferences: IngredientPreferences | null;
+  /** 비회원일 때만 true. 불러오지 못한 회원에게는 로그인 안내를 띄우지 않는다 */
+  showLoginPrompt: boolean;
 };
 
 /**
@@ -31,7 +33,7 @@ type IngredientTrendProps = {
  * - 지금 주목받는 성분: 일반적 특성 한 줄, 포함 제품 수, 내가 등록한 성분이면 "내 기피 성분"·"내 선호 성분" 태그.
  *   누르면 성분 상세(특성과 인기 제품, 궁합 배지)로 간다. 끝에 닿으면 이어 불러온다
  */
-export function IngredientTrend({ initial, preferences }: IngredientTrendProps) {
+export function IngredientTrend({ initial, preferences, showLoginPrompt }: IngredientTrendProps) {
   const { items, hasNext, loadingMore, loadError, loadMore, sentinel } = useTrendPages(
     initial,
     (page, snapshotId) => trendApi.ingredients(page, snapshotId),
@@ -60,7 +62,7 @@ export function IngredientTrend({ initial, preferences }: IngredientTrendProps) 
         <h2 id="ingredient-feed-heading" className="mt-1 text-lg font-bold">
           지금 주목받는 성분
         </h2>
-        {preferences === null && (
+        {showLoginPrompt && (
           <p className="mt-3 flex flex-wrap items-center gap-x-2 rounded-md bg-brand-tint px-4 py-3 text-sm text-ink">
             로그인하면 내 기피·선호 성분을 표시해 드려요.
             <Link href={loginPath(trendPagePath("ingredients"))} className="font-bold text-brand underline underline-offset-2">

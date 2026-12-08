@@ -10,7 +10,7 @@ import { getIngredientProducts } from "@/lib/ingredient/getIngredient";
 import { parseSort } from "@/lib/ingredient/paths";
 import { formatDate, safeExternalUrl } from "@/lib/product/display";
 import type { IngredientDetail } from "@/lib/ingredient/types";
-import { loadMyPreferences } from "@/lib/search/preferences.server";
+import { loadPreferenceState } from "@/lib/search/preferences.server";
 import type { Page, ProductCard, ProductSort } from "@/lib/search/types";
 
 import { AliasList } from "./AliasList";
@@ -35,7 +35,11 @@ export function IngredientView({ ingredient, searchParams }: IngredientViewProps
       {/* 성분 정보는 캐시해 바로 보이고, 사람마다 다른 선호·기피 상태는 뒤이어 불러온다 */}
       <Suspense
         fallback={
-          <div className="mt-6 h-[124px] animate-pulse rounded-card bg-surface-muted motion-reduce:animate-none" />
+          <div
+            aria-busy="true"
+            aria-label="내 성분 설정을 불러오는 중"
+            className="mt-6 h-[124px] animate-pulse rounded-card bg-surface-muted motion-reduce:animate-none"
+          />
         }
       >
         <MyPreference ingredient={ingredient} />
@@ -43,7 +47,13 @@ export function IngredientView({ ingredient, searchParams }: IngredientViewProps
       <IngredientSource source={ingredient.source} />
       <Suspense
         key={sort}
-        fallback={<div className="mt-10 h-64 animate-pulse rounded-card bg-surface-muted motion-reduce:animate-none" />}
+        fallback={
+          <div
+            aria-busy="true"
+            aria-label="이 성분이 들어간 제품을 불러오는 중"
+            className="mt-10 h-64 animate-pulse rounded-card bg-surface-muted motion-reduce:animate-none"
+          />
+        }
       >
         <ProductsSection ingredient={ingredient} sort={sort} />
       </Suspense>
@@ -101,7 +111,7 @@ async function MyPreference({ ingredient }: { ingredient: IngredientDetail }) {
     <PreferenceActions
       ingredientId={ingredient.id}
       name={ingredient.standardName}
-      preferences={await loadMyPreferences()}
+      state={await loadPreferenceState()}
     />
   );
 }
