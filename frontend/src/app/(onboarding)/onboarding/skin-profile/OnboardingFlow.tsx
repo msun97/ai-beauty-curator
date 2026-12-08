@@ -86,8 +86,11 @@ export function OnboardingFlow({ options, loggedIn, nextPath }: OnboardingFlowPr
         else setDraft({ ...EMPTY_DRAFT, avoided });
       })
       .catch(() => {
-        // 불러오지 못해도 새로 입력할 수 있게 한다 (저장 시 기피 성분은 다시 등록해도 결과가 같음)
-        if (!cancelled && (saved ?? pending)) setDraft((saved ?? pending)!);
+        // 불러오지 못해도 새로 입력할 수 있게 한다 (저장 시 기피 성분은 다시 등록해도 결과가 같음).
+        // 다만 빈 칸으로 시작하면 저장한 프로필을 모르고 덮어쓸 수 있어 알린다
+        if (cancelled) return;
+        if (saved ?? pending) setDraft((saved ?? pending)!);
+        else toast.error("저장된 피부 프로필을 불러오지 못했어요. 지금 저장하면 새로 입력한 내용으로 바뀌어요.");
       })
       .finally(() => {
         if (!cancelled) setRestored(true);
