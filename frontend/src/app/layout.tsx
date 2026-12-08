@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Manrope, Noto_Sans_KR } from "next/font/google";
 import { SessionExpiryHandler } from "@/components/auth/SessionExpiryHandler";
+import { OfflineBanner } from "@/components/pwa/OfflineBanner";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
 import { Toaster } from "@/components/ui/Toaster";
 import { APP_ICONS, THEME_COLOR } from "@/lib/pwa";
@@ -52,6 +53,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <Toaster />
         <SessionExpiryHandler />
         <ServiceWorkerRegister />
+        <OfflineBanner />
       </body>
     </html>
   );
