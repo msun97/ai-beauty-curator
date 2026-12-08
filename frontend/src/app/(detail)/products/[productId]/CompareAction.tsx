@@ -51,7 +51,9 @@ export function CompareAction({ owner, productId, categoryCode }: CompareActionP
 /** 화면 아래에 고정되는 버튼 줄. 불러오는 동안에도 같은 자리를 잡아 둔다 */
 export function CompareBar({ children }: { children?: ReactNode }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-10 mx-auto flex w-full max-w-app gap-2 bg-surface/95 px-screen pt-3 pb-[calc(env(safe-area-inset-bottom)+16px)] backdrop-blur">
+    <div
+      data-action-bar
+      className="fixed inset-x-0 bottom-0 z-10 mx-auto flex w-full max-w-app gap-2 bg-surface/95 px-screen pt-3 pb-[calc(env(safe-area-inset-bottom)+16px)] backdrop-blur">
       {children ?? <div className="h-12 flex-1 animate-pulse rounded-md bg-surface-muted motion-reduce:animate-none" />}
     </div>
   );

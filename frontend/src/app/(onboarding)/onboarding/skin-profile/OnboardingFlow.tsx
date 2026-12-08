@@ -263,7 +263,10 @@ export function OnboardingFlow({ options, loggedIn, nextPath }: OnboardingFlowPr
         </div>
       </main>
 
-      <div className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-app bg-surface/95 px-screen pt-3 pb-[calc(env(safe-area-inset-bottom)+16px)] backdrop-blur">
+      <div
+        data-action-bar
+        className="fixed inset-x-0 bottom-0 z-10 mx-auto w-full max-w-app bg-surface/95 px-screen pt-3 pb-[calc(env(safe-area-inset-bottom)+16px)] backdrop-blur"
+      >
         <Button
           className="w-full"
           onClick={goNext}
