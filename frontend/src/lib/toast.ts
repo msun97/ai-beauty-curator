@@ -1,4 +1,4 @@
-import { describeError } from "./api/errors";
+import { ApiError, describeError } from "./api/errors";
 
 /**
  * 토스트 알림 저장소.
@@ -71,11 +71,16 @@ export const toast = {
   dismiss,
   info: (message: string) => show(message, { type: "info" }),
   success: (message: string) => show(message, { type: "success" }),
-  /** 문자열이면 그대로, 오류 객체(ApiError 등)면 사용자용 문구와 trace ID를 꺼내 보여준다 */
+  /**
+   * 문자열이면 그대로, 오류 객체(ApiError 등)면 사용자용 문구와 trace ID를 꺼내 보여준다.
+   * 로그인 만료(401)는 띄우지 않는다: SessionExpiryHandler가 "로그인이 만료됐어요"를 알리고 로그인 화면으로 보내므로
+   * 여기서도 띄우면 같은 일을 두 번 알린다. 띄우지 않았으면 -1을 돌려준다.
+   */
   error: (error: unknown) => {
     if (typeof error === "string") {
       return show(error, { type: "error" });
     }
+    if (error instanceof ApiError && error.status === 401) return -1;
     const { message, traceId } = describeError(error);
     return show(message, { type: "error", traceId });
   },
