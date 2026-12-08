@@ -36,7 +36,9 @@ export function CompareTable({ columns, compatStatus, onRemove, removing }: Comp
   const canSeeCompat = compatStatus === "AVAILABLE";
 
   return (
-    <div className="-mx-screen overflow-x-auto overscroll-x-contain">
+    // relative: 칸 안의 화면 읽기용 글자(sr-only, absolute)가 이 상자를 기준으로 잡혀 함께 가로로 밀리게 한다.
+    // 없으면 그 글자들이 상자 밖(화면 전체) 기준으로 놓여 360px 화면이 옆으로 밀린다
+    <div className="relative -mx-screen overflow-x-auto overscroll-x-contain">
       <table className="w-max min-w-full table-fixed border-separate border-spacing-0 text-sm">
         <caption className="sr-only">제품 비교표. 행은 비교 항목, 열은 제품이에요.</caption>
         <thead>
@@ -156,7 +158,7 @@ export function CompareTable({ columns, compatStatus, onRemove, removing }: Comp
                 type="button"
                 onClick={() => setShowAll((v) => !v)}
                 aria-expanded={showAll}
-                className="mt-1 inline-flex min-h-11 items-center text-xs font-medium text-brand underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-brand"
+                className="mt-1 inline-flex min-h-11 min-w-11 items-center text-xs font-medium text-brand underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-brand"
               >
                 {showAll ? "접기" : "펼치기"}
               </button>
