@@ -35,3 +35,24 @@ export function resolveSiteUrl(env: SiteEnv = process.env): URL {
   }
   return new URL(LOCAL_URL);
 }
+
+/**
+ * 공유 카드에 찍을 서비스 주소 (호스트만, 예: "pickly.example.com"). 이미지로 퍼진 카드를 본 사람이 찾아올 수 있게 한다.
+ * 실제 배포 주소(SITE_URL, Vercel 운영 주소)일 때만 돌려주고, 배포별 주소·로컬 주소면 null (카드에 넣지 않는다).
+ */
+export function publicSiteHost(env: SiteEnv = process.env): string | null {
+  const candidates = [
+    env.SITE_URL,
+    env.VERCEL_PROJECT_PRODUCTION_URL && `https://${env.VERCEL_PROJECT_PRODUCTION_URL}`,
+  ];
+  for (const candidate of candidates) {
+    if (!candidate) continue;
+    try {
+      const url = new URL(candidate);
+      if (url.protocol === "https:" || url.protocol === "http:") return url.host;
+    } catch {
+      // 다음 후보
+    }
+  }
+  return null;
+}
