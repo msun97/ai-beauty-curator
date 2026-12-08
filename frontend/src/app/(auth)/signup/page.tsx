@@ -15,7 +15,7 @@ export default function SignupPage() {
       <SignupForm />
       <p className="mt-6 text-center text-sm text-muted">
         이미 계정이 있나요?{" "}
-        <Link href="/login" className="inline-flex min-h-11 items-center font-bold text-brand hover:text-brand-dark">
+        <Link href="/login" className="inline-flex min-h-11 min-w-11 items-center justify-center font-bold text-brand hover:text-brand-dark">
           로그인
         </Link>
       </p>
