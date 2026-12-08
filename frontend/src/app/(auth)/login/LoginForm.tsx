@@ -14,6 +14,7 @@ import { TraceId } from "@/components/ui/TraceId";
 import { clientApi } from "@/lib/api/client";
 import type { AuthUser } from "@/lib/api/types";
 import { safeNextPath } from "@/lib/auth/nextPath";
+import { mergeGuestCompareAfterLogin } from "@/lib/compare/afterLogin";
 import { NO_ERRORS, firstErrorField, toFormErrors, type FieldErrors, type FormErrors } from "@/lib/form/formErrors";
 
 const FIELDS = ["email", "password"] as const;
@@ -31,7 +32,7 @@ function validate(email: string, password: string): FieldErrors<Field> {
  * 로그인 폼 (FR-AUTH-02).
  * - 실패 원인을 특정하지 않는 문구를 그대로 보여준다(INVALID_CREDENTIALS).
  * - 5회 연속 실패로 잠기면(LOGIN_LOCKED) 잠금 안내와 비밀번호 재설정 버튼을 보여준다.
- * - 성공하면 ?next=로 받은 원래 화면으로, 없거나 안전하지 않으면 홈으로 간다.
+ * - 성공하면 비회원 때 담은 비교 목록을 계정으로 옮기고(FR-CMP-01), ?next=로 받은 원래 화면으로, 없거나 안전하지 않으면 홈으로 간다.
  */
 export function LoginForm() {
   const router = useRouter();
@@ -69,6 +70,8 @@ export function LoginForm() {
       return;
     }
 
+    // 비회원 때 담은 비교 목록이 있으면 계정으로 옮긴다 (FR-CMP-01)
+    await mergeGuestCompareAfterLogin();
     // 주소창의 next는 제출 시점에 읽는다 (페이지를 정적으로 유지하기 위해 useSearchParams를 쓰지 않음)
     const next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
     router.replace(next);

@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 
 import { Icon } from "@/components/ui/Icon";
+import { loadCompareOwner } from "@/lib/compare/compareList.server";
 import { formatPrice } from "@/lib/format";
 import { dataIssueMessages, formatDate, safeExternalUrl, SKIN_TYPE_LABEL } from "@/lib/product/display";
 import type { ProductDetail } from "@/lib/product/types";
 
+import { CompareAction, CompareBar } from "./CompareAction";
 import { CompatBox } from "./CompatBox";
 import { IngredientList, IngredientListWithPreferences } from "./IngredientList";
 import { ReviewSummary } from "./ReviewSummary";
@@ -13,10 +15,11 @@ import { ShareButton } from "@/components/ui/ShareButton";
 /**
  * 상품 상세 본문 (FR-PRD-02).
  * 기본 정보 → 궁합 박스(데이터가 부족하면 그 안내) → 리뷰 AI 요약 → 전성분 → 출처 순서로 보여준다.
+ * 화면 아래에는 비교 담기 버튼이 붙는다 (FR-CMP-01). 버튼에 가리지 않게 본문 아래를 비워 둔다.
  */
 export function ProductView({ product }: { product: ProductDetail }) {
   return (
-    <main className="flex w-full min-w-0 flex-1 flex-col px-screen pt-2">
+    <main className="flex w-full min-w-0 flex-1 flex-col px-screen pt-2 pb-20">
       <ProductSummary product={product} />
       {product.dataStatus.sufficient ? (
         // 궁합은 사람마다 달라 상품 정보 뒤에 이어 붙인다. 기다리는 동안은 박스 자리만 잡아 둔다
@@ -43,8 +46,18 @@ export function ProductView({ product }: { product: ProductDetail }) {
         <IngredientListWithPreferences ingredients={product.ingredients} />
       </Suspense>
       <SourceNotice product={product} />
+      {/* 회원이면 계정 목록, 아니면 브라우저 목록을 쓴다. 기다리는 동안은 버튼 자리만 잡아 둔다 */}
+      <Suspense fallback={<CompareBar />}>
+        <CompareActionLoader product={product} />
+      </Suspense>
     </main>
   );
+}
+
+/** 비교 담기 버튼. 회원 여부와 계정 목록은 서버에서 확인한다 (브라우저에서 비회원이 부르면 로그인 만료 처리로 이어진다) */
+async function CompareActionLoader({ product }: { product: ProductDetail }) {
+  const owner = await loadCompareOwner();
+  return <CompareAction owner={owner} productId={product.id} categoryCode={product.category.code} />;
 }
 
 /** 이미지 자리, 브랜드·카테고리·용량, 상품명, 가격, 적합 피부 타입과 고민 */
