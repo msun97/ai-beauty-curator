@@ -53,7 +53,7 @@ async function TrendContent({ searchParams }: Pick<PageProps<"/">, "searchParams
 
 function TrendSkeleton() {
   return (
-    <div aria-hidden="true" className="px-screen pt-6">
+    <div aria-busy="true" aria-label="트렌드를 불러오는 중" className="px-screen pt-6">
       <div className="h-3 w-40 rounded-sm bg-surface-muted" />
       <div className="mt-3 h-16 w-60 rounded-sm bg-surface-muted" />
       <div className="mt-6 h-11 rounded-md bg-surface-muted" />
