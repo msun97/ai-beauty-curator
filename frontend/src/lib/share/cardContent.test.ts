@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cardFileName, compatCardContent, profileCardContent, skinChips, type SkinInfoItem } from "./cardContent";
+import { cardAltText, cardFileName, compatCardContent, profileCardContent, skinChips, type SkinInfoItem } from "./cardContent";
 import type { SkinProfile } from "@/lib/profile/types";
 
 const profile: SkinProfile = {
@@ -91,5 +91,29 @@ describe("cardFileName", () => {
   it("파일 이름에 못 쓰는 글자와 공백을 _로 바꾼다", () => {
     expect(cardFileName('수분 세럼 50ml/리필?')).toBe("pickly_수분_세럼_50ml_리필.png");
     expect(cardFileName("  ")).toBe("pickly_card.png");
+  });
+});
+
+describe("cardAltText", () => {
+  it("카드에 들어간 내용을 모두 읽어 준다", () => {
+    expect(
+      cardAltText({
+        eyebrow: "내 피부 궁합",
+        subtitle: "브랜드",
+        title: "수분 세럼",
+        badge: { code: "GOOD", label: "잘 맞아요" },
+        body: "건조 고민에 맞아요",
+        chips: ["건성", "건조"],
+        link: "pickly.example.com/products/3",
+      }),
+    ).toBe(
+      "공유 카드 미리보기. 내 피부 궁합. 브랜드 수분 세럼. 잘 맞아요. 건조 고민에 맞아요. 내 피부: 건성, 건조. pickly.example.com/products/3",
+    );
+  });
+
+  it("없는 항목은 건너뛴다", () => {
+    expect(
+      cardAltText({ eyebrow: "나의 피부 프로필", subtitle: null, title: "내 피부는요", badge: null, body: null, chips: [], link: null }),
+    ).toBe("공유 카드 미리보기. 나의 피부 프로필. 내 피부는요");
   });
 });

@@ -5,7 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { cardFileName, SKIN_INFO_ITEMS, type ShareCardContent, type SkinInfoItem } from "@/lib/share/cardContent";
+import { cardAltText, cardFileName, SKIN_INFO_ITEMS, type ShareCardContent, type SkinInfoItem } from "@/lib/share/cardContent";
 import { CARD_SIZE, drawCard } from "@/lib/share/drawCard";
 import {
   DEFAULT_SAVE_SUPPORT,
@@ -149,7 +149,7 @@ export function ShareCardSheet({
         {card ? (
           // 브라우저에서 만든 이미지(blob 주소)라 next/image를 쓰지 않는다
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={card.url} alt={`공유 카드 미리보기: ${content.title}`} className="size-full object-contain" />
+          <img src={card.url} alt={cardAltText(content)} className="size-full object-contain" />
         ) : failed ? (
           <p className="px-4 text-center text-sm text-muted">카드를 만들지 못했어요. 다시 열어 주세요.</p>
         ) : (

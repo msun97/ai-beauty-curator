@@ -88,6 +88,19 @@ export function profileCardContent(
   };
 }
 
+/** 미리보기 이미지의 대체 텍스트. 화면 읽기 프로그램 사용자도 카드에 무엇이 들어갔는지 알 수 있게 내용을 모두 읽어 준다 */
+export function cardAltText(content: ShareCardContent): string {
+  const parts = [
+    content.eyebrow,
+    [content.subtitle, content.title].filter(Boolean).join(" "),
+    content.badge?.label,
+    content.body,
+    content.chips.length > 0 ? `내 피부: ${content.chips.join(", ")}` : null,
+    content.link,
+  ];
+  return `공유 카드 미리보기. ${parts.filter(Boolean).join(". ")}`;
+}
+
 /** 저장할 파일 이름. 파일 이름에 쓸 수 없는 글자는 뺀다 */
 export function cardFileName(title: string): string {
   const safe = title.replace(/[\\/:*?"<>|\s]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 40);
