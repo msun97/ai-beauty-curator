@@ -42,7 +42,8 @@ export function IngredientList({ ingredients, preferences }: IngredientListProps
       {items.length === 0 ? (
         <p className="mt-3 rounded-md bg-surface-muted px-4 py-4 text-sm text-muted">전성분 정보가 아직 없어요.</p>
       ) : (
-        <ol className="mt-3 flex flex-wrap gap-1.5">
+        // 칩은 36px로 보이되 누르는 자리는 위아래 4px씩 넓혀 44px로 (줄 간격 8px와 맞닿아 겹치지 않는다, NFR-UX-03)
+        <ol className="mt-3 flex flex-wrap gap-x-1.5 gap-y-2">
           {items.map((item) => {
             const tone =
               item.preference === "AVOIDED"
@@ -65,7 +66,7 @@ export function IngredientList({ ingredients, preferences }: IngredientListProps
                 ) : (
                   <Link
                     href={`/ingredients/${item.ingredientId}`}
-                    className={`inline-flex min-h-9 max-w-full items-center rounded-[18px] py-1 [overflow-wrap:anywhere] border px-3 text-sm hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${tone}`}
+                    className={`relative inline-flex min-h-9 max-w-full items-center rounded-[18px] py-1 [overflow-wrap:anywhere] border px-3 text-sm before:absolute before:inset-x-0 before:-inset-y-1 hover:border-line-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${tone}`}
                   >
                     {item.rawName}
                     <span className="sr-only">{label}</span>

@@ -12,7 +12,7 @@ export function SubPageLayout({ children }: { children: ReactNode }) {
         <BackButton />
         <Link
           href="/"
-          className="absolute left-1/2 -translate-x-1/2 rounded-md focus-visible:outline-2 focus-visible:outline-brand"
+          className="absolute left-1/2 inline-flex min-h-11 -translate-x-1/2 items-center rounded-md px-2 focus-visible:outline-2 focus-visible:outline-brand"
         >
           <Logo className="text-xl" />
         </Link>

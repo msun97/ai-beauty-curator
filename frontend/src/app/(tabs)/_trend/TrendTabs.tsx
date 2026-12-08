@@ -21,7 +21,7 @@ export function TrendTabs({ current }: { current: TrendTab }) {
             replace
             scroll={false}
             aria-current={selected ? "page" : undefined}
-            className={`flex min-h-10 items-center justify-center rounded-sm text-sm focus-visible:outline-2 focus-visible:outline-brand ${
+            className={`flex min-h-11 items-center justify-center rounded-sm text-sm focus-visible:outline-2 focus-visible:outline-brand ${
               selected ? "bg-surface font-bold text-ink shadow-soft" : "text-muted"
             }`}
           >

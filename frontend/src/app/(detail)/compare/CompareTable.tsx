@@ -72,7 +72,7 @@ export function CompareTable({ columns, compatStatus, onRemove, removing }: Comp
                     <p className="mt-1.5 line-clamp-3 text-xs break-keep text-ink">{c.compat.reason}</p>
                     <Link
                       href={compatPath(c.product.id)}
-                      className="mt-1 inline-flex min-h-8 items-center text-xs text-muted underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"
+                      className="mt-1 inline-flex min-h-11 items-center text-xs text-muted underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"
                     >
                       근거 보기<span className="sr-only"> ({columnTitle(c)})</span>
                     </Link>
@@ -156,7 +156,7 @@ export function CompareTable({ columns, compatStatus, onRemove, removing }: Comp
                 type="button"
                 onClick={() => setShowAll((v) => !v)}
                 aria-expanded={showAll}
-                className="mt-1 inline-flex min-h-8 items-center text-xs font-medium text-brand underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-brand"
+                className="mt-1 inline-flex min-h-11 items-center text-xs font-medium text-brand underline underline-offset-2 focus-visible:outline-2 focus-visible:outline-brand"
               >
                 {showAll ? "접기" : "펼치기"}
               </button>
@@ -268,9 +268,12 @@ function ProductHead({
         onClick={() => onRemove(product.id)}
         disabled={removing}
         aria-label={`${columnTitle(column)} 비교에서 빼기`}
-        className="absolute -top-1 -right-1 z-[1] flex size-8 items-center justify-center rounded-full bg-surface/90 text-muted shadow-soft hover:text-ink focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50"
+        className="group absolute -top-2.5 -right-2.5 z-[1] flex size-11 items-center justify-center rounded-full text-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-brand disabled:opacity-50"
       >
-        <Icon name="close" size={14} />
+        {/* 보이는 원은 작게 두고 누르는 자리는 44px로 넓힌다 */}
+        <span className="flex size-8 items-center justify-center rounded-full bg-surface/90 shadow-soft">
+          <Icon name="close" size={14} />
+        </span>
       </button>
       <Link
         href={`/products/${product.id}`}
