@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.UUID;
+import java.util.stream.Collectors;
+import java.util.stream.LongStream;
 
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -117,6 +119,42 @@ class BookmarkApiIntegrationTest {
 		add(member, product).andExpect(status().isOk());
 		jdbc.update("UPDATE products SET status = 'HIDDEN' WHERE id = ?", product);
 		mockMvc.perform(get(PATH).cookie(member)).andExpect(jsonPath("$.items.length()").value(0));
+	}
+
+	@Test
+	@DisplayName("북마크 여부: 물어본 순서대로 북마크한 것만, 중복은 한 번, 다른 회원·숨긴 상품은 빠지고, 1~50개가 아니면 400")
+	void bookmarkStatus() throws Exception {
+		long first = product();
+		long second = product();
+		long notSaved = product();
+		long hidden = product();
+		Cookie member = member();
+		Cookie other = member();
+		add(member, first);
+		add(member, second);
+		add(member, hidden);
+		add(other, notSaved);
+		jdbc.update("UPDATE products SET status = 'HIDDEN' WHERE id = ?", hidden);
+
+		String ids = second + "," + notSaved + "," + first + "," + second + "," + hidden + "," + Long.MAX_VALUE;
+		mockMvc.perform(get(PATH + "/status").param("productIds", ids).cookie(member))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.bookmarkedProductIds.length()").value(2))
+			.andExpect(jsonPath("$.bookmarkedProductIds[0]").value(second))
+			.andExpect(jsonPath("$.bookmarkedProductIds[1]").value(first));
+		mockMvc.perform(get(PATH + "/status").param("productIds", String.valueOf(first)).cookie(other))
+			.andExpect(jsonPath("$.bookmarkedProductIds.length()").value(0));
+
+		String tooMany = LongStream.rangeClosed(1, 51)
+			.mapToObj(String::valueOf)
+			.collect(Collectors.joining(","));
+		mockMvc.perform(get(PATH + "/status").param("productIds", tooMany).cookie(member))
+			.andExpect(status().isBadRequest());
+		mockMvc.perform(get(PATH + "/status").param("productIds", "abc").cookie(member))
+			.andExpect(status().isBadRequest());
+		mockMvc.perform(get(PATH + "/status").cookie(member)).andExpect(status().isBadRequest());
+		mockMvc.perform(get(PATH + "/status").param("productIds", String.valueOf(first)))
+			.andExpect(status().isUnauthorized());
 	}
 
 	@Test
