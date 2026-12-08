@@ -12,7 +12,7 @@ import { ApiError, networkError, readBody, toApiError } from "./errors";
  */
 
 export const CSRF_HEADER = "X-Requested-With";
-const CSRF_VALUE = "fetch";
+export const CSRF_VALUE = "fetch";
 const REFRESH_PATH = "/api/auth/refresh";
 const DEFAULT_TIMEOUT_MS = 10_000;
 

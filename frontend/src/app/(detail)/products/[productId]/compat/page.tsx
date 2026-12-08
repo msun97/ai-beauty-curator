@@ -13,6 +13,7 @@ import { compatPath } from "@/lib/compat/paths";
 import { parseId } from "@/lib/product/display";
 import { getProduct } from "@/lib/product/getProduct";
 import { EDIT_PATH, ONBOARDING_PATH } from "@/lib/profile/paths";
+import { getMySkinProfile } from "@/lib/profile/server";
 
 import { CompatView } from "./CompatView";
 
@@ -34,10 +35,12 @@ export default function CompatPage(props: PageProps<"/products/[productId]/compa
 async function CompatContent({ params }: Pick<PageProps<"/products/[productId]/compat">, "params">) {
   const id = parseId((await params).productId);
   if (id === null) notFound();
-  const [product, state, user] = await Promise.all([
+  const [product, state, user, profile] = await Promise.all([
     getProduct(id),
     loadCompat(id),
     getCurrentUser().catch(() => null),
+    // 공유 카드에 넣을 피부 정보. 비회원·실패여도 궁합 화면은 그린다 (카드는 피부 정보 없이 만든다)
+    getMySkinProfile().catch(() => null),
   ]);
   if (!product || state.kind === "notFound") notFound();
   if (state.kind === "guest") redirect(loginPath(compatPath(id)));
@@ -45,7 +48,9 @@ async function CompatContent({ params }: Pick<PageProps<"/products/[productId]/c
   if (state.kind === "unavailable") throw state.error;
   if (state.kind === "noProfile") return <NoProfile productId={id} />;
   if (state.kind === "noConsent") return <NoConsent productId={id} />;
-  return <CompatView product={product} result={state.result} nickname={user?.nickname ?? null} />;
+  return (
+    <CompatView product={product} result={state.result} nickname={user?.nickname ?? null} profile={profile} />
+  );
 }
 
 /** 피부 프로필이 없음: 입력하면 이 화면으로 돌아온다 */

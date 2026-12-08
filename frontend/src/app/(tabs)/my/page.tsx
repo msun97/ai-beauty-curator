@@ -12,6 +12,8 @@ import { SKIN_CONSENT_PATH, type SkinDataConsent } from "@/lib/auth/skinConsent"
 import { EDIT_PATH, INGREDIENTS_PATH, ONBOARDING_PATH } from "@/lib/profile/paths";
 import { getMySkinProfile } from "@/lib/profile/server";
 
+import { ProfileShareCard } from "./ProfileShareCard";
+
 export const metadata: Metadata = { title: "마이" };
 
 /**
@@ -111,9 +113,13 @@ async function MyProfile() {
 /**
  * 피부 프로필 메뉴. 입력 전이면 입력을 권하고, 입력했으면 요약을 보여준다.
  * 입력했으면 수정 화면(섹션별 한 화면)으로, 아직이면 단계형 입력으로 보낸다. 불러오지 못하면 메뉴를 숨긴다.
+ * 입력했으면 아래에 프로필 카드 공유(FR-SHR-04)를 둔다.
  */
 async function SkinProfileMenu() {
-  const profile = await getMySkinProfile().catch(() => undefined);
+  const [profile, user] = await Promise.all([
+    getMySkinProfile().catch(() => undefined),
+    getCurrentUser().catch(() => null),
+  ]);
   if (profile === undefined) return null;
   const summary = profile
     ? [profile.skinType.name, profile.sensitive ? "민감" : null, ...profile.concerns.map((c) => c.name)]
@@ -121,16 +127,19 @@ async function SkinProfileMenu() {
         .join(" · ")
     : "피부 타입과 고민을 알려 주면 맞는 제품을 찾아 드려요";
   return (
-    <Link
-      href={profile ? EDIT_PATH : `${ONBOARDING_PATH}?next=${encodeURIComponent("/my")}`}
-      className="flex min-h-[76px] items-center justify-between gap-3 rounded-card border border-line px-5 py-4 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
-    >
-      <span className="min-w-0">
-        <span className="block text-base font-bold">{profile ? "피부 프로필" : "피부 프로필 입력하기"}</span>
-        <span className="mt-0.5 block truncate text-sm text-muted">{summary}</span>
-      </span>
-      <Icon name="chevronRight" size={18} className="shrink-0 text-subtle" />
-    </Link>
+    <>
+      <Link
+        href={profile ? EDIT_PATH : `${ONBOARDING_PATH}?next=${encodeURIComponent("/my")}`}
+        className="flex min-h-[76px] items-center justify-between gap-3 rounded-card border border-line px-5 py-4 hover:bg-surface-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
+      >
+        <span className="min-w-0">
+          <span className="block text-base font-bold">{profile ? "피부 프로필" : "피부 프로필 입력하기"}</span>
+          <span className="mt-0.5 block truncate text-sm text-muted">{summary}</span>
+        </span>
+        <Icon name="chevronRight" size={18} className="shrink-0 text-subtle" />
+      </Link>
+      {profile && <ProfileShareCard profile={profile} nickname={user?.nickname ?? null} />}
+    </>
   );
 }
 
