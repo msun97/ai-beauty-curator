@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Manrope, Noto_Sans_KR } from "next/font/google";
 import { SessionExpiryHandler } from "@/components/auth/SessionExpiryHandler";
 import { Toaster } from "@/components/ui/Toaster";
+import { THEME_COLOR } from "@/lib/pwa";
 import { resolveSiteUrl, SITE } from "@/lib/site";
 import "./globals.css";
 
@@ -36,7 +37,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover", // 아이폰 홈 인디케이터 영역(safe-area-inset)을 계산할 수 있게 함
-  themeColor: "#B4466E",
+  themeColor: THEME_COLOR,
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
