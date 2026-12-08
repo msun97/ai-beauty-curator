@@ -57,7 +57,8 @@ public class SecurityConfig {
 				.requestMatchers(HttpMethod.GET, "/api/categories", "/api/brands", "/api/products", "/api/products/*", "/api/products/*/reviews",
 						"/api/products/*/reviews/summary",
 						"/api/ingredients/*", "/api/ingredients/*/products", "/api/search", "/api/search/autocomplete",
-						"/api/skin-profile/options", "/api/trends/products", "/api/trends/ingredients", "/api/trends/criteria")
+						"/api/skin-profile/options", "/api/trends/products", "/api/trends/ingredients", "/api/trends/criteria",
+						"/api/compare")
 					.permitAll()
 				.anyRequest().authenticated())
 			.oauth2ResourceServer(oauth2 -> oauth2
