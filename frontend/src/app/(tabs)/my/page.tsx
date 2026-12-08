@@ -11,6 +11,7 @@ import { loginPath } from "@/lib/auth/nextPath";
 import { SKIN_CONSENT_PATH, type SkinDataConsent } from "@/lib/auth/skinConsent";
 import { EDIT_PATH, INGREDIENTS_PATH, ONBOARDING_PATH } from "@/lib/profile/paths";
 import { getMySkinProfile } from "@/lib/profile/server";
+import { publicSiteHost } from "@/lib/site";
 
 import { ProfileShareCard } from "./ProfileShareCard";
 
@@ -138,7 +139,7 @@ async function SkinProfileMenu() {
         </span>
         <Icon name="chevronRight" size={18} className="shrink-0 text-subtle" />
       </Link>
-      {profile && <ProfileShareCard profile={profile} nickname={user?.nickname ?? null} />}
+      {profile && <ProfileShareCard profile={profile} nickname={user?.nickname ?? null} siteHost={publicSiteHost()} />}
     </>
   );
 }

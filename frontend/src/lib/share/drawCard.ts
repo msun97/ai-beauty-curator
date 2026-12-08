@@ -56,6 +56,7 @@ export async function drawCard(content: ShareCardContent): Promise<Blob> {
     [font(36, 700), content.chips.join("")],
     [logoFont, SITE.name],
     [font(26), FOOTER_NOTE],
+    [font(28, 700), content.link],
   ]);
 
   const canvas = document.createElement("canvas");
@@ -141,9 +142,17 @@ export async function drawCard(content: ShareCardContent): Promise<Blob> {
   ctx.lineTo(PAD + INNER, footerY - 36);
   ctx.stroke();
   drawLogo(ctx, logoFont, PAD, footerY);
+  // 오른쪽: 찾아올 주소(있으면)와 고지
+  const right = (text: string) => PAD + INNER - measure(text);
+  if (content.link) {
+    ctx.font = font(28, 700);
+    ctx.fillStyle = COLOR.ink;
+    const link = wrapText(content.link, INNER - 260, measure, 1)[0] ?? content.link;
+    ctx.fillText(link, right(link), footerY - 6);
+  }
   ctx.font = font(26);
   ctx.fillStyle = COLOR.muted;
-  ctx.fillText(FOOTER_NOTE, PAD + INNER - measure(FOOTER_NOTE), footerY + 12);
+  ctx.fillText(FOOTER_NOTE, right(FOOTER_NOTE), content.link ? footerY + 34 : footerY + 12);
 
   return new Promise((resolve, reject) => {
     canvas.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("이미지를 만들지 못했어요"))), "image/png");

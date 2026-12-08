@@ -43,6 +43,8 @@ describe("compatCardContent", () => {
       reason: "건조 고민에 맞는 성분이 들어 있어요",
       profile,
       items: items("skinType"),
+      productId: 3,
+      siteHost: "pickly.example.com",
     });
     expect(content).toEqual({
       eyebrow: "내 피부 궁합",
@@ -51,7 +53,22 @@ describe("compatCardContent", () => {
       badge: { code: "GOOD", label: "잘 맞아요" },
       body: "건조 고민에 맞는 성분이 들어 있어요",
       chips: ["건성"],
+      link: "pickly.example.com/products/3",
     });
+  });
+
+  it("배포 주소가 없으면 주소를 넣지 않는다", () => {
+    const content = compatCardContent({
+      brandName: "브랜드",
+      productName: "수분 세럼",
+      badge: { code: "GOOD", label: "잘 맞아요" },
+      reason: "이유",
+      profile: null,
+      items: items(),
+      productId: 3,
+      siteHost: null,
+    });
+    expect(content.link).toBeNull();
   });
 });
 
@@ -62,6 +79,11 @@ describe("profileCardContent", () => {
     expect(content.badge).toBeNull();
     expect(content.chips).toEqual(["건성", "건조", "붉은기"]);
     expect(profileCardContent(profile, items(), null).title).toBe("내 피부는요");
+  });
+
+  it("프로필 카드의 주소는 서비스 주소만", () => {
+    expect(profileCardContent(profile, items(), null, "pickly.example.com").link).toBe("pickly.example.com");
+    expect(profileCardContent(profile, items(), null).link).toBeNull();
   });
 });
 
