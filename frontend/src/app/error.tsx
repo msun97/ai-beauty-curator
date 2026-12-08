@@ -2,7 +2,14 @@
 
 import { RouteError, type RouteErrorProps } from "@/components/ui/RouteError";
 
-/** 탭 바 밖의 화면(로그인, 상품 상세 등)에서 난 오류 */
+/**
+ * 그룹별 오류 화면이 받지 못한 오류 (루트 레이아웃 바로 아래). 그룹 레이아웃 밖이라 화면 틀이 없으니
+ * 404 화면처럼 앱 폭으로 가운데 맞춘다.
+ */
 export default function Error(props: RouteErrorProps) {
-  return <RouteError {...props} />;
+  return (
+    <div className="mx-auto flex min-h-dvh w-full max-w-app flex-1 flex-col bg-surface">
+      <RouteError {...props} />
+    </div>
+  );
 }
