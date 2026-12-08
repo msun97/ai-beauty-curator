@@ -1,14 +1,29 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button } from "@/components/ui/Button";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { cardFileName, SKIN_INFO_ITEMS, type ShareCardContent, type SkinInfoItem } from "@/lib/share/cardContent";
+import { cardAltText, cardFileName, SKIN_INFO_ITEMS, type ShareCardContent, type SkinInfoItem } from "@/lib/share/cardContent";
 import { CARD_SIZE, drawCard } from "@/lib/share/drawCard";
+import {
+  DEFAULT_SAVE_SUPPORT,
+  IN_APP_HINT,
+  LONG_PRESS_HINT,
+  saveSupport,
+  type SaveSupport,
+} from "@/lib/share/environment";
 import { downloadImage, shareImage } from "@/lib/share/shareImage";
 import { toast } from "@/lib/toast";
+
+const noop = () => () => {};
+let cachedSupport: SaveSupport | null = null;
+/** 브라우저는 바뀌지 않으니 한 번만 판단한다 (같은 값을 돌려줘야 useSyncExternalStore가 다시 그리지 않는다) */
+function readSaveSupport(): SaveSupport {
+  cachedSupport ??= saveSupport(navigator.userAgent, navigator.maxTouchPoints);
+  return cachedSupport;
+}
 
 type ShareCardSheetProps = {
   open: boolean;
@@ -28,6 +43,7 @@ type ShareCardSheetProps = {
 /**
  * 공유 카드 만들기 (FR-SHR-03·04). 카드에 넣을 피부 정보를 고르면 미리보기를 다시 그리고, 이미지로 저장하거나 공유한다.
  * 카드는 브라우저에서만 그려 서버로 보내지 않는다.
+ * 앱 안 브라우저처럼 내려받기가 안 되는 곳에서는 저장 버튼 대신 미리보기를 길게 눌러 저장하라고 안내한다.
  */
 export function ShareCardSheet({
   open,
@@ -42,6 +58,12 @@ export function ShareCardSheet({
   const [card, setCard] = useState<{ blob: Blob; url: string } | null>(null);
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
+  const support = useSyncExternalStore(noop, readSaveSupport, () => DEFAULT_SAVE_SUPPORT);
+  const canShareFiles = useSyncExternalStore(
+    noop,
+    () => typeof navigator.canShare === "function",
+    () => false,
+  );
   const content = buildContent(items);
   const contentKey = JSON.stringify(content);
 
@@ -79,9 +101,10 @@ export function ShareCardSheet({
     if (!card) return;
     setBusy(true);
     try {
-      const result = await shareImage(card.blob, cardFileName(content.title), content.title);
+      const result = await shareImage(card.blob, cardFileName(content.title), content.title, support.canDownload);
       if (result === "downloaded") toast.success("카드 이미지를 저장했어요.");
-      if (result !== "cancelled") onShared?.();
+      if (result === "unsupported") toast.info(IN_APP_HINT);
+      if (result === "shared" || result === "downloaded") onShared?.();
     } finally {
       setBusy(false);
     }
@@ -100,14 +123,23 @@ export function ShareCardSheet({
       onClose={onClose}
       title={title}
       footer={
-        <div className="flex gap-2">
-          <Button variant="secondary" className="flex-1" onClick={save} disabled={!card}>
-            이미지 저장
-          </Button>
-          <Button className="flex-1" onClick={share} disabled={!card} loading={busy}>
-            공유하기
-          </Button>
-        </div>
+        support.canDownload || canShareFiles ? (
+          <div className="flex gap-2">
+            {support.canDownload && (
+              <Button variant="secondary" className="flex-1" onClick={save} disabled={!card}>
+                이미지 저장
+              </Button>
+            )}
+            <Button className="flex-1" onClick={share} disabled={!card} loading={busy}>
+              공유하기
+            </Button>
+          </div>
+        ) : (
+          // 앱 안 브라우저: 공유도 내려받기도 안 되면 길게 눌러 저장하는 방법만 남는다
+          <p role="note" className="rounded-md bg-surface-muted px-4 py-3 text-sm break-keep text-ink">
+            {IN_APP_HINT}
+          </p>
+        )
       }
     >
       <div
@@ -117,13 +149,19 @@ export function ShareCardSheet({
         {card ? (
           // 브라우저에서 만든 이미지(blob 주소)라 next/image를 쓰지 않는다
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={card.url} alt={`공유 카드 미리보기: ${content.title}`} className="size-full object-contain" />
+          <img src={card.url} alt={cardAltText(content)} className="size-full object-contain" />
         ) : failed ? (
           <p className="px-4 text-center text-sm text-muted">카드를 만들지 못했어요. 다시 열어 주세요.</p>
         ) : (
           <div aria-label="카드를 만드는 중" className="size-full animate-pulse bg-surface-muted motion-reduce:animate-none" />
         )}
       </div>
+
+      {support.longPressHint && (support.canDownload || canShareFiles) && (
+        <p className="mt-2 text-center text-xs text-muted">
+          {support.canDownload ? LONG_PRESS_HINT : IN_APP_HINT}
+        </p>
+      )}
 
       {canPickSkinInfo && (
         <fieldset className="mt-5">

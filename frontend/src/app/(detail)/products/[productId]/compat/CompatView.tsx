@@ -14,6 +14,7 @@ import type { CompatAvoidedIngredient, CompatFactor, CompatResult } from "@/lib/
 import type { ProductDetail } from "@/lib/product/types";
 import type { SkinProfile } from "@/lib/profile/types";
 import { EDIT_PATH, ingredientsPath } from "@/lib/profile/paths";
+import { publicSiteHost } from "@/lib/site";
 
 import { CompatShareCard } from "./CompatShareCard";
 
@@ -37,7 +38,7 @@ export function CompatView({ product, result, nickname, profile }: CompatPageVie
   return (
     <main className="flex w-full min-w-0 flex-1 flex-col px-screen pt-4">
       <CompatHero product={product} result={result} nickname={nickname} />
-      <CompatShareCard product={product} result={result} profile={profile} />
+      <CompatShareCard product={product} result={result} profile={profile} siteHost={publicSiteHost()} />
       {result.avoided.length > 0 && <AvoidedSection avoided={result.avoided} />}
       {result.factors.length > 0 && (
         <FactorSection factors={result.factors} title={scored ? "이렇게 판단했어요" : "참고한 정보"} />

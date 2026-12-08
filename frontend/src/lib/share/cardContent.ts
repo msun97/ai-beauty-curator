@@ -22,6 +22,8 @@ export type ShareCardContent = {
   body: string | null;
   /** 피부 정보 칩 (고른 항목만, 비어 있으면 그리지 않는다) */
   chips: string[];
+  /** 카드 아래에 찍을 주소 (예: "pickly.example.com/products/3"). 배포 주소가 없으면 null */
+  link: string | null;
 };
 
 /** 고른 항목만 칩으로. 순서는 피부 타입 → 민감 여부 → 피부 고민 */
@@ -41,10 +43,22 @@ type CompatCardInput = {
   reason: string;
   profile: SkinProfile | null;
   items: ReadonlySet<SkinInfoItem>;
+  productId: number;
+  /** 서비스 주소 (호스트). 없으면 카드에 주소를 넣지 않는다 */
+  siteHost: string | null;
 };
 
 /** 궁합 결과 공유 카드 (FR-SHR-03): 상품명, 궁합 배지, 이유 한 줄, 고른 피부 정보 */
-export function compatCardContent({ brandName, productName, badge, reason, profile, items }: CompatCardInput): ShareCardContent {
+export function compatCardContent({
+  brandName,
+  productName,
+  badge,
+  reason,
+  profile,
+  items,
+  productId,
+  siteHost,
+}: CompatCardInput): ShareCardContent {
   return {
     eyebrow: "내 피부 궁합",
     subtitle: brandName,
@@ -52,6 +66,7 @@ export function compatCardContent({ brandName, productName, badge, reason, profi
     badge,
     body: reason,
     chips: skinChips(profile, items),
+    link: siteHost ? `${siteHost}/products/${productId}` : null,
   };
 }
 
@@ -60,6 +75,7 @@ export function profileCardContent(
   profile: SkinProfile,
   items: ReadonlySet<SkinInfoItem>,
   nickname: string | null,
+  siteHost: string | null = null,
 ): ShareCardContent {
   return {
     eyebrow: "나의 피부 프로필",
@@ -68,7 +84,21 @@ export function profileCardContent(
     badge: null,
     body: null,
     chips: skinChips(profile, items),
+    link: siteHost,
   };
+}
+
+/** 미리보기 이미지의 대체 텍스트. 화면 읽기 프로그램 사용자도 카드에 무엇이 들어갔는지 알 수 있게 내용을 모두 읽어 준다 */
+export function cardAltText(content: ShareCardContent): string {
+  const parts = [
+    content.eyebrow,
+    [content.subtitle, content.title].filter(Boolean).join(" "),
+    content.badge?.label,
+    content.body,
+    content.chips.length > 0 ? `내 피부: ${content.chips.join(", ")}` : null,
+    content.link,
+  ];
+  return `공유 카드 미리보기. ${parts.filter(Boolean).join(". ")}`;
 }
 
 /** 저장할 파일 이름. 파일 이름에 쓸 수 없는 글자는 뺀다 */
