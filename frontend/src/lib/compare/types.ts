@@ -19,6 +19,14 @@ export type CompareList = {
   maxItems: number;
 };
 
+/**
+ * 비교 목록을 어디에 둘지.
+ * - member: 회원. 계정 목록을 쓴다
+ * - guest: 비회원·로그인 만료. 브라우저 목록을 쓴다
+ * - unavailable: 회원 목록을 불러오지 못함. 브라우저에 잘못 담지 않게 담기를 막는다
+ */
+export type CompareOwner = { kind: "member"; list: CompareList } | { kind: "guest" } | { kind: "unavailable" };
+
 /** ResCompareMergeDTO. notAdded는 없거나 숨긴 상품, 자리가 없어 못 담은 상품 */
 export type CompareMergeResult = { list: CompareList; notAdded: number[] };
 
