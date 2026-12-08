@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Manrope, Noto_Sans_KR } from "next/font/google";
 import { SessionExpiryHandler } from "@/components/auth/SessionExpiryHandler";
 import { Toaster } from "@/components/ui/Toaster";
-import { THEME_COLOR } from "@/lib/pwa";
+import { APP_ICONS, THEME_COLOR } from "@/lib/pwa";
 import { resolveSiteUrl, SITE } from "@/lib/site";
 import "./globals.css";
 
@@ -28,6 +28,9 @@ export const metadata: Metadata = {
   title: { default: `${SITE.name} - ${SITE.tagline}`, template: `%s | ${SITE.name}` },
   description: SITE.description,
   applicationName: SITE.name,
+  // 홈 화면 아이콘과 iOS 전체 화면 실행 (NFR-UX-05). iOS는 manifest만으로는 주소창 없이 열리지 않는다
+  icons: { apple: APP_ICONS.apple },
+  appleWebApp: { capable: true, title: SITE.name, statusBarStyle: "default" },
   openGraph: { siteName: SITE.name, locale: "ko_KR", type: "website" },
   // 메신저·SNS 미리보기를 큰 이미지 카드로 (FR-SHR-02)
   twitter: { card: "summary_large_image" },
