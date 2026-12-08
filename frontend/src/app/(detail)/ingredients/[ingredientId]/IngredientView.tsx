@@ -10,7 +10,7 @@ import { getIngredientProducts } from "@/lib/ingredient/getIngredient";
 import { parseSort } from "@/lib/ingredient/paths";
 import { formatDate, safeExternalUrl } from "@/lib/product/display";
 import type { IngredientDetail } from "@/lib/ingredient/types";
-import { loadMyPreferences } from "@/lib/search/preferences.server";
+import { loadPreferenceState } from "@/lib/search/preferences.server";
 import type { Page, ProductCard, ProductSort } from "@/lib/search/types";
 
 import { AliasList } from "./AliasList";
@@ -101,7 +101,7 @@ async function MyPreference({ ingredient }: { ingredient: IngredientDetail }) {
     <PreferenceActions
       ingredientId={ingredient.id}
       name={ingredient.standardName}
-      preferences={await loadMyPreferences()}
+      state={await loadPreferenceState()}
     />
   );
 }

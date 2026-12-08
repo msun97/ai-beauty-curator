@@ -16,8 +16,10 @@ import { toast } from "@/lib/toast";
 type IngredientResultsProps = {
   query: string;
   ingredients: SearchIngredient[];
-  /** 내 선호·기피 성분. 비회원이면 null */
+  /** 내 선호·기피 성분. 비회원이거나 불러오지 못했으면 null */
   preferences: IngredientPreferences | null;
+  /** 회원이면 true (불러오지 못했어도). false면 ⋯ 메뉴의 추가가 로그인 화면으로 보낸다 */
+  signedIn: boolean;
 };
 
 /**
@@ -27,7 +29,7 @@ type IngredientResultsProps = {
  * - ⋯ 메뉴에서 선호·기피에 추가. 비회원은 로그인 화면으로 보낸다. 서버 오류(반대쪽 목록에 있음, 개수 초과,
  *   피부 정보 동의 철회)는 문구 그대로 알린다. 빼기는 선호·기피 성분 관리 화면(5주차)에서 한다.
  */
-export function IngredientResults({ query, ingredients, preferences: initial }: IngredientResultsProps) {
+export function IngredientResults({ query, ingredients, preferences: initial, signedIn }: IngredientResultsProps) {
   const [preferences, setPreferences] = useState(initial);
   const [saving, setSaving] = useState<number | null>(null);
 
@@ -70,7 +72,7 @@ export function IngredientResults({ query, ingredients, preferences: initial }: 
             key={ingredient.id}
             ingredient={ingredient}
             preference={preferenceOf(preferences, ingredient.id)}
-            signedIn={preferences !== null}
+            signedIn={signedIn}
             saving={saving === ingredient.id}
             onAdd={(type) => add(ingredient, type)}
           />

@@ -3,7 +3,7 @@ import { Icon } from "@/components/ui/Icon";
 import { TraceId } from "@/components/ui/TraceId";
 import { describeError } from "@/lib/api/errors";
 import { loadBadgeState } from "@/lib/compat/badges.server";
-import { loadMyPreferences } from "@/lib/search/preferences.server";
+import { loadPreferenceState } from "@/lib/search/preferences.server";
 import { getTrendCriteria, getTrendIngredients, getTrendProducts } from "@/lib/trend/getTrend";
 import { trendPagePath } from "@/lib/trend/paths";
 import type { TrendCriteria, TrendIngredient, TrendPage, TrendProduct, TrendTab } from "@/lib/trend/types";
@@ -78,11 +78,15 @@ export async function TrendBody({ tab }: { tab: TrendTab }) {
     );
   }
 
-  const preferences = await loadMyPreferences();
+  const preferenceState = await loadPreferenceState();
   return (
     <>
       {notice}
-      <IngredientTrend initial={loaded.page} preferences={preferences} />
+      <IngredientTrend
+        initial={loaded.page}
+        preferences={preferenceState.kind === "member" ? preferenceState.preferences : null}
+        showLoginPrompt={preferenceState.kind === "guest"}
+      />
     </>
   );
 }

@@ -9,30 +9,31 @@ import { loginPath } from "@/lib/auth/nextPath";
 import { ingredientsPath } from "@/lib/profile/paths";
 import { PREFERENCE_LABEL, preferenceAddedMessage, preferenceOf } from "@/lib/search/preferences";
 import { searchApi } from "@/lib/search/searchApi";
-import type { IngredientPreferences, PreferenceType } from "@/lib/search/types";
+import type { PreferenceState, PreferenceType } from "@/lib/search/types";
 import { toast } from "@/lib/toast";
 
 type PreferenceActionsProps = {
   ingredientId: number;
   name: string;
-  /** 내 선호·기피 성분. 비회원이면 null */
-  preferences: IngredientPreferences | null;
+  /** 내 선호·기피 성분을 불러온 결과 (서버에서) */
+  state: PreferenceState;
 };
 
 /**
  * 내 선호·기피 상태와 추가 버튼 (FR-PRF-02, 03). 검색 성분 탭의 ⋯ 메뉴와 같은 동작이다.
  * - 이미 등록된 목록의 버튼은 "등록됨"으로 비활성화한다. 빼기·옮기기는 선호·기피 성분 관리 화면에서 한다.
  * - 비회원은 로그인 화면으로 보내고, 로그인 후 이 화면으로 돌아온다.
+ * - 회원인데 목록을 불러오지 못했으면 그렇다고 알리고, 추가는 그대로 할 수 있게 둔다 (로그인으로 보내면 맴돈다).
  * - 서버 오류(반대쪽 목록에 있음, 개수 초과, 피부 정보 동의 철회)는 문구 그대로 알린다.
  */
-export function PreferenceActions({ ingredientId, name, preferences: initial }: PreferenceActionsProps) {
+export function PreferenceActions({ ingredientId, name, state }: PreferenceActionsProps) {
   const router = useRouter();
-  const [preferences, setPreferences] = useState(initial);
+  const [preferences, setPreferences] = useState(state.kind === "member" ? state.preferences : null);
   const [saving, setSaving] = useState<PreferenceType | null>(null);
   const current = preferenceOf(preferences, ingredientId);
 
   async function add(type: PreferenceType) {
-    if (!preferences) {
+    if (state.kind === "guest") {
       toast.info("선호·기피 성분은 로그인하면 등록할 수 있어요.");
       router.push(loginPath(`${window.location.pathname}${window.location.search}`));
       return;
@@ -82,7 +83,12 @@ export function PreferenceActions({ ingredientId, name, preferences: initial }: 
           </Button>
         ))}
       </div>
-      {preferences && (
+      {state.kind === "unavailable" && !preferences && (
+        <p role="note" className="mt-2 text-sm text-muted">
+          내 성분 설정을 불러오지 못해 등록 여부를 표시하지 못했어요.
+        </p>
+      )}
+      {state.kind !== "guest" && (
         <Link
           href={ingredientsPath(current === "PREFERRED" ? "preferred" : "avoided")}
           className="mt-2 inline-flex min-h-11 items-center text-sm text-muted underline underline-offset-2 hover:text-ink focus-visible:outline-2 focus-visible:outline-brand"

@@ -75,3 +75,15 @@ type PreferenceGroup = {
   limit: number;
   items: { ingredientId: number; standardName: string; createdAt: string }[];
 };
+
+/**
+ * 내 선호·기피 성분을 불러온 결과.
+ * - member: 회원. preferences로 강조하고 추가 버튼을 쓴다
+ * - guest: 비회원·로그인 만료(401). 로그인 안내를 띄운다
+ * - unavailable: 회원일 수 있지만 불러오지 못함(5xx·연결 실패). 로그인 안내를 띄우지 않는다
+ *   (로그인한 사람에게 "로그인하세요"를 띄우면, 누르는 순간 로그인 화면이 다시 원래 화면으로 돌려보내 맴돈다)
+ */
+export type PreferenceState =
+  | { kind: "member"; preferences: IngredientPreferences }
+  | { kind: "guest" }
+  | { kind: "unavailable" };

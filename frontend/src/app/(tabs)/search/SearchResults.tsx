@@ -7,9 +7,9 @@ import { ApiError, describeError } from "@/lib/api/errors";
 import { serverApi } from "@/lib/api/server";
 import type { BadgeState } from "@/lib/compat/badgeState";
 import { loadBadgeState } from "@/lib/compat/badges.server";
-import { loadMyPreferences } from "@/lib/search/preferences.server";
+import { loadPreferenceState } from "@/lib/search/preferences.server";
 import { searchApiPath, searchPagePath, type SearchParams, type SearchTab } from "@/lib/search/params";
-import type { Category, IngredientPreferences, SearchResult } from "@/lib/search/types";
+import type { Category, PreferenceState, SearchResult } from "@/lib/search/types";
 
 import { IngredientResults } from "./IngredientResults";
 import { ProductResults } from "./ProductResults";
@@ -57,12 +57,12 @@ async function load(params: SearchParams): Promise<Loaded> {
 export async function SearchResults({ params }: { params: SearchParams }) {
   let loaded: Loaded;
   let categories: Category[] = [];
-  let preferences: IngredientPreferences | null = null;
+  let preferenceState: PreferenceState = { kind: "guest" };
   try {
-    [loaded, categories, preferences] = await Promise.all([
+    [loaded, categories, preferenceState] = await Promise.all([
       load(params),
       params.tab === "products" ? loadCategories() : [],
-      params.tab === "ingredients" ? loadMyPreferences() : null,
+      params.tab === "ingredients" ? loadPreferenceState() : ({ kind: "guest" } as const),
     ]);
   } catch (e) {
     // 화면 전체용 ErrorState(<main>, h1)는 이 화면 안에 넣을 수 없어 검색 결과 자리에 맞는 안내를 둔다
@@ -108,7 +108,8 @@ export async function SearchResults({ params }: { params: SearchParams }) {
           key={result.query}
           query={result.query}
           ingredients={result.ingredients}
-          preferences={preferences}
+          preferences={preferenceState.kind === "member" ? preferenceState.preferences : null}
+          signedIn={preferenceState.kind !== "guest"}
         />
       )}
     </>
