@@ -58,7 +58,7 @@ export function AvoidedIngredientStep({ draft, updateDraft, options }: StepProps
         추가한 성분 <span className="font-normal">({draft.avoided.length} / {max})</span>
       </h2>
       {draft.avoided.length === 0 ? (
-        <p className="mt-2 text-sm text-subtle">아직 추가한 성분이 없어요.</p>
+        <p className="mt-2 text-sm text-muted">아직 추가한 성분이 없어요.</p>
       ) : (
         <ul className="mt-2 flex flex-wrap gap-2">
           {draft.avoided.map((item) => (

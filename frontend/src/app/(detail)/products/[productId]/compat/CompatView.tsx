@@ -138,15 +138,20 @@ const LEVEL_TONE = {
   good: "bg-badge-good-bg text-badge-good",
   mid: "bg-badge-check-bg text-badge-check",
   low: "bg-surface-muted text-muted",
-  off: "bg-surface-muted text-subtle",
+  // 반영하지 않은 항목도 이유를 읽어야 하므로 흐리게 하지 않고 회색 꼬리표·아이콘으로만 구분한다 (대비 4.5:1)
+  off: "border border-dashed border-line-strong bg-surface text-muted",
 } as const;
 
 function FactorItem({ factor, share }: { factor: CompatFactor; share: number | undefined }) {
   const meta = FACTOR_META[factor.factor];
   const level = factorLevel(factor);
   return (
-    <li className={`flex gap-3 px-4 py-4 ${level === "off" ? "opacity-70" : ""}`}>
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand-light text-brand">
+    <li className="flex gap-3 px-4 py-4">
+      <span
+        className={`flex size-10 shrink-0 items-center justify-center rounded-full ${
+          level === "off" ? "bg-surface-muted text-muted" : "bg-brand-light text-brand"
+        }`}
+      >
         <Icon name={meta?.icon ?? "info"} size={20} />
       </span>
       <div className="min-w-0 flex-1">
