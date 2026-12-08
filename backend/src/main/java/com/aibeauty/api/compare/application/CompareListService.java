@@ -19,6 +19,8 @@ import com.aibeauty.api.global.error.BusinessException;
 import com.aibeauty.api.global.error.CommonErrorCode;
 import com.aibeauty.api.product.application.ProductCard;
 import com.aibeauty.api.product.application.ProductCardQuery;
+import com.aibeauty.api.trend.action.ProductActionRecorder;
+import com.aibeauty.api.trend.action.ProductActionRecorder.ActionType;
 import com.aibeauty.api.user.domain.UserRepository;
 
 /**
@@ -28,6 +30,7 @@ import com.aibeauty.api.user.domain.UserRepository;
  * - 이미 담긴 상품을 다시 담으면 그대로 둔다 (담은 시각도 그대로).
  * - 담은 뒤 숨겨진 상품은 목록에서 빠지고, 다음에 담을 때 지워 자리를 비운다.
  * - 카테고리가 달라도 담는다. 목록의 mixedCategory로 화면이 안내 문구를 띄운다.
+ * - 새로 담으면(옮기기 포함) 트렌드용 행동(COMPARE)을 남긴다. 빼기는 남기지 않는다.
  */
 @Service
 public class CompareListService {
@@ -37,13 +40,15 @@ public class CompareListService {
 	private final NamedParameterJdbcTemplate jdbc;
 	private final UserRepository userRepository;
 	private final ProductCardQuery productCardQuery;
+	private final ProductActionRecorder actionRecorder;
 	private final Clock clock;
 
 	public CompareListService(NamedParameterJdbcTemplate jdbc, UserRepository userRepository,
-			ProductCardQuery productCardQuery, Clock clock) {
+			ProductCardQuery productCardQuery, ProductActionRecorder actionRecorder, Clock clock) {
 		this.jdbc = jdbc;
 		this.userRepository = userRepository;
 		this.productCardQuery = productCardQuery;
+		this.actionRecorder = actionRecorder;
 		this.clock = clock;
 	}
 
@@ -156,6 +161,7 @@ public class CompareListService {
 				new MapSqlParameterSource().addValue("userId", userId)
 					.addValue("productId", productId)
 					.addValue("now", Timestamp.from(addedAt)));
+		actionRecorder.record(userId, productId, ActionType.COMPARE);
 	}
 
 	private record Row(long productId, Instant addedAt) {
