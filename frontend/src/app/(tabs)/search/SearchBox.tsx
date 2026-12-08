@@ -172,7 +172,7 @@ export function SearchBox({ initialQuery, tab }: { initialQuery: string; tab: Se
           onKeyDown={onKeyDown}
           onFocus={() => options.length > 0 && query.trim() && setOpen(true)}
           onBlur={() => setOpen(false)}
-          className="h-full min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
+          className="h-full min-w-0 flex-1 bg-transparent text-input text-ink outline-none placeholder:text-muted [&::-webkit-search-cancel-button]:hidden"
         />
         {query && (
           <button

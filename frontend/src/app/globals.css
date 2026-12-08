@@ -58,6 +58,9 @@
   --text-sm--line-height: 1.5;
   --text-base: 15px;
   --text-base--line-height: 1.6;
+  /* 입력란 글자: iOS Safari는 16px보다 작은 입력란을 누르면 화면을 확대한다 */
+  --text-input: 16px;
+  --text-input--line-height: 1.5;
   --text-lg: 17px;
   --text-lg--line-height: 1.5;
   --text-xl: 20px;

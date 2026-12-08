@@ -45,7 +45,7 @@ export function TextField({
           id={id}
           aria-invalid={error ? true : undefined}
           aria-describedby={describedBy}
-          className={`h-12 w-full rounded-md border bg-surface px-4 text-base text-ink transition-colors placeholder:text-muted focus:ring-2 focus:outline-none disabled:bg-surface-muted disabled:text-muted ${
+          className={`h-12 w-full rounded-md border bg-surface px-4 text-input text-ink transition-colors placeholder:text-muted focus:ring-2 focus:outline-none disabled:bg-surface-muted disabled:text-muted ${
             trailing ? "pr-12" : ""
           } ${error ? "border-danger focus:ring-danger/25" : "border-line-strong focus:border-brand focus:ring-brand/20"}`}
           {...inputProps}
