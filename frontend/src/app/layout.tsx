@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Manrope, Noto_Sans_KR } from "next/font/google";
+import { Manrope } from "next/font/google";
 import { SessionExpiryHandler } from "@/components/auth/SessionExpiryHandler";
 import { OfflineBanner } from "@/components/pwa/OfflineBanner";
 import { ServiceWorkerRegister } from "@/components/pwa/ServiceWorkerRegister";
@@ -8,14 +8,10 @@ import { APP_ICONS, THEME_COLOR } from "@/lib/pwa";
 import { resolveSiteUrl, SITE } from "@/lib/site";
 import "./globals.css";
 
-/* next/font: 빌드 시 글꼴을 내려받아 같은 도메인에서 제공 (외부 요청 없음, 레이아웃 흔들림 방지) */
-const notoSansKr = Noto_Sans_KR({
-  subsets: ["latin"],
-  weight: ["400", "500", "700"],
-  variable: "--font-noto-sans-kr",
-  display: "swap",
-});
-
+/*
+ * next/font: 빌드 시 글꼴을 내려받아 같은 도메인에서 제공 (외부 요청 없음, 레이아웃 흔들림 방지).
+ * 한글은 웹 글꼴 없이 기기 글꼴을 쓴다 (globals.css --font-sans, NFR-PERF-03).
+ */
 const manrope = Manrope({
   subsets: ["latin"],
   weight: ["600", "700", "800"],
@@ -47,7 +43,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="ko" className={`${notoSansKr.variable} ${manrope.variable} h-full antialiased`}>
+    <html lang="ko" className={`${manrope.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         {children}
         <Toaster />
