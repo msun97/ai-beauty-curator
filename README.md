@@ -79,7 +79,7 @@ cd frontend && npm run lint && npm test && npm run build
 
 | 변수 | 위치 | 설명 | 기본값 (로컬) |
 |---|---|---|---|
-| `DB_URL` | backend | JDBC 연결 주소 | `jdbc:postgresql://localhost:5433/aibeauty` |
+| `DB_URL` | backend | JDBC 연결 주소. 운영 Neon은 풀러(`-pooler`) 없는 직접 연결 주소 (앱이 연결마다 `SET jit = off`를 하므로) | `jdbc:postgresql://localhost:5433/aibeauty` |
 | `DB_USERNAME` / `DB_PASSWORD` | backend | DB 계정 | `aibeauty` / `aibeauty` |
 | `PORT` | backend | 서버 포트 | `8090` |
 | `CORS_ALLOWED_ORIGINS` | backend | 허용할 프론트엔드 주소 (쉼표 구분) | `http://localhost:3100` |
