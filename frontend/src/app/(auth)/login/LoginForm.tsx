@@ -33,6 +33,8 @@ function validate(email: string, password: string): FieldErrors<Field> {
  * - 실패 원인을 특정하지 않는 문구를 그대로 보여준다(INVALID_CREDENTIALS).
  * - 5회 연속 실패로 잠기면(LOGIN_LOCKED) 잠금 안내와 비밀번호 재설정 버튼을 보여준다.
  * - 성공하면 비회원 때 담은 비교 목록을 계정으로 옮기고(FR-CMP-01), ?next=로 받은 원래 화면으로, 없거나 안전하지 않으면 홈으로 간다.
+ * - form에 method="post"를 둔다. 화면이 준비(hydration)되기 전에 제출되면 브라우저 기본 GET 제출로
+ *   이메일·비밀번호가 주소창 쿼리에 남기 때문이다. 비밀값을 받는 다른 폼도 같다.
  */
 export function LoginForm() {
   const router = useRouter();
@@ -82,7 +84,7 @@ export function LoginForm() {
   const locked = errors.form?.code === "LOGIN_LOCKED";
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+    <form method="post" onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       {errors.form &&
         (locked ? (
           <LockedAlert message={errors.form.message} traceId={errors.form.traceId} />

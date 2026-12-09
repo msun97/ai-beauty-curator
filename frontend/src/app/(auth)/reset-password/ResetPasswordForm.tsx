@@ -97,7 +97,7 @@ export function ResetPasswordForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+    <form method="post" onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
       {errors.form && <FormAlert message={errors.form.message} traceId={errors.form.traceId} />}
       <PasswordField
         ref={(el) => {

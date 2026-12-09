@@ -166,7 +166,7 @@ function EmailStep({
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+    <form method="post" onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
       <StepHeader current={1} title="이메일을 입력해 주세요" description="입력한 이메일로 인증 코드를 보내드려요." />
       {errors.form ? (
         <FormAlert message={errors.form.message} traceId={errors.form.traceId} />
@@ -265,7 +265,7 @@ function CodeStep({
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+    <form method="post" onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
       <StepHeader current={2} title="인증 코드를 입력해 주세요" />
       {/* 가입 여부와 관계없이 항상 같은 안내 */}
       <div role="status" className="flex gap-2 rounded-md bg-brand-tint px-4 py-3 text-sm text-ink">
@@ -423,7 +423,7 @@ function DetailsStep({
   const nicknameLength = values.nickname.length;
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
+    <form method="post" onSubmit={handleSubmit} noValidate className="flex flex-col gap-5">
       <StepHeader current={3} title="가입 정보를 입력해 주세요" />
       {errors.form && <FormAlert message={errors.form.message} traceId={errors.form.traceId} />}
 
