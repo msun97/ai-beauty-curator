@@ -93,7 +93,8 @@ cd frontend && npm run lint && npm test && npm run build
 | `MAIL_PROVIDER` | backend | 메일 발송 방식 (`log`: 링크·인증 코드를 로그로 출력(로컬 전용), `smtp`: 실제 발송) | local 프로필은 `log` |
 | `MAIL_USERNAME` / `MAIL_PASSWORD` | backend | SMTP 계정 (`smtp`일 때 필수). Gmail은 계정 주소와 **앱 비밀번호**(2단계 인증 필요) | 없음 |
 | `MAIL_HOST` / `MAIL_PORT` | backend | SMTP 서버 | `smtp.gmail.com` / `587` |
-| `RATE_LIMIT_TRUSTED_PROXIES` | backend | 요청 횟수 제한에서 IP를 고를 때 믿을 앞단 프록시 수. **배포 구조에 맞게 꼭 설정** (0이면 모든 사용자가 프록시 IP 하나로 묶여 함께 제한됨) | `0` |
+| `RATE_LIMIT_RELAY_SECRET` | backend, frontend | 요청 횟수 제한용 중계 비밀값 (32자 이상, **백엔드와 프론트에 같은 값**). 프론트 서버가 로그인·가입 요청에 사용자 IP와 이 값을 붙여 넘기고, 백엔드는 값이 맞을 때만 그 IP로 횟수를 셈. 비우면 끔 (운영에서 비우면 모든 사용자가 Vercel 서버 IP로 묶여 함께 제한됨) | 없음 |
+| `RATE_LIMIT_TRUSTED_PROXIES` | backend | 프론트를 거치지 않은 요청(백엔드 주소 직접 호출)에서 IP를 고를 때 믿을 앞단 프록시 수. Render는 `1` (앞단이 받은 상대의 주소를 `X-Forwarded-For` 끝에 붙임). 크게 잡으면 꾸민 헤더로 제한을 피해 갈 수 있음 | `0` |
 | `RATE_LIMIT_ENABLED` | backend | 요청 횟수 제한 켜기/끄기 (장애 시 비상용) | `true` |
 | `NAVER_CLIENT_ID` / `NAVER_CLIENT_SECRET` | backend | 네이버 데이터랩 검색어 트렌드 API 키 (주 1회 외부 관심도 수집). 비우면 수집을 건너뜀 | 없음 |
 | `AI_PROVIDER` | backend | 리뷰 분석 AI 호출 (`claude`: 실제 호출, `disabled`: 호출 안 함). 꺼져 있어도 다른 기능은 정상 동작 | `disabled` |
