@@ -79,8 +79,8 @@ cd frontend && npm run lint && npm test && npm run build
 
 | 변수 | 위치 | 설명 | 기본값 (로컬) |
 |---|---|---|---|
-| `DB_URL` | backend | JDBC 연결 주소 | `jdbc:postgresql://localhost:5433/aibeauty` |
-| `DB_USERNAME` / `DB_PASSWORD` | backend | DB 계정 | `aibeauty` / `aibeauty` |
+| `DB_URL` | backend | JDBC 연결 주소 (운영 필수) | local 프로필은 `jdbc:postgresql://localhost:5433/aibeauty` |
+| `DB_USERNAME` / `DB_PASSWORD` | backend | DB 계정 (운영 필수) | local 프로필은 `aibeauty` / `aibeauty` |
 | `PORT` | backend | 서버 포트 | `8090` |
 | `CORS_ALLOWED_ORIGINS` | backend | 허용할 프론트엔드 주소 (쉼표 구분) | `http://localhost:3100` |
 | `SPRING_PROFILES_ACTIVE` | backend | 실행 프로필 | `local` |

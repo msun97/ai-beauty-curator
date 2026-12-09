@@ -8,9 +8,10 @@ spring:
       - optional:file:./.env.local[.properties]
       - optional:file:./backend/.env.local[.properties]
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5433/aibeauty}
-    username: ${DB_USERNAME:aibeauty}
-    password: ${DB_PASSWORD:aibeauty}
+    # 운영은 환경 변수로만 주입. 기본값을 두지 않아 빠뜨리면 약한 로컬 비밀번호로 붙지 않고 기동이 실패한다 (로컬 기본값은 application-local.yml)
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
   jpa:
     open-in-view: false
     hibernate:

@@ -10,7 +10,7 @@ services:
       POSTGRES_PASSWORD: aibeauty
       TZ: Asia/Seoul
     ports:
-      - "5433:5432"   # 로컬에 설치된 PostgreSQL(5432)과 겹치지 않도록 5433 사용
+      - "127.0.0.1:5433:5432"   # 로컬에 설치된 PostgreSQL(5432)과 겹치지 않도록 5433 사용. 같은 네트워크의 다른 기기에서 접속하지 못하게 이 PC에만 연다
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
