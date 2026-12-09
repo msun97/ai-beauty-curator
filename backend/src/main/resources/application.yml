@@ -11,6 +11,11 @@ spring:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/aibeauty}
     username: ${DB_USERNAME:aibeauty}
     password: ${DB_PASSWORD:aibeauty}
+    hikari:
+      # PostgreSQL JIT 끄기 (NFR-PERF-01). 흔한 두 글자 자동완성은 추정 비용이 커서 JIT가 켜지는데,
+      # 실행은 50~70ms인 쿼리에 컴파일만 700~900ms가 들어 p95가 500ms를 넘었다. 짧은 조회 위주라 JIT 이득이 없다.
+      # 세션 설정이라 앱이 직접 연결해야 한다: 운영 Neon도 풀러(-pooler) 없는 직접 연결 주소를 DB_URL로 쓴다
+      connection-init-sql: SET jit = off
   jpa:
     open-in-view: false
     hibernate:
