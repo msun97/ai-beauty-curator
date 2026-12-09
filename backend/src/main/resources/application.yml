@@ -1,10 +1,17 @@
 spring:
   application:
     name: api
+  config:
+    # 로컬 비밀값(API 키 등). .gitignore 대상이고, 파일이 없으면 무시한다.
+    # backend 폴더에서 실행할 때와 프로젝트 루트에서 실행할 때를 모두 지원한다
+    import:
+      - optional:file:./.env.local[.properties]
+      - optional:file:./backend/.env.local[.properties]
   datasource:
-    url: ${DB_URL:jdbc:postgresql://localhost:5433/aibeauty}
-    username: ${DB_USERNAME:aibeauty}
-    password: ${DB_PASSWORD:aibeauty}
+    # 운영은 환경 변수로만 주입. 기본값을 두지 않아 빠뜨리면 약한 로컬 비밀번호로 붙지 않고 기동이 실패한다 (로컬 기본값은 application-local.yml)
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
   jpa:
     open-in-view: false
     hibernate:
@@ -12,12 +19,35 @@ spring:
     properties:
       hibernate:
         format_sql: true
+  servlet:
+    multipart:
+      max-file-size: 5MB      # 리뷰 파일 일괄 등록 (FR-ADM-05). 한 번에 최대 1만 행(ReviewFileParser.MAX_ROWS)
+      max-request-size: 6MB
   flyway:
     enabled: true
     locations: classpath:db/migration
+  # 메일 SMTP 서버 (app.mail.provider=smtp일 때만 사용, FIX-008)
+  # Gmail: 2단계 인증을 켠 계정의 "앱 비밀번호"를 MAIL_PASSWORD로 넣는다
+  mail:
+    host: ${MAIL_HOST:smtp.gmail.com}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
+      mail.smtp.connectiontimeout: 5000
+      mail.smtp.timeout: 5000
+      mail.smtp.writetimeout: 5000
 
 server:
   port: ${PORT:8090}
+
+logging:
+  pattern:
+    # 모든 로그 줄에 요청 추적 ID를 남긴다 (NFR-REL-04, TraceIdFilter)
+    correlation: "[%X{traceId:-}] "
 
 management:
   endpoints:
@@ -27,7 +57,96 @@ management:
   endpoint:
     health:
       show-details: ${HEALTH_SHOW_DETAILS:never}
+  health:
+    mail:
+      enabled: false   # 헬스 체크마다 SMTP에 접속하지 않게 한다 (메일 서버 문제로 서버가 DOWN 처리되지 않도록)
 
 app:
   cors:
     allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3100}
+  auth:
+    jwt:
+      secret: ${JWT_SECRET:}            # 32바이트 이상 필수. 운영은 환경 변수로만 주입
+      issuer: aibeauty-api
+      access-token-ttl: 15m
+      refresh-token-ttl: 14d
+      refresh-reuse-grace: 10s          # 방금 사용된 Refresh Token이 다시 와도 동시 요청으로 봐줄 시간 (0s = 바로 탈취로 판단)
+    cookie:
+      secure: ${AUTH_COOKIE_SECURE:true}
+    login:
+      max-failures: 5
+      lock-duration: 10m
+      email-key-secret: ${LOGIN_EMAIL_KEY_SECRET:}  # 32바이트 이상 필수. 로그인 실패 기록의 이메일 HMAC 키 (FIX-006). 운영은 환경 변수로만 주입
+      cleanup-cron: "0 0 * * * *"       # 하루 지난 로그인 실패 기록 정리 (매시 정각, "-"이면 끔)
+    email-verification:                 # 가입 이메일 인증 코드 (FIX-008)
+      code-ttl: 10m                     # 코드 유효 시간
+      token-ttl: 30m                    # 코드 확인 후 가입까지 허용 시간
+      max-failures: 5                   # 코드 입력 실패 허용 횟수 (넘으면 새 코드 필요)
+      resend-interval: 60s              # 재발송 최소 간격 (프론트 RESEND_COOLDOWN_SECONDS와 같게)
+    password-reset:
+      token-ttl: 30m
+      link-base-url: ${FRONTEND_BASE_URL:http://localhost:3100}/reset-password
+    terms-version: "2026-11"
+    oauth:                              # 소셜 로그인 (FIX-010, ADR-005)
+      frontend-base-url: ${FRONTEND_BASE_URL:http://localhost:3100}  # 콜백 처리 후 돌아갈 프론트 주소
+      state-ttl: 10m                    # 구글로 보낸 뒤 돌아올 때까지 허용 시간
+      signup-ticket-ttl: 10m            # 첫 로그인 후 약관 동의까지 허용 시간
+      reauth-ttl: 5m                    # 소셜 전용 계정의 탈퇴 전 재인증 후 탈퇴까지 허용 시간
+      google:
+        client-id: ${GOOGLE_CLIENT_ID:}         # 비우면 구글 로그인을 끈다
+        client-secret: ${GOOGLE_CLIENT_SECRET:} # 운영은 환경 변수로만 주입
+        # Google Cloud Console에 등록한 승인된 리디렉션 URI (프론트 도메인 → Next.js rewrites로 백엔드 전달)
+        redirect-uri: ${GOOGLE_REDIRECT_URI:${FRONTEND_BASE_URL:http://localhost:3100}/api/auth/oauth/google/callback}
+  rate-limit:                         # 요청 횟수 제한 (FIX-009). 고정 시간 구간
+    enabled: ${RATE_LIMIT_ENABLED:true}
+    trusted-proxies: ${RATE_LIMIT_TRUSTED_PROXIES:0}  # 앞단 프록시 수. 배포 구조에 맞춰 설정 (로컬 0)
+    rules:
+      login-ip:   { limit: 10, window: 1m }   # 로그인
+      auth-ip:    { limit: 10, window: 1m }   # 가입, 인증 코드 확인, 비밀번호 재설정 완료
+      mail-ip:    { limit: 5,  window: 1m }   # 인증 코드·재설정 메일 요청 (IP)
+      mail-email: { limit: 5,  window: 1h }   # 인증 코드·재설정 메일 요청 (받는 이메일)
+      withdrawal-user: { limit: 5, window: 15m }  # 회원 탈퇴 비밀번호 확인 (사용자)
+  mail:
+    provider: ${MAIL_PROVIDER:}         # log(로컬) | smtp(실제 발송). 비우면 기동 실패 (메일 없이 배포 방지)
+    from: ${MAIL_FROM:${MAIL_USERNAME:}} # Gmail SMTP는 로그인한 계정 주소와 같아야 함
+    from-name: pickly
+    async: true                         # 커밋 후 메일 전용 스레드에서 발송 (FIX-015). 테스트 프로필만 false
+  ai:                                   # 리뷰 분석 AI 호출 (FR-REV-02~07, NFR-AI-04). 사용자 요청 중에는 호출하지 않는다
+    async: true                         # 분석은 전용 스레드 1개(aiExecutor)에서 돈다. false면 부른 스레드에서 바로 실행 (테스트)
+    provider: ${AI_PROVIDER:disabled}   # claude(실제 호출) | gemini(로컬 무료 등급 검수용. 무료 등급은 입력이 구글 제품 개선에 쓰여 운영 금지) | disabled(호출 안 함). 꺼져 있어도 다른 기능은 정상 동작
+    api-key: ${ANTHROPIC_API_KEY:}      # 운영은 환경 변수로만 주입. 로컬은 backend/.env.local
+    gemini-api-key: ${GEMINI_API_KEY:}  # provider=gemini일 때만. 로컬 backend/.env.local
+    model: ${AI_MODEL:claude-opus-5-5}  # gemini면 AI_MODEL=gemini-3.6-flash 처럼 provider에 맞게 바꾼다
+    effort: low                         # 분류·요약이라 낮게 시작
+    timeout: 120s
+    max-tokens: 16000
+    max-attempts: 3                     # 첫 시도 + 재시도 2회 (FR-REV-05)
+    retry-delays: 2s, 8s                # 429·5xx·시간 초과 뒤 다시 보내기 전 대기. Retry-After가 더 길면 그 값 (최대 60초)
+    monthly-budget-usd: ${AI_MONTHLY_BUDGET_USD:20}
+    prices:                             # 100만 토큰당 USD. 거절 시 다른 모델이 답할 수 있어 함께 적는다
+      "[claude-opus-5-5]": { input: 4.00, output: 20.00 }
+      "[claude-opus-5]":   { input: 5.00, output: 25.00 }
+      "[claude-opus-4-8]": { input: 5.00, output: 25.00 }
+      "[gemini-3.6-flash]":      { input: 0, output: 0 }   # 무료 등급 (유료 등급 단가는 다르다)
+      "[gemini-3.5-flash-lite]": { input: 0, output: 0 }
+    analysis:                           # 리뷰 분석 실행 (ReviewAnalysisRunner)
+      cron: "0 30 * * * *"              # 매시 30분 (Asia/Seoul). "-"이면 끔. 실행 중이면 그 주기는 건너뜀
+      max-batches-per-run: 50           # 한 번 실행에 처리할 최대 묶음 수 (묶음당 리뷰 20건). 남은 리뷰는 다음 실행에서
+      run-after-import: true            # 리뷰 파일을 등록하면 커밋 뒤 바로 실행 요청 (실행 중이면 건너뜀)
+  trend:
+    actions:
+      cleanup-cron: "0 40 3 * * *"      # 1년 지난 행동 기록(product_actions) 삭제 (매일 03:40 Asia/Seoul, "-"이면 끔)
+    collection:                         # 외부 관심도 수집: 네이버 데이터랩 검색어 트렌드 (FR-TRD-06, docs/trend.md)
+      client-id: ${NAVER_CLIENT_ID:}      # 비우면 수집을 건너뛴다 (경고 로그만)
+      client-secret: ${NAVER_CLIENT_SECRET:}
+      cron: "0 0 4 * * MON"             # 매주 월요일 04:00 (Asia/Seoul). "-"이면 끔
+      weeks: 8                          # 지난 일요일까지 꽉 찬 8주
+      groups-per-request: 5             # 기준 키워드 1 + 대상 4 (API 최대 5)
+      keywords-per-group: 5
+      max-attempts: 3
+      retry-backoff: 2s
+  import:
+    mfds-ingredients:                   # 식약처 화장품 원료성분정보 (import 프로필에서만 사용)
+      api-key: ${MFDS_API_KEY:}
+      page-size: 500
+      request-interval: 300ms

@@ -1,0 +1,38 @@
+# 테스트용 설정 (@ActiveProfiles("test"))
+app:
+  auth:
+    jwt:
+      secret: test-only-secret-0123456789-0123456789-abcdef
+      # 기존 테스트는 재사용을 바로 탈취로 판단하는 엄격한 동작을 확인한다. 유예 동작은 RefreshReuseGraceIntegrationTest에서 확인
+      refresh-reuse-grace: 0s
+    cookie:
+      secure: false
+    login:
+      email-key-secret: test-only-login-email-key-0123456789-abcdef
+      cleanup-cron: "-"   # 테스트 중 정리 작업이 다른 테스트의 기록을 지우지 않게 끔
+  rate-limit:
+    # 테스트는 같은 IP(127.0.0.1)로 많은 요청을 보내므로 넉넉하게. 제한 동작은 RateLimit*Test에서 값을 낮춰 확인
+    rules:
+      login-ip:   { limit: 100000, window: 1m }
+      auth-ip:    { limit: 100000, window: 1m }
+      mail-ip:    { limit: 100000, window: 1m }
+      mail-email: { limit: 100000, window: 1h }
+      withdrawal-user: { limit: 100000, window: 15m }
+  mail:
+    provider: log
+    # 메일을 요청 스레드에서 바로 보내, 테스트가 메일 목(mock) 호출을 바로 확인할 수 있게 한다.
+    # 비동기 발송 자체는 AsyncMailIntegrationTest에서 켜고 확인한다 (FIX-015)
+    async: false
+  trend:
+    actions:
+      cleanup-cron: "-"   # 테스트 중 행동 기록 삭제가 돌지 않게 끔
+    collection:
+      cron: "-"           # 테스트 중 수집 배치가 돌지 않게 끔
+      retry-backoff: 0s
+  ai:
+    # AI 작업을 부른 스레드에서 바로 실행해, 테스트가 결과를 바로 확인할 수 있게 한다
+    async: false
+    retry-delays: 0s      # 재시도 사이에 실제로 기다리지 않게 함. 대기 계산은 RetryBackoffTest에서 확인
+    analysis:
+      cron: "-"           # 테스트 중 분석 작업이 돌지 않게 끔
+      run-after-import: false   # 리뷰 등록 테스트가 분석 상태를 바꾸지 않게 끔. 동작은 ReviewAnalysisJobIntegrationTest에서 확인
