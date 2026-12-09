@@ -40,6 +40,7 @@
 | Frontend | 3100 |
 | Backend | 8090 |
 | PostgreSQL (Docker) | 5433 |
+| E2E 테스트용 Frontend / Backend | 3200 / 8091 |
 
 ### 1. 데이터베이스 실행
 ```bash
@@ -74,6 +75,22 @@ cd backend && ./mvnw test
 # 프론트엔드
 cd frontend && npm run lint && npm test && npm run build
 ```
+
+### E2E 테스트 (Playwright)
+
+핵심 사용자 시나리오(공유 링크 → 궁합 → 저장, 성분 검색 → 비교, 기피 성분 → 추천 제외, 보호 화면 로그인)를 실제 브라우저(모바일 뷰포트)로 확인합니다.
+평소 개발 서버와 겹치지 않게 E2E 전용 포트(프론트 3200, 백엔드 8091)를 씁니다.
+
+```bash
+docker compose up -d                      # 로컬 DB (수집한 제품 데이터가 있어야 합니다)
+./backend/scripts/run-e2e.sh              # E2E용 백엔드: 요청 횟수 제한 끔, 메일은 로그로만
+cd frontend && npx playwright install chromium   # 처음 한 번
+npm run test:e2e                          # 프론트(3200)는 자동으로 띄웁니다
+```
+
+- 테스트 계정은 `E2E_EMAIL` / `E2E_PASSWORD` 환경 변수, 없으면 `backend/.env.local`의 `LOCAL_ADMIN_*`를 씁니다.
+- 테스트가 바꾼 계정 상태(저장, 비교 목록, 기피 성분)는 테스트가 끝나면 되돌립니다.
+- 트렌드 순위 테스트는 주간 집계가 아직 없는 DB에서는 건너뜁니다.
 
 ## 환경 변수
 
