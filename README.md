@@ -75,6 +75,21 @@ cd backend && ./mvnw test
 cd frontend && npm run lint && npm test && npm run build
 ```
 
+### Lighthouse 측정 (모바일 LCP 2.5초, 접근성)
+
+```bash
+cd frontend
+# 배포 사이트 (Render 무료 서버가 잠들어 있으면 먼저 한 번 열어 깨운다)
+node scripts/lighthouse.mjs https://ai-beauty-curator.vercel.app / /search /login /products/30
+# 로컬은 개발 서버가 아니라 next build && next start로 띄운 뒤 잰다
+node scripts/lighthouse.mjs http://localhost:3100 / /search --runs 3
+# 로그인해야 보이는 화면: 쿠키를 환경 변수로 넘긴다 (명령줄 인수로 넘기지 않음)
+LIGHTHOUSE_COOKIE="access_token=...; refresh_token=..." node scripts/lighthouse.mjs http://localhost:3100 /my /saved /recommend --runs 1
+```
+- Lighthouse 기본 모바일 설정(기기·느린 4G 흉내)으로 경로마다 N번(기본 3번) 재서 LCP 가운데 값을 씁니다. 기준(LCP 2500ms 이하, 실패한 접근성 항목 0개)을 못 넘은 경로가 있으면 종료 코드 1입니다.
+- Git Bash에서는 `/`로 시작하는 인수가 Windows 경로로 바뀌므로 앞에 `MSYS_NO_PATHCONV=1`을 붙입니다.
+- 다른 서버가 함께 돌고 있으면 로컬 측정은 수백 ms씩 흔들립니다. 작은 차이는 배포 사이트에서 확인합니다.
+
 ## 환경 변수
 
 | 변수 | 위치 | 설명 | 기본값 (로컬) |
