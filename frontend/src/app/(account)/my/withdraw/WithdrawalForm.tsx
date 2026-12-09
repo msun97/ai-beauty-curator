@@ -59,7 +59,7 @@ export function WithdrawalForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="mt-6 flex flex-col gap-5">
+    <form method="post" onSubmit={handleSubmit} noValidate className="mt-6 flex flex-col gap-5">
       {errors.form && <FormAlert message={errors.form.message} traceId={errors.form.traceId} />}
       <PasswordField
         ref={input}
