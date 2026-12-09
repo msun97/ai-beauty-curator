@@ -24,6 +24,8 @@ app:
     # 비동기 발송 자체는 AsyncMailIntegrationTest에서 켜고 확인한다 (FIX-015)
     async: false
   trend:
+    actions:
+      cleanup-cron: "-"   # 테스트 중 행동 기록 삭제가 돌지 않게 끔
     collection:
       cron: "-"           # 테스트 중 수집 배치가 돌지 않게 끔
       retry-backoff: 0s

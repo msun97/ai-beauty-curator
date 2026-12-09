@@ -21,7 +21,7 @@ public class CookieBearerTokenResolver implements BearerTokenResolver {
 
 	@Override
 	public String resolve(HttpServletRequest request) {
-		if (request.getRequestURI().startsWith(AUTH_PATH_PREFIX)) {
+		if (RequestPaths.of(request).startsWith(AUTH_PATH_PREFIX)) {
 			return null;
 		}
 		String fromHeader = headerResolver.resolve(request);
