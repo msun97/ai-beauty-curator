@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 import { API_BASE_URL } from "@/lib/api/backend";
 import { ACCESS_TOKEN_COOKIE, isAccessTokenAlive, REFRESH_TOKEN_COOKIE } from "@/lib/auth/accessToken";
+import { isRateLimitedPath, relayRequestHeaders } from "@/lib/auth/clientIpRelay";
 import { loginPath, safeNextPath } from "@/lib/auth/nextPath";
 import { appendSetCookies, clearAuthCookies, requestHeadersWithAccessToken } from "@/lib/auth/proxyCookies";
 import { refreshTokens } from "@/lib/auth/refresh";
@@ -24,9 +25,18 @@ import { checkSession } from "@/lib/auth/session";
  *    성공하면 로그인한 사람이므로 새 쿠키와 함께 홈(또는 ?next=)으로 보낸다.
  *    재발급도 거절되면 쿠키를 모두 지우고 화면을 보여준다.
  * - /reset-password는 로그인 중에도 메일 링크로 열 수 있어야 하므로 대상에서 뺀다.
+ * 3) 백엔드가 IP로 횟수를 세는 인증 API(로그인·가입 등): 사용자 IP를 헤더에 담아 백엔드로 넘긴다 (clientIpRelay).
+ *    나머지 /api/** 는 여기를 거치지 않고 next.config.ts의 rewrites로 바로 넘어간다.
  */
 export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
+
+  if (isRateLimitedPath(pathname)) {
+    return NextResponse.rewrite(new URL(`${pathname}${search}`, API_BASE_URL), {
+      request: { headers: relayRequestHeaders(request.headers, process.env.RATE_LIMIT_RELAY_SECRET) },
+    });
+  }
+
   const token = request.cookies.get(ACCESS_TOKEN_COOKIE)?.value;
 
   if (isProtectedPath(pathname)) {
@@ -83,6 +93,21 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // lib/auth/routes.ts의 GUEST_ONLY_PATHS, PROTECTED_PATHS와 같게 유지한다 (빌드 때 상수로만 읽힘)
-  matcher: ["/login", "/signup", "/forgot-password", "/my/:path*", "/saved/:path*", "/recommend/:path*"],
+  // lib/auth/routes.ts의 GUEST_ONLY_PATHS, PROTECTED_PATHS, lib/auth/clientIpRelay.ts의 RATE_LIMITED_PATHS와
+  // 같게 유지한다 (빌드 때 상수로만 읽힘)
+  matcher: [
+    "/login",
+    "/signup",
+    "/forgot-password",
+    "/my/:path*",
+    "/saved/:path*",
+    "/recommend/:path*",
+    "/api/auth/login",
+    "/api/auth/signup",
+    "/api/auth/oauth/google/signup",
+    "/api/auth/email-verification/request",
+    "/api/auth/email-verification/confirm",
+    "/api/auth/password-reset/request",
+    "/api/auth/password-reset/confirm",
+  ],
 };
