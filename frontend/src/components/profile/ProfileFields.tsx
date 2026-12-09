@@ -47,7 +47,10 @@ export function SkinTypeField({ draft, updateDraft, options }: ProfileFieldProps
                   className="sr-only"
                 />
                 <span className={`text-base font-bold ${checked ? "text-brand-dark" : "text-ink"}`}>{type.name}</span>
-                <span className="mt-1 text-xs leading-relaxed text-muted">{type.description}</span>
+                {/* 선택된 카드의 분홍 배경(brand-light) 위에서는 보조 글자색 대비가 4.47이라 본문색으로 (NFR-UX-03) */}
+                <span className={`mt-1 text-xs leading-relaxed ${checked ? "text-ink" : "text-muted"}`}>
+                  {type.description}
+                </span>
                 {checked && (
                   <span className="absolute top-3 right-3 inline-flex size-5 items-center justify-center rounded-full bg-brand text-white">
                     <Icon name="tick" size={13} strokeWidth={2.6} />

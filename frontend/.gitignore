@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Lighthouse 측정 보고서 (scripts/lighthouse.mjs)
+/lighthouse-reports/
