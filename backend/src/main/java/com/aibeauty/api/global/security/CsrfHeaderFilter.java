@@ -42,6 +42,6 @@ public class CsrfHeaderFilter extends OncePerRequestFilter {
 
 	@Override
 	protected boolean shouldNotFilter(HttpServletRequest request) {
-		return !request.getRequestURI().startsWith("/api/");
+		return !RequestPaths.of(request).startsWith("/api/");
 	}
 }

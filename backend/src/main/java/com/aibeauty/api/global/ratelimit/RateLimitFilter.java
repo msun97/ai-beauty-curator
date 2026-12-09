@@ -7,6 +7,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import com.aibeauty.api.global.error.CommonErrorCode;
 import com.aibeauty.api.global.error.ErrorResponseWriter;
+import com.aibeauty.api.global.security.RequestPaths;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -46,7 +47,7 @@ public class RateLimitFilter extends OncePerRequestFilter {
 	@Override
 	protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
 			throws ServletException, IOException {
-		RateLimitRule rule = RULES.get(request.getRequestURI());
+		RateLimitRule rule = RULES.get(RequestPaths.of(request));
 		if (rule != null) {
 			try {
 				rateLimitService.check(rule, clientIpResolver.resolve(request));
@@ -62,6 +63,6 @@ public class RateLimitFilter extends OncePerRequestFilter {
 
 	@Override
 	protected boolean shouldNotFilter(HttpServletRequest request) {
-		return !"POST".equals(request.getMethod()) || !RULES.containsKey(request.getRequestURI());
+		return !"POST".equals(request.getMethod()) || !RULES.containsKey(RequestPaths.of(request));
 	}
 }
