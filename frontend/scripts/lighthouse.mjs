@@ -10,10 +10,12 @@
  * - 개발 서버(next dev)는 느리고 압축·최적화가 빠져 있으므로 next build && next start나 배포 주소로 잰다.
  * - 경로마다 LCP 요소와 실패한 접근성 항목을 보여 주고, 전체 보고서(JSON)는 lighthouse-reports/에 남긴다.
  * - 기준(LCP 2500ms 이하, 실패한 접근성 항목 0개)을 못 넘은 경로가 있으면 종료 코드 1.
+ * - 로그인해야 보이는 화면은 환경 변수 LIGHTHOUSE_COOKIE에 쿠키(예: access_token=...)를 넣고 잰다.
+ *   명령줄에 남지 않게 환경 변수로만 받고, 보고서 폴더의 임시 파일로 Lighthouse에 넘긴 뒤 지운다.
  * 컴퓨터에 설치된 Chrome을 쓴다. Lighthouse는 npx로 받아 쓰므로 package.json에 넣지 않는다 (배포 빌드에 필요 없음).
  */
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync } from "node:fs";
+import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -30,6 +32,13 @@ const paths = pathArgs.length ? pathArgs : DEFAULT_PATHS;
 const reportDir = join(dirname(fileURLToPath(import.meta.url)), "..", "lighthouse-reports");
 mkdirSync(reportDir, { recursive: true });
 
+const cookie = process.env.LIGHTHOUSE_COOKIE?.trim();
+const headersFile = join(reportDir, ".extra-headers.json");
+if (cookie) {
+  writeFileSync(headersFile, JSON.stringify({ Cookie: cookie }));
+  process.on("exit", () => rmSync(headersFile, { force: true }));
+}
+
 function runLighthouse(url, file) {
   const result = spawnSync(
     "npx",
@@ -42,6 +51,7 @@ function runLighthouse(url, file) {
       `--output-path="${file}"`,
       "--quiet",
       '--chrome-flags="--headless=new"',
+      ...(cookie ? [`--extra-headers="${headersFile}"`] : []),
     ],
     { shell: true, stdio: ["ignore", "ignore", "inherit"] },
   );
@@ -75,7 +85,7 @@ const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.l
 const slug = (path) => path.replace(/[^A-Za-z0-9]+/g, "_").replace(/^_|_$/g, "") || "home";
 
 let failed = false;
-console.log(`Lighthouse ${LIGHTHOUSE} · 모바일 · 경로마다 ${runs}회 · ${baseUrl}\n`);
+console.log(`Lighthouse ${LIGHTHOUSE} · 모바일 · 경로마다 ${runs}회 · ${baseUrl}${cookie ? " · 로그인 쿠키 사용" : ""}\n`);
 
 for (const path of paths) {
   const url = new URL(path, baseUrl).toString();
