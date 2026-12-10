@@ -57,7 +57,7 @@ public class ReviewAnalysisStore {
 	}
 
 	public List<PendingReview> findPending(int limit) {
-		return jdbc.query("SELECT id, content FROM reviews WHERE analysis_status = 'PENDING' ORDER BY id LIMIT ?",
+		return jdbc.query("SELECT id, content FROM reviews WHERE analysis_status = 'PENDING' AND NOT hidden ORDER BY id LIMIT ?",
 				(rs, i) -> new PendingReview(rs.getLong("id"), rs.getString("content")), limit);
 	}
 
@@ -138,7 +138,7 @@ public class ReviewAnalysisStore {
 				    SELECT r.id, r.written_at, a.id AS analysis_id
 				    FROM reviews r
 				    JOIN review_analyses a ON a.review_id = r.id AND a.prompt_version = ? AND a.status = 'SUCCESS'
-				    WHERE r.product_id = ? AND r.analysis_status = 'DONE'
+				    WHERE r.product_id = ? AND r.analysis_status = 'DONE' AND NOT r.hidden
 				      AND EXISTS (SELECT 1 FROM review_analysis_topics t WHERE t.analysis_id = a.id)
 				    ORDER BY r.written_at DESC NULLS LAST, r.id DESC
 				    LIMIT ?
@@ -158,16 +158,20 @@ public class ReviewAnalysisStore {
 	/**
 	 * 요약을 새로 만들어야 하는 상품: 마지막 요약 시도(성공·실패 모두) 뒤에 분석이 끝난 리뷰가 있는 상품. 요약을 시도한 적 없으면 분석된 리뷰가 있기만 하면 된다.
 	 * 실패한 요약은 새 리뷰가 분석될 때까지 다시 시도하지 않는다 (같은 입력으로 비용만 반복되지 않게).
+	 * 관리자가 마지막 요약 뒤에 리뷰를 숨기거나 되돌렸어도 다시 만든다 (FR-ADM-05: 숨긴 리뷰가 요약 근거에 남지 않게).
 	 */
 	public List<Long> findProductsNeedingSummary(String analysisPromptVersion, String summaryPromptVersion) {
 		return jdbc.queryForList("""
 				SELECT DISTINCT r.product_id
 				FROM reviews r
 				JOIN review_analyses a ON a.review_id = r.id AND a.prompt_version = ? AND a.status = 'SUCCESS'
-				WHERE r.analysis_status = 'DONE'
-				  AND a.analyzed_at > COALESCE((SELECT max(s.analyzed_at) FROM product_review_summaries s
-				                                WHERE s.product_id = r.product_id AND s.prompt_version = ?),
-				                               '-infinity'::timestamptz)
+				CROSS JOIN LATERAL (SELECT COALESCE(max(s.analyzed_at), '-infinity'::timestamptz) AS at
+				                    FROM product_review_summaries s
+				                    WHERE s.product_id = r.product_id AND s.prompt_version = ?) last
+				WHERE r.analysis_status = 'DONE' AND NOT r.hidden
+				  AND (a.analyzed_at > last.at
+				       OR EXISTS (SELECT 1 FROM reviews h
+				                  WHERE h.product_id = r.product_id AND h.visibility_changed_at > last.at))
 				ORDER BY r.product_id
 				""", Long.class, analysisPromptVersion, summaryPromptVersion);
 	}
@@ -233,16 +237,20 @@ public class ReviewAnalysisStore {
 	/**
 	 * 주제별 경향 집계(비교 화면용 캐시, FR-CMP-02)를 다시 세야 하는 상품: 마지막 집계 뒤에 분석이 끝난 리뷰가 있는 상품.
 	 * 집계한 적 없으면 분석된 리뷰가 있기만 하면 된다. 집계는 주제 6개를 0건까지 모두 넣어, 한 번 센 상품은 새 분석 전까지 다시 세지 않는다.
+	 * 관리자가 마지막 집계 뒤에 리뷰를 숨기거나 되돌렸어도 다시 센다 (FR-ADM-05).
 	 */
 	public List<Long> findProductsNeedingStats(String analysisPromptVersion) {
 		return jdbc.queryForList("""
 				SELECT DISTINCT r.product_id
 				FROM reviews r
 				JOIN review_analyses a ON a.review_id = r.id AND a.prompt_version = ? AND a.status = 'SUCCESS'
+				CROSS JOIN LATERAL (SELECT COALESCE(max(st.updated_at), '-infinity'::timestamptz) AS at
+				                    FROM product_review_stats st
+				                    WHERE st.product_id = r.product_id) last
 				WHERE r.analysis_status = 'DONE'
-				  AND a.analyzed_at > COALESCE((SELECT max(st.updated_at) FROM product_review_stats st
-				                                WHERE st.product_id = r.product_id),
-				                               '-infinity'::timestamptz)
+				  AND (a.analyzed_at > last.at
+				       OR EXISTS (SELECT 1 FROM reviews h
+				                  WHERE h.product_id = r.product_id AND h.visibility_changed_at > last.at))
 				ORDER BY r.product_id
 				""", Long.class, analysisPromptVersion);
 	}
@@ -266,7 +274,7 @@ public class ReviewAnalysisStore {
 				           FROM reviews r
 				           JOIN review_analyses a ON a.review_id = r.id AND a.prompt_version = ? AND a.status = 'SUCCESS'
 				           JOIN review_analysis_topics rt ON rt.analysis_id = a.id
-				           WHERE r.product_id = ? AND r.analysis_status = 'DONE') m ON m.topic = t.topic
+				           WHERE r.product_id = ? AND r.analysis_status = 'DONE' AND NOT r.hidden) m ON m.topic = t.topic
 				GROUP BY t.topic
 				""".formatted(TOPIC_VALUES), productId, Timestamp.from(updatedAt), analysisPromptVersion, productId);
 	}

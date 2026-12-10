@@ -102,6 +102,7 @@ export const config = {
     "/my/:path*",
     "/saved/:path*",
     "/recommend/:path*",
+    "/admin/:path*",
     "/api/auth/login",
     "/api/auth/signup",
     "/api/auth/oauth/google/signup",
