@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { clientApi } from "@/lib/api/client";
 import { toast } from "@/lib/toast";
+import { useResetAfterLeave } from "@/lib/form/useResetAfterLeave";
 
 /**
  * 로그아웃: 백엔드가 Refresh Token을 폐기하고 로그인 쿠키를 지운다.
@@ -14,6 +15,8 @@ import { toast } from "@/lib/toast";
 export function LogoutButton() {
   const router = useRouter();
   const [pending, setPending] = useState(false);
+  // 마이 화면은 숨겨진 채 남으므로, 다시 로그인해 돌아왔을 때 버튼이 "처리 중"으로 굳어 있지 않게 한다
+  const markCompleted = useResetAfterLeave(() => setPending(false));
 
   async function logout() {
     if (pending) return;
@@ -24,6 +27,7 @@ export function LogoutButton() {
     } catch (e) {
       toast.error(e);
     }
+    markCompleted();
     router.replace("/");
     router.refresh();
   }

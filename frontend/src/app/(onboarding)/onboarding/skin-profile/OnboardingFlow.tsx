@@ -26,6 +26,7 @@ import {
 import { profileApi } from "@/lib/profile/profileApi";
 import { saveOnboarding } from "@/lib/profile/saveOnboarding";
 import type { SkinProfileOptions } from "@/lib/profile/types";
+import { useResetAfterLeave } from "@/lib/form/useResetAfterLeave";
 
 import { AvoidedIngredientStep } from "./steps/AvoidedIngredientStep";
 import { BudgetCategoryStep } from "./steps/BudgetCategoryStep";
@@ -56,6 +57,11 @@ export function OnboardingFlow({ options, loggedIn, nextPath }: OnboardingFlowPr
   const [saving, setSaving] = useState(false);
   /** 저장 실패: 입력 오류는 해당 단계에서 문구로, 동의 철회 상태면 동의 카드로 보여준다 */
   const [saveError, setSaveError] = useState<SaveError | null>(null);
+  // 저장 후 다시 왔을 때 "저장하는 중" 상태가 남지 않게 한다
+  const markCompleted = useResetAfterLeave(() => {
+    setSaving(false);
+    setSaveError(null);
+  });
   /** 회원이 원래 등록해 둔 기피 성분 id. 저장할 때 새로 추가한 것만 등록하고 뺀 것은 지운다 */
   const existingAvoided = useRef<number[]>([]);
   /** 이 화면 안에서 "다음"으로 쌓은 기록 수. 0이면 뒤로 가기를 기록 대신 주소 교체로 처리한다 */
@@ -190,6 +196,7 @@ export function OnboardingFlow({ options, loggedIn, nextPath }: OnboardingFlowPr
       } else {
         toast.success("피부 프로필을 저장했어요.");
       }
+      markCompleted();
       router.replace(nextPath);
     } catch (e) {
       setSaving(false);

@@ -14,6 +14,7 @@ import { clientApi } from "@/lib/api/client";
 import { isPasswordTooLong, isValidPassword, PASSWORD_MAX_LENGTH, PASSWORD_RULE_MESSAGE } from "@/lib/auth/passwordRule";
 import { NO_ERRORS, firstErrorField, toFormErrors, type FieldErrors, type FormErrors } from "@/lib/form/formErrors";
 import { toast } from "@/lib/toast";
+import { useResetAfterLeave } from "@/lib/form/useResetAfterLeave";
 
 /** 백엔드 요청 필드명과 같게 둔다 (서버 fieldErrors가 그대로 입력란에 붙도록) */
 const FIELDS = ["newPassword", "passwordConfirm"] as const;
@@ -52,6 +53,14 @@ export function ResetPasswordForm() {
   const [errors, setErrors] = useState<FormErrors<Field>>(NO_ERRORS);
   const [submitting, setSubmitting] = useState(false);
   const [expired, setExpired] = useState(false);
+  // 재설정 후 다시 왔을 때 이전 비밀번호와 "처리 중" 상태가 남지 않게 한다
+  const markCompleted = useResetAfterLeave(() => {
+    setNewPassword("");
+    setPasswordConfirm("");
+    setErrors(NO_ERRORS);
+    setSubmitting(false);
+    setExpired(false);
+  });
   const inputs = useRef<Partial<Record<Field, HTMLInputElement | null>>>({});
   const rulesId = useId();
 
@@ -92,6 +101,7 @@ export function ResetPasswordForm() {
       return;
     }
     toast.success("비밀번호를 바꿨어요. 새 비밀번호로 로그인해 주세요.");
+    markCompleted();
     router.replace("/login");
     router.refresh();
   }

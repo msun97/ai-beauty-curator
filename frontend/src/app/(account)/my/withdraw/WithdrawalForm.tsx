@@ -11,6 +11,7 @@ import { SubmitButton } from "@/components/ui/SubmitButton";
 import { clientApi } from "@/lib/api/client";
 import { NO_ERRORS, toFormErrors, type FormErrors } from "@/lib/form/formErrors";
 import { toast } from "@/lib/toast";
+import { useResetAfterLeave } from "@/lib/form/useResetAfterLeave";
 
 /** 백엔드 요청 필드명과 같게 둔다 (서버 fieldErrors가 그대로 입력란에 붙도록) */
 const FIELDS = ["password"] as const;
@@ -27,6 +28,13 @@ export function WithdrawalForm() {
   const [errors, setErrors] = useState<FormErrors<Field>>(NO_ERRORS);
   const [confirming, setConfirming] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  // 탈퇴 후 새 계정으로 다시 왔을 때 비밀번호·확인 시트·"처리 중" 상태가 남지 않게 한다
+  const markCompleted = useResetAfterLeave(() => {
+    setPassword("");
+    setErrors(NO_ERRORS);
+    setConfirming(false);
+    setSubmitting(false);
+  });
   const input = useRef<HTMLInputElement>(null);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -54,6 +62,7 @@ export function WithdrawalForm() {
       return;
     }
     toast.success("탈퇴했어요. 그동안 pickly를 이용해 주셔서 고마워요.");
+    markCompleted();
     router.replace("/");
     router.refresh();
   }
