@@ -64,4 +64,8 @@ public class Review {
 
 	@Column(nullable = false)
 	private Instant createdAt;
+
+	/** 관리자가 숨긴 리뷰 (FR-ADM-05). 목록·분석·요약에서 빠진다. 바꾸는 곳은 관리자 리뷰 서비스(JDBC)뿐이다 */
+	@Column(nullable = false)
+	private boolean hidden;
 }
