@@ -90,6 +90,19 @@ LIGHTHOUSE_COOKIE="access_token=...; refresh_token=..." node scripts/lighthouse.
 - Git Bash에서는 `/`로 시작하는 인수가 Windows 경로로 바뀌므로 앞에 `MSYS_NO_PATHCONV=1`을 붙입니다.
 - 다른 서버가 함께 돌고 있으면 로컬 측정은 수백 ms씩 흔들립니다. 작은 차이는 배포 사이트에서 확인합니다.
 
+### 공유 미리보기 확인 (카카오톡·페이스북)
+
+```bash
+cd frontend
+# 카카오·페이스북 수집기와 같은 User-Agent로 og 태그·미리보기 이미지를 검사한다 (실패하면 종료 코드 1)
+MSYS_NO_PATHCONV=1 node scripts/check-share-preview.mjs https://ai-beauty-curator.vercel.app / /products/1 /ingredients/1
+```
+- 검사 항목: og:title·og:description·og:url·og:image가 있는지, og:url·og:image가 기준 주소(`SITE_URL`)의 전체 주소인지, og:url과 canonical이 같은지, 이미지가 200×200 이상·5MB 이하이고 선언한 크기와 같은지, 8초 안에 오는지.
+- 실제 카드 모양과 캐시는 공유 디버거에서 봅니다 (각 서비스 로그인 필요). 미리보기를 고친 뒤 이미 공유된 링크는 예전 카드가 남아 있으니 디버거에서 캐시를 지웁니다.
+  - 카카오: [카카오 개발자 공유 디버거](https://developers.kakao.com/tool/debugger/sharing)에 링크 입력 → 캐시 초기화
+  - 페이스북: [Meta 공유 디버거](https://developers.facebook.com/tools/debug/)에 링크 입력 → 다시 스크랩
+- 운영 `SITE_URL`은 Vercel 프로젝트 환경 변수(Production)에 있습니다. 바꾼 값은 다음 배포부터 반영됩니다.
+
 ## 환경 변수
 
 | 변수 | 위치 | 설명 | 기본값 (로컬) |
@@ -117,6 +130,6 @@ LIGHTHOUSE_COOKIE="access_token=...; refresh_token=..." node scripts/lighthouse.
 | `AI_MODEL` | backend | 리뷰 분석 모델 ID | `claude-opus-5-5` |
 | `AI_MONTHLY_BUDGET_USD` | backend | 월 AI 호출 비용 상한(USD). 넘으면 새 분석을 멈춤 | `20` |
 | `API_BASE_URL` | frontend | 백엔드 주소 (서버 컴포넌트 호출, `/api/**` 프록시 대상) | `http://localhost:8090` |
-| `SITE_URL` | frontend | 사이트 주소. 공유 미리보기(og:image·og:url)를 전체 주소로 만들 때 기준. **배포 때 실제 주소로 설정**, 미리 만들어 두는 페이지(홈·검색 등)에 쓰이도록 빌드 때도 설정 (없으면 Vercel 주소 → 로컬 주소) | `http://localhost:3100` |
+| `SITE_URL` | frontend | 사이트 주소. 공유 미리보기(og:image·og:url)를 전체 주소로 만들 때 기준. **운영은 Vercel Production 환경 변수에 `https://ai-beauty-curator.vercel.app`으로 설정됨**, 미리 만들어 두는 페이지(홈·검색 등)에 쓰이도록 빌드 때도 설정 (없으면 Vercel 주소 → 로컬 주소) | `http://localhost:3100` |
 
 운영 환경의 비밀 정보는 코드 저장소에 넣지 않고 배포 플랫폼의 환경 변수로 설정합니다.
