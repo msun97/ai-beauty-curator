@@ -16,6 +16,7 @@ import type { AuthUser } from "@/lib/api/types";
 import { safeNextPath } from "@/lib/auth/nextPath";
 import { mergeGuestCompareAfterLogin } from "@/lib/compare/afterLogin";
 import { NO_ERRORS, firstErrorField, toFormErrors, type FieldErrors, type FormErrors } from "@/lib/form/formErrors";
+import { useResetAfterLeave } from "@/lib/form/useResetAfterLeave";
 
 const FIELDS = ["email", "password"] as const;
 type Field = (typeof FIELDS)[number];
@@ -41,6 +42,13 @@ export function LoginForm() {
   const [errors, setErrors] = useState<FormErrors<Field>>(NO_ERRORS);
   const [submitting, setSubmitting] = useState(false);
   const inputs = useRef<Partial<Record<Field, HTMLInputElement | null>>>({});
+  // 로그인 후 로그아웃하고 다시 왔을 때 이전 이메일·비밀번호와 "로그인 중" 상태가 남지 않게 한다
+  const markCompleted = useResetAfterLeave(() => {
+    setEmail("");
+    setPassword("");
+    setErrors(NO_ERRORS);
+    setSubmitting(false);
+  });
 
   function focusFirstError(fields: FieldErrors<Field>) {
     const field = firstErrorField(FIELDS, fields);
@@ -74,6 +82,7 @@ export function LoginForm() {
     await mergeGuestCompareAfterLogin();
     // 주소창의 next는 제출 시점에 읽는다 (페이지를 정적으로 유지하기 위해 useSearchParams를 쓰지 않음)
     const next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
+    markCompleted();
     router.replace(next);
     // 로그인 쿠키가 생겼으니 서버 화면을 다시 그려 로그인 상태를 반영한다
     router.refresh();

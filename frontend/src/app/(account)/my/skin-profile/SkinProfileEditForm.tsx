@@ -18,6 +18,7 @@ import { INGREDIENTS_PATH } from "@/lib/profile/paths";
 import { editDraftOf, isDirty, sectionOfField, type EditSection } from "@/lib/profile/profileEdit";
 import { toast } from "@/lib/toast";
 import type { SkinProfile, SkinProfileOptions } from "@/lib/profile/types";
+import { useResetAfterLeave } from "@/lib/form/useResetAfterLeave";
 
 type SkinProfileEditFormProps = {
   options: SkinProfileOptions;
@@ -36,6 +37,11 @@ export function SkinProfileEditForm({ options, profile, ingredientCounts }: Skin
   const [saving, setSaving] = useState(false);
   /** 저장 실패: 입력 오류는 해당 섹션에, 동의 철회 상태면 동의 카드로 */
   const [saveError, setSaveError] = useState<SaveError | null>(null);
+  // 저장 후 다시 왔을 때 "저장하는 중" 상태가 남지 않게 한다
+  const markCompleted = useResetAfterLeave(() => {
+    setSaving(false);
+    setSaveError(null);
+  });
   const dirty = isDirty(profile, draft);
   const leaveGuard = useLeaveGuard(dirty && !saving);
 
@@ -56,6 +62,7 @@ export function SkinProfileEditForm({ options, profile, ingredientCounts }: Skin
       await profileApi.save(request);
       leaveGuard.disable();
       toast.success("저장했어요. 궁합은 새 프로필 기준으로 보여 드려요.");
+      markCompleted();
       router.push("/my");
       router.refresh();
     } catch (e) {
