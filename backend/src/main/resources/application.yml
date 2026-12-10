@@ -108,10 +108,13 @@ app:
       mail-email: { limit: 5,  window: 1h }   # 인증 코드·재설정 메일 요청 (받는 이메일)
       withdrawal-user: { limit: 5, window: 15m }  # 회원 탈퇴 비밀번호 확인 (사용자)
   mail:
-    provider: ${MAIL_PROVIDER:}         # log(로컬) | smtp(실제 발송). 비우면 기동 실패 (메일 없이 배포 방지)
-    from: ${MAIL_FROM:${MAIL_USERNAME:}} # Gmail SMTP는 로그인한 계정 주소와 같아야 함
+    provider: ${MAIL_PROVIDER:}         # log(로컬) | smtp(Gmail SMTP) | brevo(Brevo HTTP API, Render 무료처럼 SMTP 포트가 막힌 곳). 비우면 기동 실패 (메일 없이 배포 방지)
+    from: ${MAIL_FROM:${MAIL_USERNAME:}} # Gmail SMTP는 로그인한 계정 주소, Brevo는 Brevo에서 인증한 발신자 주소
     from-name: pickly
     async: true                         # 커밋 후 메일 전용 스레드에서 발송 (FIX-015). 테스트 프로필만 false
+    brevo:
+      api-key: ${BREVO_API_KEY:}        # provider=brevo일 때 필수. 운영은 환경 변수로만 주입
+      url: https://api.brevo.com/v3/smtp/email
   ai:                                   # 리뷰 분석 AI 호출 (FR-REV-02~07, NFR-AI-04). 사용자 요청 중에는 호출하지 않는다
     async: true                         # 분석은 전용 스레드 1개(aiExecutor)에서 돈다. false면 부른 스레드에서 바로 실행 (테스트)
     provider: ${AI_PROVIDER:disabled}   # claude(실제 호출) | gemini(로컬 무료 등급 검수용. 무료 등급은 입력이 구글 제품 개선에 쓰여 운영 금지) | disabled(호출 안 함). 꺼져 있어도 다른 기능은 정상 동작

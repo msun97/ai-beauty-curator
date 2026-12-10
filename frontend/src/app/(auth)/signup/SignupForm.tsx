@@ -8,6 +8,7 @@ import { LegalDocument } from "@/components/legal/LegalDocument";
 import { AgreementList } from "@/components/ui/AgreementList";
 import { BottomSheet } from "@/components/ui/BottomSheet";
 import { Button, buttonClassName } from "@/components/ui/Button";
+import { CodeInput } from "@/components/ui/CodeInput";
 import { FormAlert } from "@/components/ui/FormAlert";
 import { Icon } from "@/components/ui/Icon";
 import { PasswordField } from "@/components/ui/PasswordField";
@@ -37,6 +38,8 @@ import { NO_ERRORS, firstErrorField, toFormErrors, type FieldErrors, type FormEr
 
 /** 인증 코드를 다시 보낼 수 있을 때까지 기다리는 시간 (백엔드 재발송 간격과 같게) */
 const RESEND_COOLDOWN_SECONDS = 60;
+/** 인증 코드 유효 시간 (백엔드 app.auth.email-verification.code-ttl과 같게) */
+const CODE_TTL_SECONDS = 10 * 60;
 
 type Step =
   | { name: "email" }
@@ -214,6 +217,11 @@ function CodeStep({
   const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SECONDS);
   const [resending, setResending] = useState(false);
   const [resent, setResent] = useState(false);
+  // 코드 만료 시각. 1초씩 빼지 않고 시각으로 계산해 탭이 백그라운드에 있어도 어긋나지 않게 한다
+  const [expiresAt, setExpiresAt] = useState(() => Date.now() + CODE_TTL_SECONDS * 1000);
+  const [now, setNow] = useState(() => Date.now());
+  const remaining = Math.max(0, Math.ceil((expiresAt - now) / 1000));
+  const expired = remaining === 0;
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -226,9 +234,19 @@ function CodeStep({
     return () => clearTimeout(timer);
   }, [cooldown]);
 
+  useEffect(() => {
+    if (expired) return;
+    const timer = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(timer);
+  }, [expired]);
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (submitting) return;
+    if (expired) {
+      setErrors({ fields: { code: "코드 유효 시간이 지났어요. 코드를 다시 받아 주세요." }, form: null });
+      return;
+    }
     const error = validateCode(code);
     if (error) {
       setErrors({ fields: { code: error }, form: null });
@@ -256,6 +274,8 @@ function CodeStep({
       setCode("");
       setResent(true);
       setCooldown(RESEND_COOLDOWN_SECONDS);
+      setExpiresAt(Date.now() + CODE_TTL_SECONDS * 1000);
+      setNow(Date.now());
       input.current?.focus();
     } catch (e) {
       setErrors(toFormErrors(e, ["code"] as const));
@@ -277,22 +297,18 @@ function CodeStep({
         </p>
       </div>
       {errors.form && <FormAlert message={errors.form.message} traceId={errors.form.traceId} />}
-      <TextField
+      <CodeInput
         ref={input}
         label="인증 코드"
         name="code"
-        inputMode="numeric"
-        autoComplete="one-time-code"
-        maxLength={VERIFICATION_CODE_LENGTH + 2}
-        placeholder={`숫자 ${VERIFICATION_CODE_LENGTH}자리`}
-        className="[&_input:not(:placeholder-shown)]:font-display [&_input:not(:placeholder-shown)]:tracking-[0.3em]"
+        length={VERIFICATION_CODE_LENGTH}
         value={code}
-        onChange={(e) => {
-          setCode(normalizeCode(e.target.value));
+        onChange={(next) => {
+          setCode(normalizeCode(next));
           if (errors.fields.code) setErrors(NO_ERRORS);
         }}
         error={errors.fields.code}
-        hint="코드는 10분 동안 쓸 수 있어요."
+        hint={<CodeTimer remaining={remaining} />}
       />
       <SubmitButton loading={submitting} pendingText="확인하는 중…" className="w-full">
         확인
@@ -316,6 +332,31 @@ function CodeStep({
         </Button>
       </div>
     </form>
+  );
+}
+
+/** 코드 남은 시간 (mm:ss). 스크린 리더에는 1분 단위로만 알려 매초 읽지 않게 한다 */
+function CodeTimer({ remaining }: { remaining: number }) {
+  if (remaining === 0) {
+    return (
+      <p role="alert" className="font-medium text-danger">
+        코드 유효 시간이 지났어요. 코드를 다시 받아 주세요.
+      </p>
+    );
+  }
+  const minutes = Math.floor(remaining / 60);
+  const seconds = remaining % 60;
+  return (
+    <p className="flex items-center gap-1.5">
+      <Icon name="clock" size={14} className="shrink-0" />
+      <span>
+        남은 시간{" "}
+        <span aria-hidden className={`font-display font-bold tabular-nums ${remaining <= 60 ? "text-danger" : "text-brand"}`}>
+          {minutes}:{String(seconds).padStart(2, "0")}
+        </span>
+        <span className="sr-only">{minutes > 0 ? `${minutes}분` : `${seconds}초`}</span>
+      </span>
+    </p>
   );
 }
 
