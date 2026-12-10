@@ -70,7 +70,8 @@ export async function apiFetch(path: string, init: ApiRequestInit = {}): Promise
   const send = async () => {
     const headers = new Headers(requestInit.headers);
     headers.set(CSRF_HEADER, CSRF_VALUE);
-    if (requestInit.body && !headers.has("Content-Type")) {
+    // FormData(파일 업로드)는 브라우저가 경계값을 넣은 multipart 헤더를 직접 붙인다
+    if (requestInit.body && !(requestInit.body instanceof FormData) && !headers.has("Content-Type")) {
       headers.set("Content-Type", "application/json");
     }
     try {

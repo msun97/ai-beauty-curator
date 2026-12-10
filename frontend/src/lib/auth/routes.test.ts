@@ -3,12 +3,15 @@ import { describe, expect, it } from "vitest";
 import { isGuestOnlyPath, isProtectedPath } from "./routes";
 
 describe("routes", () => {
-  it("보호 화면: 마이·저장·추천과 그 하위 경로", () => {
+  it("보호 화면: 마이·저장·추천·관리자와 그 하위 경로", () => {
     expect(isProtectedPath("/my")).toBe(true);
     expect(isProtectedPath("/my/profile")).toBe(true);
     expect(isProtectedPath("/my/withdraw")).toBe(true); // 회원 탈퇴 (FIX-012)
     expect(isProtectedPath("/saved")).toBe(true);
     expect(isProtectedPath("/recommend")).toBe(true);
+    expect(isProtectedPath("/admin")).toBe(true);
+    expect(isProtectedPath("/admin/products/3")).toBe(true);
+    expect(isProtectedPath("/administrator")).toBe(false);
     expect(isProtectedPath("/")).toBe(false);
     expect(isProtectedPath("/search")).toBe(false);
     expect(isProtectedPath("/mypage")).toBe(false);
