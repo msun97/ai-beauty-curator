@@ -1,0 +1,25 @@
+# Docker 이미지를 만들 때 CDS 아카이브용 연습 기동에만 쓰는 프로필 (Dockerfile).
+# 클래스를 읽어 들이기 위해 컨텍스트만 띄우고 바로 끝나므로, DB·외부 서비스에 접속하지 않게 한다.
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/cds-training
+    username: cds
+    password: cds
+  flyway:
+    enabled: false
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        boot:
+          allow_jdbc_metadata_access: false   # 기동 중 DB 메타데이터를 읽지 않는다
+app:
+  auth:
+    jwt:
+      secret: cds-training-only-not-a-real-secret-0123456789
+    login:
+      email-key-secret: cds-training-only-not-a-real-secret-0123456789
+  mail:
+    provider: log
