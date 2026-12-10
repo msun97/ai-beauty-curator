@@ -1,6 +1,8 @@
+import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { Logo } from "@/components/Logo";
+import { OPEN_GRAPH_BASE } from "@/lib/site";
 import { parseTrendTab } from "@/lib/trend/paths";
 import type { TrendTab } from "@/lib/trend/types";
 
@@ -10,6 +12,12 @@ import { TrendTabs } from "./_trend/TrendTabs";
 const INTRO: Record<TrendTab, { eyebrow: string; title: string; accent: string }> = {
   products: { eyebrow: "BEAUTY TREND, FOR YOU", title: "지금 뜨는 뷰티,", accent: "내 피부와도 맞을까요?" },
   ingredients: { eyebrow: "INGREDIENT TREND, FOR YOU", title: "요즘 많이 찾는 성분,", accent: "내 피부와도 연결해 봐요" },
+};
+
+/** 홈 링크 공유 미리보기 (FR-SHR-02): og:url이 없으면 페이스북 공유 디버거가 경고한다. 탭(?tab=)은 같은 페이지로 본다 */
+export const metadata: Metadata = {
+  alternates: { canonical: "/" },
+  openGraph: { ...OPEN_GRAPH_BASE, url: "/" },
 };
 
 /**

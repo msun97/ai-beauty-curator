@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { productDescription } from "@/lib/og/describe";
 import { parseId } from "@/lib/product/display";
+import { OPEN_GRAPH_BASE } from "@/lib/site";
 import { getProduct } from "@/lib/product/getProduct";
 
 import { ProductView } from "./ProductView";
@@ -23,7 +24,7 @@ export async function generateMetadata({ params }: PageProps<"/products/[product
     title,
     description,
     alternates: { canonical: path },
-    openGraph: { title, description, url: path, type: "website" },
+    openGraph: { ...OPEN_GRAPH_BASE, title, description, url: path },
     // 페이지의 twitter 설정은 루트 설정을 통째로 바꾸므로 카드 형식도 다시 지정한다
     twitter: { card: "summary_large_image", title, description },
   };

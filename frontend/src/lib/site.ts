@@ -6,6 +6,11 @@ export const SITE = {
     "지금 관심이 빠르게 늘고 있는 제품과 성분이 내 피부 타입과 고민에 맞는지, 왜 맞는지까지 알려주는 뷰티 큐레이션 서비스",
 } as const;
 
+/**
+ * 공유 미리보기 공통값. 페이지에서 openGraph를 지정하면 루트 설정이 통째로 바뀌므로 페이지마다 이 값을 펼쳐 넣는다.
+ */
+export const OPEN_GRAPH_BASE = { siteName: SITE.name, locale: "ko_KR", type: "website" } as const;
+
 const LOCAL_URL = "http://localhost:3100";
 
 /** 환경 변수 (process.env 또는 테스트용 객체) */
