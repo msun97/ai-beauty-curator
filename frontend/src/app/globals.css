@@ -7,9 +7,14 @@
  * Tailwind 클래스로 사용: bg-brand, text-muted, rounded-card, shadow-card ...
  */
 @theme {
-  /* 글꼴: layout.tsx에서 next/font로 불러와 CSS 변수로 연결 */
-  --font-sans: var(--font-noto-sans-kr), "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
-  --font-display: var(--font-manrope), var(--font-noto-sans-kr), sans-serif; /* 영문 로고·라벨·숫자 */
+  /*
+   * 글꼴 (NFR-PERF-03): 한글은 기기 글꼴을 쓴다. iOS는 Apple SD Gothic Neo, 안드로이드는 Noto Sans CJK KR(Noto Sans KR과 같은 글꼴).
+   * 한글 웹 글꼴은 글자마다 나뉜 파일(16KB씩)을 화면에 쓰인 글자에 맞춰 6~12개 더 받아야 해서
+   * 모바일에서 첫 화면 글자가 그만큼 늦게 그려졌다 (Lighthouse LCP 요소가 모두 한글 글자).
+   * 영문 로고·라벨·숫자용 Manrope만 layout.tsx에서 next/font로 불러온다 (작고 미리 받음).
+   */
+  --font-sans: "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", system-ui, sans-serif;
+  --font-display: var(--font-manrope), "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif;
 
   /* 브랜드 */
   --color-brand: #b4466e; /* 흰 배경 대비 5.2 */

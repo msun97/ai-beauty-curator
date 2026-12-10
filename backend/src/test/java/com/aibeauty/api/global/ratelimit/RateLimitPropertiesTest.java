@@ -1,5 +1,6 @@
 package com.aibeauty.api.global.ratelimit;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
@@ -29,11 +30,11 @@ class RateLimitPropertiesTest {
 	@Test
 	@DisplayName("모든 제한 종류의 설정이 있어야 기동한다 (빠뜨리면 기동 실패)")
 	void requiresAllRules() {
-		assertThatCode(() -> new RateLimitProperties(true, 0, allRules())).doesNotThrowAnyException();
+		assertThatCode(() -> new RateLimitProperties(true, 0, "", allRules())).doesNotThrowAnyException();
 
 		Map<String, RateLimitProperties.Rule> missing = allRules();
 		missing.remove("mail-email");
-		assertThatThrownBy(() -> new RateLimitProperties(true, 0, missing)).isInstanceOf(IllegalStateException.class)
+		assertThatThrownBy(() -> new RateLimitProperties(true, 0, "", missing)).isInstanceOf(IllegalStateException.class)
 			.hasMessageContaining("mail-email");
 	}
 
@@ -42,13 +43,24 @@ class RateLimitPropertiesTest {
 	void rejectsInvalidValues() {
 		Map<String, RateLimitProperties.Rule> zeroLimit = allRules();
 		zeroLimit.put("login-ip", new RateLimitProperties.Rule(0, Duration.ofMinutes(1)));
-		assertThatThrownBy(() -> new RateLimitProperties(true, 0, zeroLimit)).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> new RateLimitProperties(true, 0, "", zeroLimit)).isInstanceOf(IllegalStateException.class);
 
 		Map<String, RateLimitProperties.Rule> tinyWindow = allRules();
 		tinyWindow.put("login-ip", new RateLimitProperties.Rule(10, Duration.ofMillis(500)));
-		assertThatThrownBy(() -> new RateLimitProperties(true, 0, tinyWindow)).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> new RateLimitProperties(true, 0, "", tinyWindow)).isInstanceOf(IllegalStateException.class);
 
-		assertThatThrownBy(() -> new RateLimitProperties(true, -1, allRules())).isInstanceOf(IllegalStateException.class);
+		assertThatThrownBy(() -> new RateLimitProperties(true, -1, "", allRules())).isInstanceOf(IllegalStateException.class);
+	}
+
+	@Test
+	@DisplayName("중계 비밀값은 비우거나(끔) 32자 이상이어야 한다 (짧으면 기동 실패)")
+	void relaySecretLength() {
+		assertThat(new RateLimitProperties(true, 1, null, allRules()).relayEnabled()).isFalse();
+		assertThat(new RateLimitProperties(true, 1, "  ", allRules()).relayEnabled()).isFalse();
+		assertThat(new RateLimitProperties(true, 1, "a".repeat(32), allRules()).relayEnabled()).isTrue();
+		assertThatThrownBy(() -> new RateLimitProperties(true, 1, "a".repeat(31), allRules()))
+			.isInstanceOf(IllegalStateException.class)
+			.hasMessageContaining("relay-secret");
 	}
 
 	@Test
@@ -61,7 +73,7 @@ class RateLimitPropertiesTest {
 				new AuthProperties.Cookie(false),
 				new AuthProperties.Login(5, Duration.ofMinutes(10), "login-secret-0123456789-0123456789-abc"),
 				new AuthProperties.PasswordReset(Duration.ofMinutes(30), "http://localhost/reset"), "2026-11");
-		RateLimitService service = new RateLimitService(jdbc, new RateLimitProperties(false, 0, allRules()), auth,
+		RateLimitService service = new RateLimitService(jdbc, new RateLimitProperties(false, 0, "", allRules()), auth,
 				Clock.systemUTC());
 
 		for (int i = 0; i < 100; i++) service.check(RateLimitRule.LOGIN_IP, "1.2.3.4");

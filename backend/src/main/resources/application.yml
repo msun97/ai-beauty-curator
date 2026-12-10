@@ -99,7 +99,8 @@ app:
         redirect-uri: ${GOOGLE_REDIRECT_URI:${FRONTEND_BASE_URL:http://localhost:3100}/api/auth/oauth/google/callback}
   rate-limit:                         # 요청 횟수 제한 (FIX-009). 고정 시간 구간
     enabled: ${RATE_LIMIT_ENABLED:true}
-    trusted-proxies: ${RATE_LIMIT_TRUSTED_PROXIES:0}  # 앞단 프록시 수. 배포 구조에 맞춰 설정 (로컬 0)
+    trusted-proxies: ${RATE_LIMIT_TRUSTED_PROXIES:0}  # 앞단 프록시 수 (로컬 0, Render 1). 프론트를 거치지 않은 요청에 쓴다
+    relay-secret: ${RATE_LIMIT_RELAY_SECRET:}          # 프론트 서버와 같은 값(32자 이상). 맞을 때만 프론트가 넘긴 사용자 IP를 믿는다. 비우면 끔
     rules:
       login-ip:   { limit: 10, window: 1m }   # 로그인
       auth-ip:    { limit: 10, window: 1m }   # 가입, 인증 코드 확인, 비밀번호 재설정 완료

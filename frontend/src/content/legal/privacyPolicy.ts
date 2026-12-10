@@ -3,11 +3,16 @@ import type { LegalDocument } from "./types";
 
 /**
  * 국외 이전 표의 행 (4항).
- * - 서버·DB 국가는 8주차 배포 때 Render·Neon에서 고른 실제 리전과 맞춘다 (기획서 8주차 일정).
+ * - 국가는 실제 리전과 같아야 한다 (2026-12-09 첫 배포 기준).
+ *   - Vercel: 화면 서버 함수는 frontend/vercel.json의 regions(sin1 = 싱가포르)에서 실행된다 (legal.test.ts가 대조).
+ *     회사·접속 기록은 미국에 있다.
+ *   - Render 웹 서비스 ai-beauty-curator-api: Singapore 리전
+ *   - Neon 프로젝트 ai-beauty-curator: AWS Asia Pacific (Singapore) 리전
+ *   리전을 옮기면 이 표도 같이 바꾼다.
  * - 메일은 Gmail SMTP로 보낸다 (FIX-008). 발송 업체를 바꾸면 이 행도 바꾼다.
  */
-const TRANSFER_ROWS: readonly (readonly string[])[] = [
-  ["Vercel Inc.", "미국", "접속 기록, 로그인 쿠키", "웹 화면 호스팅", "서비스 이용 시 네트워크로 전송", "위탁 계약 종료 또는 탈퇴 시까지"],
+export const TRANSFER_ROWS: readonly (readonly string[])[] = [
+  ["Vercel Inc.", "싱가포르(화면 서버), 미국(본사·접속 기록)", "접속 기록, 로그인 쿠키", "웹 화면 호스팅", "서비스 이용 시 네트워크로 전송", "위탁 계약 종료 또는 탈퇴 시까지"],
   ["Render Services, Inc.", "싱가포르", "1항의 모든 개인정보", "서버 운영", "서비스 이용 시 네트워크로 전송", "위탁 계약 종료 또는 탈퇴 시까지"],
   ["Neon (Databricks)", "싱가포르", "1항의 모든 개인정보", "데이터베이스 보관", "서비스 이용 시 네트워크로 전송", "위탁 계약 종료 또는 탈퇴 시까지"],
   [

@@ -75,6 +75,21 @@ cd backend && ./mvnw test
 cd frontend && npm run lint && npm test && npm run build
 ```
 
+### Lighthouse 측정 (모바일 LCP 2.5초, 접근성)
+
+```bash
+cd frontend
+# 배포 사이트 (Render 무료 서버가 잠들어 있으면 먼저 한 번 열어 깨운다)
+node scripts/lighthouse.mjs https://ai-beauty-curator.vercel.app / /search /login /products/30
+# 로컬은 개발 서버가 아니라 next build && next start로 띄운 뒤 잰다
+node scripts/lighthouse.mjs http://localhost:3100 / /search --runs 3
+# 로그인해야 보이는 화면: 쿠키를 환경 변수로 넘긴다 (명령줄 인수로 넘기지 않음)
+LIGHTHOUSE_COOKIE="access_token=...; refresh_token=..." node scripts/lighthouse.mjs http://localhost:3100 /my /saved /recommend --runs 1
+```
+- Lighthouse 기본 모바일 설정(기기·느린 4G 흉내)으로 경로마다 N번(기본 3번) 재서 LCP 가운데 값을 씁니다. 기준(LCP 2500ms 이하, 실패한 접근성 항목 0개)을 못 넘은 경로가 있으면 종료 코드 1입니다.
+- Git Bash에서는 `/`로 시작하는 인수가 Windows 경로로 바뀌므로 앞에 `MSYS_NO_PATHCONV=1`을 붙입니다.
+- 다른 서버가 함께 돌고 있으면 로컬 측정은 수백 ms씩 흔들립니다. 작은 차이는 배포 사이트에서 확인합니다.
+
 ## 환경 변수
 
 | 변수 | 위치 | 설명 | 기본값 (로컬) |
@@ -93,7 +108,8 @@ cd frontend && npm run lint && npm test && npm run build
 | `MAIL_PROVIDER` | backend | 메일 발송 방식 (`log`: 링크·인증 코드를 로그로 출력(로컬 전용), `smtp`: 실제 발송) | local 프로필은 `log` |
 | `MAIL_USERNAME` / `MAIL_PASSWORD` | backend | SMTP 계정 (`smtp`일 때 필수). Gmail은 계정 주소와 **앱 비밀번호**(2단계 인증 필요) | 없음 |
 | `MAIL_HOST` / `MAIL_PORT` | backend | SMTP 서버 | `smtp.gmail.com` / `587` |
-| `RATE_LIMIT_TRUSTED_PROXIES` | backend | 요청 횟수 제한에서 IP를 고를 때 믿을 앞단 프록시 수. **배포 구조에 맞게 꼭 설정** (0이면 모든 사용자가 프록시 IP 하나로 묶여 함께 제한됨) | `0` |
+| `RATE_LIMIT_RELAY_SECRET` | backend, frontend | 요청 횟수 제한용 중계 비밀값 (32자 이상, **백엔드와 프론트에 같은 값**). 프론트 서버가 로그인·가입 요청에 사용자 IP와 이 값을 붙여 넘기고, 백엔드는 값이 맞을 때만 그 IP로 횟수를 셈. 비우면 끔 (운영에서 비우면 모든 사용자가 Vercel 서버 IP로 묶여 함께 제한됨) | 없음 |
+| `RATE_LIMIT_TRUSTED_PROXIES` | backend | 프론트를 거치지 않은 요청(백엔드 주소 직접 호출)에서 IP를 고를 때 믿을 앞단 프록시 수. Render는 `1` (앞단이 받은 상대의 주소를 `X-Forwarded-For` 끝에 붙임). 크게 잡으면 꾸민 헤더로 제한을 피해 갈 수 있음 | `0` |
 | `RATE_LIMIT_ENABLED` | backend | 요청 횟수 제한 켜기/끄기 (장애 시 비상용) | `true` |
 | `NAVER_CLIENT_ID` / `NAVER_CLIENT_SECRET` | backend | 네이버 데이터랩 검색어 트렌드 API 키 (주 1회 외부 관심도 수집). 비우면 수집을 건너뜀 | 없음 |
 | `AI_PROVIDER` | backend | 리뷰 분석 AI 호출 (`claude`: 실제 호출, `disabled`: 호출 안 함). 꺼져 있어도 다른 기능은 정상 동작 | `disabled` |

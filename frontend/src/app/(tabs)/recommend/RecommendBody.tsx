@@ -77,8 +77,14 @@ export async function RecommendBody({ category }: { category: string | null }) {
               )}
             </Panel>
           ) : (
-            // 다시 추천받으면 피드백 상태를 새 결과로 다시 시작한다
-            <RecommendList key={recommendation.id} recommendationId={recommendation.id} items={items} />
+            // 다시 추천받으면 피드백 상태를 새 결과로 다시 시작한다.
+            // 카드 제목(h3) 위에 목록 제목을 둬서 제목 단계가 h1 → h3로 건너뛰지 않게 한다 (NFR-UX-03)
+            <section aria-labelledby="recommend-list-title">
+              <h2 id="recommend-list-title" className="sr-only">
+                추천 제품
+              </h2>
+              <RecommendList key={recommendation.id} recommendationId={recommendation.id} items={items} />
+            </section>
           )}
           <p className="mx-screen mt-6 flex items-start gap-1.5 rounded-md bg-surface-muted px-4 py-3 text-xs text-muted">
             <Icon name="info" size={14} className="mt-0.5 shrink-0" />
