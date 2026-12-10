@@ -222,13 +222,15 @@ function CodeStep({
   const [code, setCode] = useState("");
   const [errors, setErrors] = useState<FormErrors<"code">>(NO_ERRORS);
   const [submitting, setSubmitting] = useState(false);
-  const [cooldown, setCooldown] = useState(RESEND_COOLDOWN_SECONDS);
   const [resending, setResending] = useState(false);
   const [resent, setResent] = useState(false);
-  // 코드 만료 시각. 1초씩 빼지 않고 시각으로 계산해 탭이 백그라운드에 있어도 어긋나지 않게 한다
+  // 코드 만료 시각과 다시 받을 수 있는 시각. 1초씩 빼지 않고 시각으로 계산한다.
+  // 백그라운드 탭에서는 브라우저가 타이머를 늦추므로, 빼는 방식이면 다른 앱에서 메일을 보고 돌아왔을 때 초가 멈춰 있다
   const [expiresAt, setExpiresAt] = useState(() => Date.now() + CODE_TTL_SECONDS * 1000);
+  const [resendAt, setResendAt] = useState(() => Date.now() + RESEND_COOLDOWN_SECONDS * 1000);
   const [now, setNow] = useState(() => Date.now());
   const remaining = Math.max(0, Math.ceil((expiresAt - now) / 1000));
+  const cooldown = Math.max(0, Math.ceil((resendAt - now) / 1000));
   const expired = remaining === 0;
   const input = useRef<HTMLInputElement>(null);
 
@@ -236,16 +238,17 @@ function CodeStep({
     input.current?.focus();
   }, []);
 
-  useEffect(() => {
-    if (cooldown <= 0) return;
-    const timer = setTimeout(() => setCooldown((s) => s - 1), 1000);
-    return () => clearTimeout(timer);
-  }, [cooldown]);
-
+  // 다시 받기 대기(60초)는 유효 시간(10분)보다 먼저 끝나므로, 만료 전까지만 시계를 돌리면 둘 다 갱신된다
   useEffect(() => {
     if (expired) return;
-    const timer = setInterval(() => setNow(Date.now()), 1000);
-    return () => clearInterval(timer);
+    const tick = () => setNow(Date.now());
+    const timer = setInterval(tick, 1000);
+    // 탭으로 돌아오는 즉시 맞춘다 (백그라운드에서는 interval이 1분까지 늦춰질 수 있음)
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", tick);
+    };
   }, [expired]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -281,9 +284,10 @@ function CodeStep({
       await signupApi.requestCode(email);
       setCode("");
       setResent(true);
-      setCooldown(RESEND_COOLDOWN_SECONDS);
-      setExpiresAt(Date.now() + CODE_TTL_SECONDS * 1000);
-      setNow(Date.now());
+      const sentAt = Date.now();
+      setResendAt(sentAt + RESEND_COOLDOWN_SECONDS * 1000);
+      setExpiresAt(sentAt + CODE_TTL_SECONDS * 1000);
+      setNow(sentAt);
       input.current?.focus();
     } catch (e) {
       setErrors(toFormErrors(e, ["code"] as const));
