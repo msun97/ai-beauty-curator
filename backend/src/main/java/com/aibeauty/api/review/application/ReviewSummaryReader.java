@@ -49,7 +49,9 @@ public class ReviewSummaryReader {
 		List<Row> rows = jdbc.query("""
 				SELECT l.line_no, l.content, e.review_id, e.sentence, r.written_at, d.name AS source_name
 				FROM review_summary_lines l
+				-- 관리자가 숨긴 리뷰의 근거 문장은 보여주지 않는다 (FR-ADM-05). 요약은 다음 분석 실행 때 다시 만든다
 				LEFT JOIN review_summary_evidences e ON e.summary_line_id = l.id
+				    AND NOT EXISTS (SELECT 1 FROM reviews h WHERE h.id = e.review_id AND h.hidden)
 				LEFT JOIN reviews r ON r.id = e.review_id
 				LEFT JOIN data_sources d ON d.id = r.data_source_id
 				WHERE l.summary_id = ?
@@ -93,7 +95,7 @@ public class ReviewSummaryReader {
 				SELECT count(*)
 				FROM reviews r
 				JOIN review_analyses a ON a.review_id = r.id AND a.prompt_version = ? AND a.status = 'SUCCESS'
-				WHERE r.product_id = ? AND r.analysis_status = 'DONE'
+				WHERE r.product_id = ? AND r.analysis_status = 'DONE' AND NOT r.hidden
 				  AND EXISTS (SELECT 1 FROM review_analysis_topics t
 				              WHERE t.analysis_id = a.id AND t.evidence_sentence IS NOT NULL)
 				""", Integer.class, analysisPromptVersion, productId);
