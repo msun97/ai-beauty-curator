@@ -35,7 +35,7 @@ import {
   type DetailValues,
 } from "@/lib/auth/signupValidation";
 import { NO_ERRORS, firstErrorField, toFormErrors, type FieldErrors, type FormErrors } from "@/lib/form/formErrors";
-import { useResetAfterLeave } from "@/lib/form/useResetAfterLeave";
+import { useResetOnLeave } from "@/lib/form/useResetAfterLeave";
 
 /** 인증 코드를 다시 보낼 수 있을 때까지 기다리는 시간 (백엔드 재발송 간격과 같게) */
 const RESEND_COOLDOWN_SECONDS = 60;
@@ -61,8 +61,9 @@ export function SignupForm() {
   const [returnedToEmail, setReturnedToEmail] = useState(false);
   // 가입 단계에서 인증 시간(30분)이 지나 이메일 단계로 돌아왔을 때의 안내와, 다시 입력하지 않게 채워 둘 이메일
   const [expired, setExpired] = useState<{ message: string; email: string } | null>(null);
-  // 가입을 마치고 떠난 뒤 다시 왔을 때 인증 완료·입력값·"가입하는 중" 상태가 남지 않게 처음 단계로 되돌린다
-  const markCompleted = useResetAfterLeave(() => {
+  // 가입 화면을 떠나면(가입 완료, 이미 가입된 이메일 안내 후 로그인, 중간에 뒤로 가기 등) 처음 단계로 되돌린다.
+  // cacheComponents가 화면을 숨겨 두었다가 다시 보여주므로, 돌아왔을 때 인증 완료·입력값이 남지 않게 한다
+  useResetOnLeave(() => {
     setStep({ name: "email" });
     setReturnedToEmail(false);
     setExpired(null);
@@ -89,15 +90,13 @@ export function SignupForm() {
             setReturnedToEmail(true);
             setStep({ name: "email" });
           }}
-          onVerified={(result) => {
-            if (result.registered) {
-              // 끝난 흐름이다. "로그인하러 가기" 등으로 떠난 뒤 회원가입을 다시 누르면 처음 단계부터 보이게 한다
-              markCompleted();
-              setStep({ name: "registered", email: step.email });
-            } else {
-              setStep({ name: "details", email: step.email, verificationToken: result.verificationToken });
-            }
-          }}
+          onVerified={(result) =>
+            setStep(
+              result.registered
+                ? { name: "registered", email: step.email }
+                : { name: "details", email: step.email, verificationToken: result.verificationToken },
+            )
+          }
         />
       );
     case "registered":
@@ -107,7 +106,6 @@ export function SignupForm() {
         <DetailsStep
           email={step.email}
           verificationToken={step.verificationToken}
-          onCompleted={markCompleted}
           onExpired={(message) => {
             setExpired({ message, email: step.email });
             setReturnedToEmail(true);
@@ -403,13 +401,10 @@ function RegisteredNotice({ email }: { email: string }) {
 function DetailsStep({
   email,
   verificationToken,
-  onCompleted,
   onExpired,
 }: {
   email: string;
   verificationToken: string;
-  /** 가입을 마치고 다른 화면으로 이동하기 직전에 부른다 */
-  onCompleted: () => void;
   /** 가입용 토큰이 만료(30분)·사용됨: 이메일 인증부터 다시 하게 한다 */
   onExpired: (message: string) => void;
 }) {
@@ -470,9 +465,7 @@ function DetailsStep({
     // 비회원 때 담은 비교 목록도 계정으로 옮긴다 (FR-CMP-01)
     const next = safeNextPath(new URLSearchParams(window.location.search).get("next"));
     await mergeGuestCompareAfterLogin();
-    const destination = await savePendingProfileAfterSignup(next);
-    onCompleted();
-    router.replace(destination);
+    router.replace(await savePendingProfileAfterSignup(next));
     router.refresh();
   }
 

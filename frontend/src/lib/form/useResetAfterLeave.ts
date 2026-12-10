@@ -33,3 +33,18 @@ export function useResetAfterLeave(reset: () => void): () => void {
     completed.current = true;
   };
 }
+
+/**
+ * 화면을 떠날 때마다(숨겨질 때) 무조건 처음 상태로 되돌린다.
+ * 가입처럼 중간에 떠났다가 돌아오면 처음부터 다시 하는 게 자연스러운 흐름에 쓴다.
+ * (인증을 마친 뒤 뒤로 가기로 떠났다가 회원가입을 다시 누르면 "인증 완료" 단계가 남아 있던 문제)
+ */
+export function useResetOnLeave(reset: () => void): void {
+  const latestReset = useRef(reset);
+
+  useEffect(() => {
+    latestReset.current = reset;
+  });
+
+  useEffect(() => () => latestReset.current(), []);
+}
