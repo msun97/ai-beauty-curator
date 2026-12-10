@@ -89,13 +89,15 @@ export function SignupForm() {
             setReturnedToEmail(true);
             setStep({ name: "email" });
           }}
-          onVerified={(result) =>
-            setStep(
-              result.registered
-                ? { name: "registered", email: step.email }
-                : { name: "details", email: step.email, verificationToken: result.verificationToken },
-            )
-          }
+          onVerified={(result) => {
+            if (result.registered) {
+              // 끝난 흐름이다. "로그인하러 가기" 등으로 떠난 뒤 회원가입을 다시 누르면 처음 단계부터 보이게 한다
+              markCompleted();
+              setStep({ name: "registered", email: step.email });
+            } else {
+              setStep({ name: "details", email: step.email, verificationToken: result.verificationToken });
+            }
+          }}
         />
       );
     case "registered":
