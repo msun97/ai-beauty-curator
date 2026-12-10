@@ -6,8 +6,9 @@ import { describe, expect, it } from "vitest";
 import { isDocumentAgreement, SIGNUP_AGREEMENTS } from "@/lib/auth/agreements";
 
 import { AGREEMENT_DOCUMENTS, LEGAL_DOCUMENTS } from "./index";
-import { addendumText, formatEffectiveDate, LEGAL_VERSION } from "./meta";
+import { addendumText, formatEffectiveDate, LEGAL_EFFECTIVE_DATE, LEGAL_VERSION } from "./meta";
 import { parseEmphasis } from "./emphasis";
+import { TRANSFER_ROWS } from "./privacyPolicy";
 import type { LegalBlock, LegalDocument } from "./types";
 
 function allTexts(doc: LegalDocument): string[] {
@@ -37,6 +38,11 @@ describe("약관 버전·시행일", () => {
     expect(formatEffectiveDate("2026-12-01")).toBe("2026년 12월 1일");
     expect(formatEffectiveDate(null)).toBe("정식 공개일");
     expect(() => formatEffectiveDate("2026/12/01")).toThrow();
+  });
+
+  it("시행일이 정해져 있다 (운영 화면에 '정식 공개일'로 남지 않게)", () => {
+    expect(LEGAL_EFFECTIVE_DATE).not.toBeNull();
+    expect(formatEffectiveDate()).not.toBe("정식 공개일");
   });
 
   it("부칙 문장에 시행일과 버전이 들어간다", () => {
@@ -77,6 +83,18 @@ describe("문서 내용", () => {
       for (const table of tables) {
         for (const row of table.rows) expect(row.length, `${doc.id}: ${table.caption}`).toBe(table.head.length);
       }
+    }
+  });
+
+  it("국외 이전 표의 Vercel 국가가 vercel.json 서버 리전과 같다", () => {
+    const REGION_COUNTRY: Record<string, string> = { sin1: "싱가포르", icn1: "대한민국", hnd1: "일본", iad1: "미국", sfo1: "미국" };
+    const config = JSON.parse(readFileSync(fileURLToPath(new URL("../../../vercel.json", import.meta.url)), "utf8")) as {
+      regions?: string[];
+    };
+    const country = TRANSFER_ROWS.find((row) => row[0].startsWith("Vercel"))?.[1] ?? "";
+    for (const region of config.regions ?? ["iad1"]) {
+      expect(REGION_COUNTRY[region], `표에 없는 리전: ${region}`).toBeDefined();
+      expect(country).toContain(REGION_COUNTRY[region]);
     }
   });
 
