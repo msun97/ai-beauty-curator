@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { isDocumentAgreement, SIGNUP_AGREEMENTS } from "@/lib/auth/agreements";
 
 import { AGREEMENT_DOCUMENTS, LEGAL_DOCUMENTS } from "./index";
-import { addendumText, formatEffectiveDate, LEGAL_VERSION } from "./meta";
+import { addendumText, formatEffectiveDate, LEGAL_EFFECTIVE_DATE, LEGAL_VERSION } from "./meta";
 import { parseEmphasis } from "./emphasis";
 import type { LegalBlock, LegalDocument } from "./types";
 
@@ -37,6 +37,11 @@ describe("약관 버전·시행일", () => {
     expect(formatEffectiveDate("2026-12-01")).toBe("2026년 12월 1일");
     expect(formatEffectiveDate(null)).toBe("정식 공개일");
     expect(() => formatEffectiveDate("2026/12/01")).toThrow();
+  });
+
+  it("시행일이 정해져 있다 (운영 화면에 '정식 공개일'로 남지 않게)", () => {
+    expect(LEGAL_EFFECTIVE_DATE).not.toBeNull();
+    expect(formatEffectiveDate()).not.toBe("정식 공개일");
   });
 
   it("부칙 문장에 시행일과 버전이 들어간다", () => {
