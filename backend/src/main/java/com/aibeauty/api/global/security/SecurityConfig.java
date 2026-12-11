@@ -15,6 +15,7 @@ import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtValidators;
@@ -30,6 +31,7 @@ import com.aibeauty.api.global.ratelimit.RateLimitFilter;
 import com.aibeauty.api.global.ratelimit.RateLimitService;
 import com.aibeauty.api.global.error.CommonErrorCode;
 import com.aibeauty.api.global.error.ErrorResponseWriter;
+import com.aibeauty.api.user.domain.UserRepository;
 
 @Configuration
 @EnableConfigurationProperties({ AuthProperties.class, EmailVerificationProperties.class, OAuthProperties.class })
@@ -92,12 +94,14 @@ public class SecurityConfig {
 	}
 
 	@Bean
-	public JwtDecoder jwtDecoder(AuthProperties properties) {
+	public JwtDecoder jwtDecoder(AuthProperties properties, UserRepository userRepository) {
 		NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(secretKey(properties))
 			.macAlgorithm(MacAlgorithm.HS256)
 			.build();
-		// 서명·만료 시각과 함께 발급자(iss)도 검증한다
-		decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(properties.jwt().issuer()));
+		// 서명·만료 시각과 함께 발급자(iss)도 검증하고, 비밀번호를 바꾸기 전에 발급된 토큰은 거부한다
+		decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+				JwtValidators.createDefaultWithIssuer(properties.jwt().issuer()),
+				new PasswordChangedTokenValidator(userRepository)));
 		return decoder;
 	}
 
