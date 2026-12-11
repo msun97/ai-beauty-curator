@@ -341,10 +341,13 @@ class AuthIntegrationTest {
 	class PasswordReset {
 
 		@Test
-		@DisplayName("링크로 비밀번호를 바꾸면 기존 로그인이 해제되고, 같은 링크는 다시 쓸 수 없다")
+		@DisplayName("링크로 비밀번호를 바꾸면 기존 로그인(Access·Refresh Token 모두)이 해제되고, 같은 링크는 다시 쓸 수 없다")
 		void resetFlow() throws Exception {
 			String email = newEmail();
-			Cookie oldRefresh = signup(email).getResponse().getCookie(AuthCookies.REFRESH_TOKEN);
+			MockHttpServletResponse otherBrowser = signup(email).getResponse();
+			Cookie oldRefresh = otherBrowser.getCookie(AuthCookies.REFRESH_TOKEN);
+			Cookie oldAccess = otherBrowser.getCookie(AuthCookies.ACCESS_TOKEN);
+			mockMvc.perform(get("/api/users/me").cookie(oldAccess)).andExpect(status().isOk());
 
 			mockMvc.perform(json(post("/api/auth/password-reset/request"), "{\"email\":\"" + email + "\"}"))
 				.andExpect(status().isAccepted());
@@ -356,11 +359,15 @@ class AuthIntegrationTest {
 			mockMvc.perform(json(post("/api/auth/password-reset/confirm"), confirmBody))
 				.andExpect(status().isNoContent());
 
+			// 다른 브라우저: 만료 전인 Access Token으로 새로고침해도 로그인이 풀린다
+			mockMvc.perform(get("/api/users/me").cookie(oldAccess)).andExpect(status().isUnauthorized());
 			refresh(oldRefresh).andExpect(status().isUnauthorized());
 			mockMvc.perform(json(post("/api/auth/login"), loginBody(email, PASSWORD)))
 				.andExpect(status().isUnauthorized());
-			mockMvc.perform(json(post("/api/auth/login"), loginBody(email, "newpass456")))
-				.andExpect(status().isOk());
+			Cookie newAccess = mockMvc.perform(json(post("/api/auth/login"), loginBody(email, "newpass456")))
+				.andExpect(status().isOk())
+				.andReturn().getResponse().getCookie(AuthCookies.ACCESS_TOKEN);
+			mockMvc.perform(get("/api/users/me").cookie(newAccess)).andExpect(status().isOk());
 			mockMvc.perform(json(post("/api/auth/password-reset/confirm"), confirmBody))
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.code").value("INVALID_RESET_TOKEN"));
