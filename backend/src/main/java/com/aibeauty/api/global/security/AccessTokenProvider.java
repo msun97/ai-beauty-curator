@@ -19,6 +19,8 @@ import com.aibeauty.api.user.domain.User;
 public class AccessTokenProvider {
 
 	public static final String ROLE_CLAIM = "role";
+	/** 발급 당시 비밀번호 변경 시각(epoch ms). 비밀번호가 바뀌면 이전 토큰을 거부하는 데 쓴다 */
+	public static final String PASSWORD_CHANGED_AT_CLAIM = "pwd_at";
 
 	private final JwtEncoder jwtEncoder;
 	private final AuthProperties properties;
@@ -36,6 +38,7 @@ public class AccessTokenProvider {
 			.issuer(properties.jwt().issuer())
 			.subject(String.valueOf(user.getId()))
 			.claim(ROLE_CLAIM, user.getRole().name())
+			.claim(PASSWORD_CHANGED_AT_CLAIM, user.getPasswordChangedAt().toEpochMilli())
 			.issuedAt(now)
 			.expiresAt(now.plus(properties.jwt().accessTokenTtl()))
 			.build();
