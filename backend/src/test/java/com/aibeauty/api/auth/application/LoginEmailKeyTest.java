@@ -21,7 +21,7 @@ class LoginEmailKeyTest {
 						Duration.ofDays(14), Duration.ZERO),
 				new AuthProperties.Cookie(false),
 				new AuthProperties.Login(5, Duration.ofMinutes(10), secret),
-				new AuthProperties.PasswordReset(Duration.ofMinutes(30), "http://localhost/reset"),
+				new AuthProperties.PasswordReset(Duration.ofMinutes(30), "http://localhost/reset", "http://localhost/signup"),
 				"2026-11"));
 	}
 

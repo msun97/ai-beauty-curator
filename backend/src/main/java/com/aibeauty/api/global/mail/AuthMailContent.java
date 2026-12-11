@@ -16,6 +16,21 @@ record AuthMailContent(String subject, String text) {
 				""".formatted(resetLink));
 	}
 
+	static AuthMailContent passwordResetUnregistered(String signupUrl) {
+		return new AuthMailContent("[pickly] 비밀번호 재설정 안내", """
+				pickly 비밀번호 재설정을 요청하셨어요.
+				하지만 이 이메일 주소로 가입된 계정이 없어요.
+
+				다른 이메일로 가입하셨다면 그 이메일로 다시 요청해 주세요.
+				구글 등 소셜 계정으로 가입하셨다면 로그인 화면에서 해당 버튼으로 로그인해 주세요.
+				아직 가입하지 않으셨다면 아래 링크에서 가입할 수 있어요.
+
+				%s
+
+				직접 요청하지 않았다면 이 메일을 무시해 주세요.
+				""".formatted(signupUrl));
+	}
+
 	static AuthMailContent verificationCode(String code) {
 		return new AuthMailContent("[pickly] 인증 코드 " + code, """
 				pickly 회원가입 인증 코드예요.

@@ -22,6 +22,11 @@ public class LoggingAuthMailSender implements AuthMailSender {
 	}
 
 	@Override
+	public void sendPasswordResetUnregistered(String email, String signupUrl) {
+		log.info("[로컬 전용] 비밀번호 재설정 요청 — 가입되지 않은 이메일 안내 메일 대신 출력: to={}", email);
+	}
+
+	@Override
 	public void sendVerificationCode(String email, String code) {
 		log.info("[로컬 전용] 인증 코드 메일 대신 코드 출력: to={}, code={}", email, code);
 	}

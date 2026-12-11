@@ -11,8 +11,8 @@ import org.springframework.transaction.event.TransactionalEventListener;
  * 인증 메일을 요청 처리와 분리해 보낸다 (FIX-015).
  *
  * - 코드·토큰을 저장한 트랜잭션이 커밋된 뒤에만 보낸다. 저장이 실패(롤백)하면 메일도 나가지 않는다.
- * - 메일 전용 스레드에서 보내 응답이 SMTP를 기다리지 않는다. 가입된 이메일만 메일을 보내는 비밀번호 재설정도
- *   응답 시간이 같아져 가입 여부가 드러나지 않는다 (FR-AUTH-05).
+ * - 메일 전용 스레드에서 보내 응답이 SMTP를 기다리지 않는다. 비밀번호 재설정은 가입 여부에 따라 보내는 메일이
+ *   다르지만 응답 시간은 같아 가입 여부가 드러나지 않는다 (FR-AUTH-05).
  * - 발송 실패는 경고 로그로만 남긴다. 사용자 응답은 이미 202로 끝났고, 사용자는 60초 뒤 다시 받을 수 있다.
  *   로그에는 가린 이메일만 남기고 인증 코드·재설정 링크는 남기지 않는다.
  */
@@ -37,6 +37,13 @@ public class AuthMailDispatcher {
 	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
 	public void on(PasswordResetMailRequested event) {
 		send("비밀번호 재설정", event.email(), () -> mailSender.sendPasswordResetLink(event.email(), event.resetLink()));
+	}
+
+	@Async(MailAsyncConfig.MAIL_EXECUTOR)
+	@TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+	public void on(PasswordResetUnregisteredMailRequested event) {
+		send("비밀번호 재설정(미가입 안내)", event.email(),
+				() -> mailSender.sendPasswordResetUnregistered(event.email(), event.signupUrl()));
 	}
 
 	private static void send(String kind, String email, Runnable sending) {
