@@ -13,6 +13,9 @@ public interface AuthMailSender {
 
 	void sendPasswordResetLink(String email, String resetLink);
 
+	/** 가입되지 않은 이메일로 비밀번호 재설정을 요청했을 때: 가입된 계정이 없다는 안내 */
+	void sendPasswordResetUnregistered(String email, String signupUrl);
+
 	/** @param code 6자리 인증 코드 */
 	void sendVerificationCode(String email, String code);
 }

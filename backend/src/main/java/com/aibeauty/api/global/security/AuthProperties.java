@@ -49,7 +49,10 @@ public record AuthProperties(Jwt jwt, Cookie cookie, Login login, PasswordReset 
 		}
 	}
 
-	/** linkBaseUrl: 메일에 넣을 프론트엔드 비밀번호 재설정 화면 주소 */
-	public record PasswordReset(Duration tokenTtl, String linkBaseUrl) {
+	/**
+	 * linkBaseUrl: 메일에 넣을 프론트엔드 비밀번호 재설정 화면 주소
+	 * signupUrl: 가입되지 않은 이메일로 재설정을 요청했을 때 안내 메일에 넣을 회원가입 화면 주소
+	 */
+	public record PasswordReset(Duration tokenTtl, String linkBaseUrl, String signupUrl) {
 	}
 }

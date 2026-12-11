@@ -69,6 +69,11 @@ public class BrevoAuthMailSender implements AuthMailSender {
 	}
 
 	@Override
+	public void sendPasswordResetUnregistered(String email, String signupUrl) {
+		send(email, AuthMailContent.passwordResetUnregistered(signupUrl));
+	}
+
+	@Override
 	public void sendVerificationCode(String email, String code) {
 		send(email, AuthMailContent.verificationCode(code));
 	}

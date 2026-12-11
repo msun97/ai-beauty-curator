@@ -3,7 +3,6 @@ package com.aibeauty.api.auth;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.after;
 import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
@@ -91,12 +90,16 @@ class AsyncMailIntegrationTest {
 	}
 
 	@Test
-	@DisplayName("비밀번호 재설정: 가입된 이메일(메일 발송)과 없는 이메일의 응답이 모두 SMTP를 기다리지 않는다 (가입 여부 비노출)")
+	@DisplayName("비밀번호 재설정: 가입된 이메일(재설정 메일)과 없는 이메일(미가입 안내 메일)의 응답이 모두 SMTP를 기다리지 않는다 (가입 여부 비노출)")
 	void passwordResetTimingDoesNotRevealAccount() throws Exception {
 		doAnswer(invocation -> {
 			Thread.sleep(SLOW_SMTP_MS);
 			return null;
 		}).when(mailSender).sendPasswordResetLink(anyString(), anyString());
+		doAnswer(invocation -> {
+			Thread.sleep(SLOW_SMTP_MS);
+			return null;
+		}).when(mailSender).sendPasswordResetUnregistered(anyString(), anyString());
 		String registered = newEmail();
 		mockMvc
 			.perform(json(post("/api/auth/signup"),
@@ -110,7 +113,8 @@ class AsyncMailIntegrationTest {
 		assertThat(registeredElapsed).isLessThan(FAST_RESPONSE_MS);
 		assertThat(unknownElapsed).isLessThan(FAST_RESPONSE_MS);
 		verify(mailSender, timeout(SLOW_SMTP_MS + 3_000)).sendPasswordResetLink(eq(registered), anyString());
-		verify(mailSender, after(500).never()).sendPasswordResetLink(eq(unknown), anyString());
+		verify(mailSender, timeout(SLOW_SMTP_MS + 3_000)).sendPasswordResetUnregistered(eq(unknown), anyString());
+		verify(mailSender, never()).sendPasswordResetLink(eq(unknown), anyString());
 	}
 
 	private void requestCode(String email) throws Exception {
