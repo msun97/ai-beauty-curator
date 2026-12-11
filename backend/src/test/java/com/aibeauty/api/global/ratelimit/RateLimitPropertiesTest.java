@@ -72,7 +72,7 @@ class RateLimitPropertiesTest {
 						Duration.ofDays(14), Duration.ZERO),
 				new AuthProperties.Cookie(false),
 				new AuthProperties.Login(5, Duration.ofMinutes(10), "login-secret-0123456789-0123456789-abc"),
-				new AuthProperties.PasswordReset(Duration.ofMinutes(30), "http://localhost/reset"), "2026-11");
+				new AuthProperties.PasswordReset(Duration.ofMinutes(30), "http://localhost/reset", "http://localhost/signup"), "2026-11");
 		RateLimitService service = new RateLimitService(jdbc, new RateLimitProperties(false, 0, "", allRules()), auth,
 				Clock.systemUTC());
 

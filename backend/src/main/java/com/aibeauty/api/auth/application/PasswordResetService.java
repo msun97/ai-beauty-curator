@@ -15,6 +15,7 @@ import com.aibeauty.api.auth.domain.PasswordResetTokenRepository;
 import com.aibeauty.api.auth.domain.RevokedReason;
 import com.aibeauty.api.global.error.BusinessException;
 import com.aibeauty.api.global.mail.PasswordResetMailRequested;
+import com.aibeauty.api.global.mail.PasswordResetUnregisteredMailRequested;
 import com.aibeauty.api.auth.domain.AuthErrorCode;
 import com.aibeauty.api.global.security.AuthProperties;
 import com.aibeauty.api.global.security.TokenGenerator;
@@ -56,26 +57,26 @@ public class PasswordResetService {
 	}
 
 	/**
-	 * 가입된 이메일이면 재설정 링크를 보낸다. 가입 여부를 알 수 없도록,
-	 * 호출하는 쪽은 결과와 관계없이 같은 응답을 반환한다.
+	 * 가입된 이메일이면 재설정 링크를, 가입되지 않은 이메일이면 "가입된 계정이 없다"는 안내 메일을 보낸다.
+	 * 가입 여부는 메일함 주인에게만 알려 주고, 화면(응답)은 결과와 관계없이 같게 둔다.
 	 */
 	@Transactional
 	public void request(String rawEmail) {
 		String email = AuthService.normalizeEmail(rawEmail);
 		// 받는 이메일 기준 횟수 제한 (FIX-009). 가입 여부를 보기 전에 세야 응답으로 가입 여부가 드러나지 않는다
 		rateLimitService.check(RateLimitRule.MAIL_EMAIL, email);
-		userRepository.findByEmail(email).ifPresent(user -> {
+		userRepository.findByEmail(email).ifPresentOrElse(user -> {
 			Instant now = clock.instant();
 			passwordResetTokenRepository.invalidateAllByUser(user.getId(), now);
 
 			String rawToken = TokenGenerator.newToken();
 			passwordResetTokenRepository.save(PasswordResetToken.issue(user, TokenGenerator.hash(rawToken),
 					now.plus(properties.passwordReset().tokenTtl()), now));
-			// 커밋 후 따로 보낸다 (FIX-015). 가입된 이메일만 메일을 보내지만 응답이 SMTP를 기다리지 않아
-			// 응답 시간으로 가입 여부가 드러나지 않는다
+			// 커밋 후 따로 보낸다 (FIX-015). 응답이 SMTP를 기다리지 않아 응답 시간으로 가입 여부가 드러나지 않는다
 			events.publishEvent(new PasswordResetMailRequested(user.getEmail(),
 					properties.passwordReset().linkBaseUrl() + "?token=" + rawToken));
-		});
+		}, () -> events.publishEvent(new PasswordResetUnregisteredMailRequested(email,
+				properties.passwordReset().signupUrl())));
 	}
 
 	/**

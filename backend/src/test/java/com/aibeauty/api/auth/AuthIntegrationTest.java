@@ -2,6 +2,7 @@ package com.aibeauty.api.auth;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.endsWith;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -390,10 +391,12 @@ class AuthIntegrationTest {
 		}
 
 		@Test
-		@DisplayName("가입되지 않은 이메일도 같은 응답을 받고, 메일은 보내지 않는다")
+		@DisplayName("가입되지 않은 이메일도 같은 응답을 받고, 재설정 링크 대신 가입된 계정이 없다는 안내 메일을 받는다")
 		void sameResponseForUnknownEmail() throws Exception {
-			mockMvc.perform(json(post("/api/auth/password-reset/request"), "{\"email\":\"" + newEmail() + "\"}"))
+			String email = newEmail();
+			mockMvc.perform(json(post("/api/auth/password-reset/request"), "{\"email\":\"" + email + "\"}"))
 				.andExpect(status().isAccepted());
+			verify(mailSender).sendPasswordResetUnregistered(eq(email), endsWith("/signup"));
 			verify(mailSender, never()).sendPasswordResetLink(any(), any());
 		}
 	}

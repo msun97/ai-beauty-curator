@@ -53,6 +53,21 @@ class SmtpAuthMailSenderTest {
 	}
 
 	@Test
+	@DisplayName("미가입 이메일 안내 메일: 가입된 계정이 없다는 문구와 가입 링크")
+	void passwordResetUnregistered() throws Exception {
+		JavaMailSender javaMailSender = mock(JavaMailSender.class);
+		when(javaMailSender.createMimeMessage()).thenReturn(new JavaMailSenderImpl().createMimeMessage());
+
+		new SmtpAuthMailSender(javaMailSender, PROPERTIES)
+			.sendPasswordResetUnregistered("user@example.com", "http://localhost:3100/signup");
+
+		ArgumentCaptor<MimeMessage> sent = ArgumentCaptor.forClass(MimeMessage.class);
+		verify(javaMailSender).send(sent.capture());
+		assertThat((String) sent.getValue().getContent()).contains("가입된 계정이 없어요", "http://localhost:3100/signup")
+			.doesNotContain("token=");
+	}
+
+	@Test
 	@DisplayName("보내는 주소가 없으면 기동 실패")
 	void requiresFrom() {
 		assertThatThrownBy(() -> new SmtpAuthMailSender(mock(JavaMailSender.class), new MailProperties("smtp", "", "pickly")))

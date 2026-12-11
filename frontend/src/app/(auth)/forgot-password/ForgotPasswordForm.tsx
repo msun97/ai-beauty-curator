@@ -16,6 +16,7 @@ import { NO_ERRORS, toFormErrors, type FormErrors } from "@/lib/form/formErrors"
  * 비밀번호 찾기 (FR-AUTH-05).
  * 가입 여부를 알 수 없도록, 백엔드는 가입 여부와 관계없이 같은 응답(202)을 주고
  * 화면도 항상 "입력하신 이메일로 안내를 보냈어요"를 보여준다.
+ * 가입된 이메일은 재설정 링크를, 가입되지 않은 이메일은 "가입된 계정이 없다"는 안내 메일을 받는다.
  */
 export function ForgotPasswordForm() {
   const [email, setEmail] = useState("");
@@ -68,6 +69,8 @@ export function ForgotPasswordForm() {
           <p className="mt-1 text-sm break-all text-muted">{sentTo}</p>
           <p className="mt-3 text-sm text-ink">
             메일의 링크에서 새 비밀번호를 설정해 주세요. 링크는 30분 동안 한 번만 쓸 수 있어요.
+            <br />
+            가입되지 않은 이메일이라면 가입 안내 메일을 보내드려요.
           </p>
         </div>
         {errors.form && <FormAlert message={errors.form.message} traceId={errors.form.traceId} />}
