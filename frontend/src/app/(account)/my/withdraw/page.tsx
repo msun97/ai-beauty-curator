@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
+
+import { getCurrentUser } from "@/lib/api/server";
 
 import { WithdrawalForm } from "./WithdrawalForm";
 
@@ -6,14 +9,16 @@ export const metadata: Metadata = { title: "회원 탈퇴" };
 
 /** 탈퇴하면 바로 지워지는 정보 (개인정보 처리방침의 보유 기간과 같게) */
 const DELETED_ITEMS = [
-  "계정 정보 (이메일, 닉네임, 비밀번호)",
+  "계정 정보 (이메일, 닉네임, 비밀번호, 연결된 구글 계정)",
   "약관 동의 기록",
   "피부 프로필, 선호·기피 성분",
   "북마크, 비교 목록, 추천 결과와 피드백",
 ] as const;
 
 /**
- * 회원 탈퇴 (FR-AUTH-04, FIX-012). 지워지는 정보를 먼저 보여주고, 비밀번호를 다시 확인한 뒤 최종 확인을 받는다.
+ * 회원 탈퇴 (FR-AUTH-04, FIX-012). 지워지는 정보를 먼저 보여주고, 본인 확인 뒤 최종 확인을 받는다.
+ * 본인 확인은 비밀번호로, 비밀번호가 없는 구글 전용 계정은 구글로 다시 인증한다 (FIX-010).
+ * 계정 종류는 요청마다 쿠키로 조회하므로 <Suspense> 안에서 불러온다 (cacheComponents).
  */
 export default function WithdrawPage() {
   return (
@@ -36,7 +41,15 @@ export default function WithdrawPage() {
           </li>
         </ul>
       </section>
-      <WithdrawalForm />
+      <Suspense fallback={<div aria-hidden="true" className="mt-6 h-32 animate-pulse rounded-card bg-surface-muted" />}>
+        <Withdrawal />
+      </Suspense>
     </main>
   );
+}
+
+async function Withdrawal() {
+  const user = await getCurrentUser();
+  // 로그인이 풀렸으면(proxy는 쿠키 만료 시각만 본다) 비밀번호 화면을 보여주고, 제출 시 401로 로그인 화면에 보내진다
+  return <WithdrawalForm hasPassword={user?.hasPassword ?? true} />;
 }
