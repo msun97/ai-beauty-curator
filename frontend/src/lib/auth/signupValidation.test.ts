@@ -2,11 +2,14 @@ import { describe, expect, it } from "vitest";
 
 import {
   EMPTY_DETAILS,
+  EMPTY_SOCIAL_DETAILS,
   normalizeCode,
   toSignupRequest,
+  toSocialSignupRequest,
   validateCode,
   validateDetails,
   validateEmail,
+  validateSocialDetails,
   type DetailValues,
 } from "./signupValidation";
 
@@ -80,5 +83,27 @@ describe("toSignupRequest", () => {
       nickname: undefined,
       agreements: { ageOver14: true, terms: true, privacy: true, skinData: true },
     });
+  });
+});
+
+describe("구글 가입 입력값", () => {
+  const allAgreed = { ageOver14: true, terms: true, privacy: true, skinData: true };
+
+  it("필수 약관에 모두 동의해야 한다", () => {
+    expect(validateSocialDetails(EMPTY_SOCIAL_DETAILS)).toEqual({ agreements: "필수 약관에 모두 동의해 주세요." });
+    expect(validateSocialDetails({ nickname: "", agreements: allAgreed })).toEqual({});
+  });
+
+  it("닉네임은 20자까지", () => {
+    expect(validateSocialDetails({ nickname: "가".repeat(21), agreements: allAgreed }).nickname).toBeDefined();
+    expect(validateSocialDetails({ nickname: "가".repeat(20), agreements: allAgreed })).toEqual({});
+  });
+
+  it("빈 닉네임은 보내지 않는다 (백엔드가 이메일 앞부분으로 정함)", () => {
+    expect(toSocialSignupRequest({ nickname: "  ", agreements: allAgreed })).toEqual({
+      nickname: undefined,
+      agreements: allAgreed,
+    });
+    expect(toSocialSignupRequest({ nickname: " 피클리 ", agreements: allAgreed }).nickname).toBe("피클리");
   });
 });
