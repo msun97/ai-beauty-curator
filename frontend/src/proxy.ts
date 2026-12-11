@@ -98,6 +98,7 @@ export const config = {
   matcher: [
     "/login",
     "/signup",
+    "/signup/social",
     "/forgot-password",
     "/my/:path*",
     "/saved/:path*",

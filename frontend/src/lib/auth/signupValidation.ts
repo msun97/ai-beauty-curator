@@ -80,3 +80,32 @@ export function toSignupRequest(verificationToken: string, values: DetailValues)
     agreements: { ...values.agreements },
   };
 }
+
+// --- 구글 가입 (FR-AUTH-06, FIX-010): 비밀번호 없이 닉네임·약관만 받는다 ---------------------------
+
+export const SOCIAL_DETAIL_FIELDS = ["nickname", "agreements"] as const;
+export type SocialDetailField = (typeof SOCIAL_DETAIL_FIELDS)[number];
+
+export type SocialDetailValues = Pick<DetailValues, "nickname" | "agreements">;
+
+export const EMPTY_SOCIAL_DETAILS: SocialDetailValues = {
+  nickname: "",
+  agreements: emptyAgreements(SIGNUP_AGREEMENTS),
+};
+
+export function validateSocialDetails(values: SocialDetailValues): Partial<Record<SocialDetailField, string>> {
+  const errors: Partial<Record<SocialDetailField, string>> = {};
+  if (values.nickname.trim().length > NICKNAME_MAX_LENGTH) {
+    errors.nickname = `닉네임은 ${NICKNAME_MAX_LENGTH}자 이하로 입력해 주세요.`;
+  }
+  if (missingRequired(SIGNUP_AGREEMENTS, values.agreements).length > 0) {
+    errors.agreements = "필수 약관에 모두 동의해 주세요.";
+  }
+  return errors;
+}
+
+/** 백엔드 ReqSocialSignupDTO 모양. 이메일은 구글이 확인한 값을 서버가 가입 티켓으로 찾으므로 보내지 않는다 */
+export function toSocialSignupRequest(values: SocialDetailValues) {
+  const nickname = values.nickname.trim();
+  return { nickname: nickname || undefined, agreements: { ...values.agreements } };
+}
