@@ -43,6 +43,16 @@ export function BottomSheet({ open, onClose, title, children, footer }: BottomSh
     }
   }, [open]);
 
+  // 화면을 떠날 때 열려 있던 시트를 닫는다. cacheComponents는 떠난 화면을 지우지 않고 숨겨 두는데(React Activity),
+  // showModal()로 연 <dialog>는 숨겨진 뒤에도 최상위 레이어에 남아 다음 화면 전체를 클릭할 수 없게 만든다
+  // (탈퇴 확인 시트를 연 채 홈으로 이동했을 때 아무것도 눌리지 않던 문제). 다시 보여줄 때는 위 effect가 open에 맞춰 연다
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    return () => {
+      if (dialog?.open) dialog.close();
+    };
+  }, []);
+
   return (
     <dialog
       ref={dialogRef}

@@ -75,6 +75,7 @@ function PasswordWithdrawal() {
       return;
     }
     toast.success(FAREWELL);
+    setConfirming(false);
     markCompleted();
     router.replace("/");
     router.refresh();
@@ -152,6 +153,7 @@ function GoogleWithdrawal() {
       return;
     }
     toast.success(FAREWELL);
+    setConfirming(false);
     markCompleted();
     router.replace("/");
     router.refresh();
